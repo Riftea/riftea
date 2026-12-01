@@ -1,13 +1,12 @@
 // src/services/tickets.service.js
 import prisma from "@/lib/prisma";
 import { generateTicketData, validateTicket } from "@/lib/crypto.server";
+import { calcTicketsFromAmount } from "@/lib/commerce";
 
 /**
- * Tickets:
- * - Creación: SIEMPRE genéricos → raffleId = null, status = "AVAILABLE".
- * - Uso en rifa: pasa a "IN_RAFFLE" + se setea raffleId y se crea Participation.
+ * Servicio de gestión de tickets (creación, validación, uso, regalo).
+ * Maneja tanto tickets genéricos como los emitidos tras compras aprobadas.
  */
-
 export const TicketsService = {
   /**
    * Crea N tickets genéricos (sin rifa asignada).
@@ -26,7 +25,7 @@ export const TicketsService = {
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
     if (!user) throw new Error(`Usuario con ID ${userId} no encontrado`);
 
-    // Crear genéricos
+    // Crear tickets genéricos en una transacción
     const items = await prisma.$transaction(async (tx) => {
       const out = [];
       for (let i = 0; i < qty; i++) {
@@ -51,19 +50,21 @@ export const TicketsService = {
     return items;
   },
 
-  /**
-   * Atajo para 1 ticket (admin/superadmin).
-   */
+  /** Genera 1 ticket manualmente (usado por admin/superadmin). */
   async generateTicket(userId, generatedBy = "system") {
     const [ticket] = await this.createTickets({ userId, quantity: 1 });
 
-    // Notificación best-effort
+    // Notificación opcional
     try {
       await prisma.notification.create({
         data: {
           userId,
-          title: generatedBy === "superadmin" ? "Ticket generado por superadmin" : "Nuevo ticket recibido",
-          message: "Se generó un ticket genérico disponible para usar en cualquier sorteo.",
+          title:
+            generatedBy === "superadmin"
+              ? "Ticket generado por superadmin"
+              : "Nuevo ticket recibido",
+          message:
+            "Se generó un ticket genérico disponible para usar en cualquier sorteo.",
           type: "SYSTEM_ALERT",
         },
       });
@@ -72,16 +73,15 @@ export const TicketsService = {
     return ticket;
   },
 
-  /**
-   * Verifica que el ticket pertenece al user y su HMAC sea válido.
-   */
+  /** Verifica la propiedad y validez de un ticket */
   async verifyTicketOwnership(ticketUuid, userId) {
     const ticket = await prisma.ticket.findUnique({
       where: { uuid: ticketUuid },
       select: { uuid: true, code: true, hash: true, generatedAt: true, userId: true, raffleId: true },
     });
     if (!ticket) return { valid: false, error: "Ticket no encontrado" };
-    if (ticket.userId !== userId) return { valid: false, error: "Ticket no pertenece al usuario" };
+    if (ticket.userId !== userId)
+      return { valid: false, error: "Ticket no pertenece al usuario" };
 
     const res = validateTicket(
       { uuid: ticket.uuid, hmac: ticket.hash, generatedAt: ticket.generatedAt },
@@ -95,14 +95,12 @@ export const TicketsService = {
         uuid: ticket.uuid,
         code: ticket.code,
         createdAt: ticket.generatedAt,
-        isGeneric: ticket.raffleId == null, // debería ser true siempre hasta que lo use
+        isGeneric: ticket.raffleId == null,
       },
     };
   },
 
-  /**
-   * Lista tickets disponibles (genéricos) de un usuario.
-   */
+  /** Lista tickets genéricos disponibles de un usuario */
   async getAvailableTicketsForUser(userId) {
     if (!userId) throw new Error("userId es requerido");
     return prisma.ticket.findMany({
@@ -113,8 +111,7 @@ export const TicketsService = {
   },
 
   /**
-   * Chequea si el ticket se puede aplicar a una rifa.
-   * (Acepta AVAILABLE / PENDING / ACTIVE siempre que no esté usado ni asociado a otra rifa)
+   * Chequea si un ticket se puede aplicar a una rifa.
    */
   async canApplyTicketToRaffle(ticketId, raffleId, userId) {
     if (!ticketId || !raffleId || !userId) {
@@ -149,46 +146,38 @@ export const TicketsService = {
     ]);
 
     if (!ticket) return { canUse: false, reason: "Ticket no encontrado" };
-    if (ticket.userId !== userId) return { canUse: false, reason: "Este ticket no te pertenece" };
+    if (ticket.userId !== userId)
+      return { canUse: false, reason: "Este ticket no te pertenece" };
 
-    // HMAC válido
     const res = validateTicket(
       { uuid: ticket.uuid, hmac: ticket.hash, generatedAt: ticket.generatedAt },
       userId
     );
-    if (!res.valid) return { canUse: false, reason: "Ticket inválido (firma HMAC inválida)" };
+    if (!res.valid)
+      return { canUse: false, reason: "Ticket inválido (firma HMAC inválida)" };
 
     if (!raffle) return { canUse: false, reason: "Rifa no encontrada" };
-    if (!["PUBLISHED", "ACTIVE"].includes(raffle.status)) {
+    if (!["PUBLISHED", "ACTIVE"].includes(raffle.status))
       return { canUse: false, reason: "Rifa no disponible" };
-    }
-    if (raffle.endsAt && new Date() > new Date(raffle.endsAt)) {
+    if (raffle.endsAt && new Date() > new Date(raffle.endsAt))
       return { canUse: false, reason: "La rifa ya ha finalizado" };
-    }
-    if (raffle.ownerId && raffle.ownerId === userId) {
+    if (raffle.ownerId && raffle.ownerId === userId)
       return { canUse: false, reason: "El propietario no puede participar en su propia rifa" };
-    }
-    if (raffle.maxParticipants && raffle._count.participations >= raffle.maxParticipants) {
+    if (raffle.maxParticipants && raffle._count.participations >= raffle.maxParticipants)
       return { canUse: false, reason: "La rifa alcanzó el límite máximo de participantes" };
-    }
 
-    // Estados utilizables y flags
     const usableStates = new Set(["AVAILABLE", "PENDING", "ACTIVE"]);
-    if (!usableStates.has(ticket.status)) {
+    if (!usableStates.has(ticket.status))
       return { canUse: false, reason: "El ticket no está disponible para usar" };
-    }
-    if (ticket.raffleId) {
+    if (ticket.raffleId)
       return { canUse: false, reason: "El ticket ya está asociado a una rifa" };
-    }
-    if (ticket.isUsed) {
-      return { canUse: false, reason: "El ticket ya fue usado" };
-    }
+    if (ticket.isUsed) return { canUse: false, reason: "El ticket ya fue usado" };
 
     return { canUse: true };
   },
 
   /**
-   * Aplica ticket genérico a una rifa: set raffleId, status IN_RAFFLE, isUsed=true y crea Participation.
+   * Aplica ticket genérico a una rifa: actualiza estado y crea Participation.
    */
   async applyTicketToRaffle(ticketId, raffleId, userId) {
     const compat = await this.canApplyTicketToRaffle(ticketId, raffleId, userId);
@@ -203,13 +192,11 @@ export const TicketsService = {
       const created = await tx.participation.create({
         data: { raffleId, ticketId, isActive: true },
         include: {
-          // Traemos ownerId para poder notificar al dueño
           raffle: { select: { id: true, title: true, endsAt: true, ownerId: true } },
           ticket: { select: { id: true, code: true, uuid: true, raffleId: true } },
         },
       });
 
-      // Notificación al dueño del sorteo (si existe y no es el mismo usuario)
       try {
         if (created?.raffle?.ownerId && created.raffle.ownerId !== userId) {
           await tx.notification.create({
@@ -225,7 +212,6 @@ export const TicketsService = {
         }
       } catch (_) {}
 
-      // Notificación al participante
       try {
         await tx.notification.create({
           data: {
@@ -238,7 +224,6 @@ export const TicketsService = {
         });
       } catch (_) {}
 
-      // Auditoría
       try {
         await tx.auditLog.create({
           data: {
@@ -258,100 +243,96 @@ export const TicketsService = {
   },
 
   /**
-   * === NUEVO ===
-   * Emite 1 ticket de obsequio por una Purchase aprobada (idempotente por purchaseId).
-   * @param {{ userId: string, purchaseId: string, notify?: boolean, force?: boolean }}
-   * @returns {Promise<{created:boolean, ticketId?:string, reason?:string}>}
+   * Emite ticket(s) de obsequio por una Purchase aprobada.
+   * - Idempotente por purchaseId (ya no se duplica)
+   * - Calcula cantidad según monto (1000 ARS = 1 ticket)
    */
   async issueGiftTicketForPurchase({ userId, purchaseId, notify = true, force = false }) {
     if (!userId || !purchaseId) throw new Error("userId y purchaseId son requeridos");
 
-    // Traemos la purchase para validar pertenencia y (opcional) estado
+    // Traer la compra
     const purchase = await prisma.purchase.findUnique({
       where: { id: purchaseId },
-      select: { id: true, userId: true, status: true },
+      select: { id: true, userId: true, status: true, amount: true },
     });
     if (!purchase) return { created: false, reason: "Purchase no encontrada" };
-    if (purchase.userId !== userId) return { created: false, reason: "Purchase no pertenece al usuario" };
+    if (purchase.userId !== userId)
+      return { created: false, reason: "Purchase no pertenece al usuario" };
 
-    // Estado de compra (tu schema usa string "libre")
     const st = String(purchase.status || "").toLowerCase();
     if (!force && st && st !== "approved" && st !== "aprobado") {
       return { created: false, reason: `Purchase no aprobada (status="${purchase.status}")` };
     }
 
-    // Idempotencia: ¿ya hay ticket GIFT para esta compra?
-    const existing = await prisma.ticket.findFirst({
-      where: { purchaseId, metodoPago: "GIFT" },
-      select: { id: true },
-    });
-    if (existing) {
-      return { created: false, ticketId: existing.id, reason: "Ya existe ticket de obsequio para esta compra" };
+    // Idempotencia: ¿ya existen tickets para esta compra?
+    const existingTickets = await prisma.ticket.count({ where: { purchaseId } });
+    if (existingTickets > 0) {
+      return { created: false, reason: "Ya existen tickets para esta compra" };
     }
 
-    // Generación (una sola vez) usando tu helper actual
-    const t = generateTicketData(userId); // { uuid, displayCode, hmac, generatedAt }
+    // Calcular cuántos tickets corresponden
+    const numTickets = calcTicketsFromAmount(purchase.amount);
+    if (numTickets <= 0)
+      return { created: false, reason: "Monto insuficiente para emitir tickets" };
 
-    // Creamos ticket
-    const created = await prisma.ticket.create({
-      data: {
-        uuid: t.uuid,
-        code: t.displayCode,
-        hash: t.hmac,
-        generatedAt: t.generatedAt,
-        userId,
-        purchaseId,
-        raffleId: null,
-        status: "AVAILABLE",
-        metodoPago: "GIFT",
-      },
-      select: { id: true, code: true, uuid: true },
-    });
+    const createdTickets = [];
 
-    // Notificación amistosa (best-effort)
-    if (notify) {
-      try {
-        await this.notifyGiftTicket({ userId, purchaseId, ticketId: created.id });
-      } catch (e) {
-        // no romper el flujo por notificación
-        console.error("notifyGiftTicket failed (non-blocking)", e);
+    // Crear tickets en una transacción (para evitar duplicados simultáneos)
+    await prisma.$transaction(async (tx) => {
+      for (let i = 0; i < numTickets; i++) {
+        const t = generateTicketData(userId);
+        const created = await tx.ticket.create({
+          data: {
+            uuid: t.uuid,
+            code: t.displayCode,
+            hash: t.hmac,
+            generatedAt: t.generatedAt,
+            userId,
+            purchaseId,
+            raffleId: null,
+            status: "AVAILABLE",
+            metodoPago: "GIFT",
+          },
+          select: { id: true, code: true, uuid: true },
+        });
+        createdTickets.push(created);
       }
-    }
 
-    // Auditoría (best-effort)
-    try {
-      await prisma.auditLog.create({
+      // Registrar auditoría
+      await tx.auditLog.create({
         data: {
           action: "GIFT_TICKET_ISSUED",
           userId,
           targetType: "purchase",
           targetId: purchaseId,
-          newValues: { ticketId: created.id, purchaseId },
+          newValues: { purchaseId, ticketCount: numTickets },
         },
       });
-    } catch (_) {}
-
-    return { created: true, ticketId: created.id };
-  },
-
-  /**
-   * === NUEVO ===
-   * Notificación por ticket de obsequio.
-   * @param {{ userId:string, purchaseId:string, ticketId:string }}
-   */
-  async notifyGiftTicket({ userId, purchaseId, ticketId }) {
-    await prisma.notification.create({
-      data: {
-        userId,
-        type: "PURCHASE_CONFIRMATION",
-        subtype: "TICKET_GIFT_RECEIVED",
-        title: "🎁 ¡Tenés un ticket de obsequio!",
-        message: "Usalo cuando quieras para participar en cualquier sorteo disponible.",
-        actionUrl: "/mis-tickets",
-        isActionable: true,
-        targets: { purchaseId, ticketId },
-        meta: { reason: "DigitalProductPurchaseApproved", quantity: 1 },
-      },
     });
+
+    // Notificación al usuario (una sola, no una por ticket)
+    if (notify) {
+      try {
+        await prisma.notification.create({
+          data: {
+            userId,
+            type: "PURCHASE_CONFIRMATION",
+            subtype: "TICKET_GIFT_RECEIVED",
+            title: "🎁 ¡Tenés nuevos tickets de obsequio!",
+            message: `Recibiste ${numTickets} ${
+              numTickets === 1 ? "ticket" : "tickets"
+            } por tu compra.`,
+            actionUrl: "/mis-tickets",
+            isActionable: true,
+            targets: { purchaseId, quantity: numTickets },
+            meta: { reason: "DigitalProductPurchaseApproved", quantity: numTickets },
+          },
+        });
+      } catch (e) {
+        console.error("notifyGiftTicket failed (non-blocking)", e);
+      }
+    }
+
+    return { created: true, ticketCount: createdTickets.length };
   },
 };
