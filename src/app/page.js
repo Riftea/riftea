@@ -134,7 +134,7 @@ export default function HomePage() {
             <div className="relative bg-white rounded-2xl p-1 shadow-xl border border-gray-100">
               <div className="p-8 rounded-2xl bg-gradient-to-br from-white to-indigo-50/50">
                 <h1 className="text-4xl md:text-5xl font-extrabold leading-tight">
-                  Comprá digital. <span className="animate-shimmer bg-clip-text text-transparent">Ganá premios con tus tickets.</span>
+                  Obtené productos digitales. <span className="animate-shimmer bg-clip-text text-transparent">Participa por premios con tus tickets.</span>
                 </h1>
                 <p className="mt-4 text-lg text-gray-700">
                   Fotos, cursos, beats, juegos y más. Cada compra te da tickets para sorteos transparentes.
@@ -196,7 +196,7 @@ export default function HomePage() {
 
                   <div className="h-full w-full flex flex-col items-center justify-center text-gray-700 relative z-10">
                     <div className="text-2xl font-bold bg-gradient-to-r from-indigo-700 to-fuchsia-700 bg-clip-text text-transparent mb-2">
-                      Sorteo destacado ahora
+                       Premio destacado ahora
                     </div>
 
                     {/* Barra de progreso (demo visual) */}
@@ -212,7 +212,7 @@ export default function HomePage() {
                     {/* Info compacta + countdown en panel translúcido */}
                     <div className="flex flex-col items-center gap-2">
                       <p className="text-sm font-medium text-gray-800">
-                        <span className="text-indigo-600 font-bold">iPhone 15 Pro</span>
+                        <span className="text-indigo-600 font-bold">iPhone 17 Pro Max</span>
                       </p>
                       <div className="mt-1 grid grid-cols-3 gap-4 text-center">
                         <div>
