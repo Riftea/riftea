@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic';
 import prisma from '@/lib/prisma';
 import { planDraw } from '@/services/draw.service';
 import { DRAW_METHOD } from '@/lib/draw-algorithm';
+import { notifyRaffleParticipants, fmtTimeAR } from '@/services/notify.service';
 
 export async function POST(req, { params }) {
   try {
@@ -108,6 +109,15 @@ export async function POST(req, { params }) {
         isFull,
       };
     });
+
+    if (result.changed && result.newStatus === 'READY_TO_DRAW' && result.previousStatus !== 'READY_TO_DRAW') {
+      await notifyRaffleParticipants(prisma, id, {
+        subtype: 'RAFFLE_READY_TO_DRAW',
+        title: '🎯 ¡Se completó el cupo!',
+        message: `El sorteo se hace a las ${fmtTimeAR(result.drawAt)}. Miralo en vivo.`,
+        actionUrl: `/sorteo/${id}/en-vivo`,
+      });
+    }
 
     return Response.json({
       success: true,

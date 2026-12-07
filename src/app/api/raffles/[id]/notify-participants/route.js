@@ -1,10 +1,11 @@
-﻿export const runtime = 'nodejs';
+export const runtime = 'nodejs';
 // src/app/api/raffles/[id]/notify-participants/route.js
 export const dynamic = "force-dynamic";
 
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { notifyRaffleParticipants, fmtTimeAR } from "@/services/notify.service";
 
 async function getParams(ctx) {
   const p = (ctx && (await ctx.params)) || {};
@@ -45,46 +46,18 @@ export async function POST(req, ctx) {
       return Response.json({ error: "NOT_OWNER" }, { status: 403 });
     }
 
-    // Obtener todos los participantes activos
-    const participations = await prisma.participation.findMany({
-      where: {
-        raffleId,
-        isActive: true
-      },
-      include: {
-        ticket: {
-          include: {
-            user: {
-              select: { id: true, name: true, email: true }
-            }
-          }
-        }
-      }
-    });
-
-    const drawTime = raffle.drawAt ? new Date(raffle.drawAt).toLocaleString() : "próximamente";
-    
-    // Crear notificaciones para todos los participantes
-    const notifications = participations.map(p => ({
-      userId: p.ticket.user.id,
-      type: "RAFFLE_READY_TO_DRAW",
+    const drawTime = raffle.drawAt ? fmtTimeAR(raffle.drawAt) : "próximamente";
+    const sent = await notifyRaffleParticipants(prisma, raffleId, {
+      subtype: "RAFFLE_READY_TO_DRAW",
       title: "🎯 ¡Sorteo listo para ejecutar!",
-      message: `El sorteo "${raffle.title}" alcanzó su capacidad máxima. Se ejecutará el ${drawTime}. ¡Mucha suerte!`,
-      raffleId: raffleId,
-      ticketId: p.ticket.id
-    }));
-
-    if (notifications.length > 0) {
-      await prisma.notification.createMany({
-        data: notifications,
-        skipDuplicates: true
-      });
-    }
+      message: `El sorteo "${raffle.title}" alcanzó su capacidad máxima. Se ejecuta el ${drawTime}. ¡Mucha suerte!`,
+      actionUrl: `/sorteo/${raffleId}/en-vivo`,
+    });
 
     return Response.json({
       ok: true,
-      notificationsSent: notifications.length,
-      participants: participations.length
+      notificationsSent: sent,
+      participants: raffle._count.participations
     });
 
   } catch (error) {

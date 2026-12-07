@@ -13,6 +13,7 @@ import prisma from "@/lib/prisma";
 import { roundAt, timeOfRound, fetchDrandRound, publicRoundUrl } from "@/lib/drand";
 import { computeRanking, DRAW_METHOD } from "@/lib/draw-algorithm";
 import { offerNext } from "@/services/prize.service";
+import { notifyRaffleParticipants, fmtTimeAR } from "@/services/notify.service";
 
 const OPEN_STATUSES = ["PUBLISHED", "ACTIVE"];
 const DEFAULT_COUNTDOWN_SECONDS = 60;
@@ -60,9 +61,15 @@ export async function scheduleDrawIfFull(raffleId, { tx = prisma, delaySeconds }
     where: { id: raffleId, status: { in: OPEN_STATUSES }, drandRound: null },
     data: { status: "READY_TO_DRAW", drawAt: plan.drawAt, drandRound: plan.drandRound, drawMethod: DRAW_METHOD },
   });
-  return res.count === 1
-    ? { scheduled: true, ...plan, participants: parts }
-    : { scheduled: false, reason: "ALREADY_SCHEDULED" };
+  if (res.count !== 1) return { scheduled: false, reason: "ALREADY_SCHEDULED" };
+
+  await notifyRaffleParticipants(tx, raffleId, {
+    subtype: "RAFFLE_READY_TO_DRAW",
+    title: "🎯 ¡Se completó el cupo!",
+    message: `El sorteo se hace a las ${fmtTimeAR(plan.drawAt)}. Miralo en vivo.`,
+    actionUrl: `/sorteo/${raffleId}/en-vivo`,
+  });
+  return { scheduled: true, ...plan, participants: parts };
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -167,6 +174,15 @@ export async function executeDraw(raffleId, { manual = false, waitMs = 0 } = {})
 
         // El ganador recibe la oferta del premio con plazo para reclamar (y avisos).
         await offerNext(tx, raffleId, 1, { now });
+
+        // Resultado para el resto (el ganador ya recibió su aviso).
+        await notifyRaffleParticipants(tx, raffleId, {
+          subtype: "RAFFLE_FINISHED",
+          title: "🏁 Terminó el sorteo",
+          message: `Salió el ticket ${winner.code}. Mirá el resultado y tu lugar en el ranking.`,
+          actionUrl: `/sorteo/${raffleId}/en-vivo`,
+          exceptUserIds: [winner.ticket?.userId],
+        });
       },
       { timeout: 30000 }
     );

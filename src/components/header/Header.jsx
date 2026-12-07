@@ -471,32 +471,46 @@ export default function Header() {
     return () => document.removeEventListener("click", handleDown);
   }, []);
 
-  /* Cargar notificaciones */
+  /* Cargar notificaciones (al entrar, cada 30 s y al volver a la pestaña) */
+  const sessionUserId = session?.user?.id || null;
   useEffect(() => {
     let abort = false;
+    let firstLoad = true;
     async function loadNotifications() {
-      if (!session) {
+      if (!sessionUserId) {
         setNotifications([]);
         return;
       }
-      setLoading(true);
+      if (firstLoad) setLoading(true);
+      firstLoad = false;
       try {
         const res = await fetch("/api/notifications");
         if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
         const data = await res.json();
         if (!abort) setNotifications(Array.isArray(data) ? data : []);
       } catch (err) {
+        // Si falla una actualización, se mantiene la lista que ya había
         console.error("Error cargando notificaciones:", err);
-        if (!abort) setNotifications([]);
       } finally {
         if (!abort) setLoading(false);
       }
     }
     loadNotifications();
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") loadNotifications();
+    }, 30000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") loadNotifications();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
     return () => {
       abort = true;
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
     };
-  }, [session]);
+  }, [sessionUserId]);
 
   /* Acciones unitarias */
   const markRead = async (id) => {
