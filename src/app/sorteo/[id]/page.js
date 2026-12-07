@@ -965,6 +965,8 @@ export default function SorteoPage() {
           ? "bg-yellow-500/25 text-yellow-100"
           : raffle?.status === "FINISHED"
           ? "bg-fuchsia-500/25 text-fuchsia-100"
+          : raffle?.status === "CANCELLED"
+          ? "bg-rose-500/25 text-rose-100"
           : "bg-gray-500/25 text-gray-100"
       }`}
     >
@@ -980,6 +982,8 @@ export default function SorteoPage() {
         ? "⏳ Listo para finalizar"
         : raffle?.status === "READY_TO_DRAW"
         ? "⏳ Listo para sortear"
+        : raffle?.status === "CANCELLED"
+        ? "⌛ Venció sin completarse · tickets devueltos"
         : raffle?.status}
     </span>
   );

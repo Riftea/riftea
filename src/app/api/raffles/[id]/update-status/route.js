@@ -6,6 +6,7 @@ import prisma from '@/lib/prisma';
 import { planDraw } from '@/services/draw.service';
 import { DRAW_METHOD } from '@/lib/draw-algorithm';
 import { notifyRaffleParticipants, fmtTimeAR } from '@/services/notify.service';
+import { expireRaffleIfDue } from '@/services/expiry.service';
 
 export async function POST(req, { params }) {
   try {
@@ -14,6 +15,15 @@ export async function POST(req, { params }) {
     
     if (!id) {
       return Response.json({ error: 'Falta id' }, { status: 400 });
+    }
+
+    // Si venció sin completar el cupo: se cancela y se devuelven los tickets
+    const expiry = await expireRaffleIfDue(id);
+    if (expiry.expired) {
+      return Response.json({
+        success: true,
+        raffle: { id, newStatus: 'CANCELLED', changed: true, changes: ['→ CANCELLED (venció sin completar el cupo; tickets devueltos)'] },
+      });
     }
 
     // Usar transacción para consistencia
@@ -68,16 +78,8 @@ export async function POST(req, { params }) {
         }
       }
 
-      // 3. Verificar transición por fecha de fin
-      if (
-        ['ACTIVE', 'READY_TO_DRAW', 'PUBLISHED'].includes(newStatus) &&
-        raffle.endsAt &&
-        now >= new Date(raffle.endsAt)
-      ) {
-        newStatus = 'FINISHED';
-        shouldUpdate = true;
-        changes.push('→ FINISHED (fecha de fin alcanzada)');
-      }
+      // 3. La fecha de fin ya no cierra el sorteo acá: si venció sin llenarse lo maneja
+      //    expireRaffleIfDue (arriba); si se llenó, se sortea igual.
 
       // Actualizar si hay cambios
       if (shouldUpdate) {

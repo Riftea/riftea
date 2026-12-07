@@ -1,4 +1,4 @@
-﻿export const runtime = 'nodejs';
+export const runtime = 'nodejs';
 // app/api/raffles/[id]/draw/route.js
 export const dynamic = 'force-dynamic';
 
@@ -7,6 +7,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { executeDraw, drawIfDue, planDraw } from '@/services/draw.service';
+import { expireRaffleIfDue } from '@/services/expiry.service';
 import { DRAW_METHOD } from '@/lib/draw-algorithm';
 import { DRAND_CHAIN_HASH, publicRoundUrl } from '@/lib/drand';
 
@@ -69,6 +70,7 @@ export async function GET(_req, { params }) {
     const { id: raffleId } = await params;
 
     await drawIfDue(raffleId);
+    await expireRaffleIfDue(raffleId);
 
     const raffle = await prisma.raffle.findUnique({ where: { id: raffleId }, select: RAFFLE_SELECT });
     if (!raffle) {

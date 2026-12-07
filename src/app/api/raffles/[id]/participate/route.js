@@ -1,4 +1,4 @@
-﻿export const runtime = 'nodejs';
+export const runtime = 'nodejs';
 // src/app/api/raffles/[id]/participate/route.js
 export const dynamic = "force-dynamic";
 
@@ -221,6 +221,7 @@ export async function POST(req, ctx) {
             status: true,
             isLocked: true,
             maxParticipants: true,
+            endsAt: true,
             _count: { select: { participations: { where: { isActive: true } } } },
           },
         });
@@ -228,6 +229,7 @@ export async function POST(req, ctx) {
         if (raffle.isLocked) throw new Error("RAFFLE_LOCKED");
         const blocked = new Set(["READY_TO_DRAW", "FINISHED", "CANCELLED", "COMPLETED"]);
         if (blocked.has(String(raffle.status))) throw new Error(`RAFFLE_STATUS_${raffle.status}`);
+        if (raffle.endsAt && new Date() >= new Date(raffle.endsAt)) throw new Error("RAFFLE_EXPIRED");
 
         // 2) Traer exactamente esos tickets por ID y del usuario
         const tickets = await tx.ticket.findMany({
@@ -406,6 +408,9 @@ export async function POST(req, ctx) {
     }
     if (msg === "RAFFLE_FULL") {
       return json({ ok: false, error: "RAFFLE_FULL", message: "El sorteo ha alcanzado su capacidad máxima." }, { status: 409 });
+    }
+    if (msg === "RAFFLE_EXPIRED") {
+      return json({ ok: false, error: "RAFFLE_EXPIRED", message: "Este sorteo ya venció." }, { status: 409 });
     }
     if (msg === "RAFFLE_LOCKED" || msg.startsWith("RAFFLE_STATUS_")) {
       return json({ ok: false, error: msg }, { status: 409 });

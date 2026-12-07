@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic';
 import prisma from '@/lib/prisma';
 import { TICKET_PRICE } from '@/lib/ticket.server';
 import { drawIfDue, scheduleDrawIfFull } from '@/services/draw.service';
+import { expireRaffleIfDue } from '@/services/expiry.service';
 
 export async function GET(req, { params }) {
   try {
@@ -16,6 +17,7 @@ export async function GET(req, { params }) {
 
     // Si el sorteo ya venció, se ejecuta ahora (quien esté mirando lo dispara)
     await drawIfDue(id);
+    await expireRaffleIfDue(id);
 
     // 🎯 Datos base del sorteo
     const raffle = await prisma.raffle.findUnique({
@@ -165,14 +167,6 @@ export async function GET(req, { params }) {
     // 🟢 Estado derivado para UI (incluye la actualización automática)
     if (currentStatus === 'PUBLISHED' && raffle.startsAt && now >= new Date(raffle.startsAt)) {
       currentStatus = 'ACTIVE';
-    }
-    // Si vención por fecha y no estaba terminado
-    if (
-      ['ACTIVE', 'READY_TO_DRAW', 'PUBLISHED'].includes(currentStatus) &&
-      raffle.endsAt &&
-      now >= new Date(raffle.endsAt)
-    ) {
-      currentStatus = 'FINISHED';
     }
 
     // 📚 Stats adicionales
