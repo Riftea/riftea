@@ -1,4 +1,4 @@
-﻿export const runtime = 'nodejs';
+export const runtime = 'nodejs';
 // src/app/api/users/me/route.js
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
@@ -105,11 +105,14 @@ export async function GET() {
     );
     const usedTickets = ticketsWithRaffleUnit.filter((ticket) => ticket.isUsed);
 
-    // Gastos del usuario
-    const totalSpent = user.purchases.reduce(
-      (sum, p) => sum + (p.amount || 0),
-      0
+    // Gastos del usuario: solo compras aprobadas. amount está en centavos → pesos.
+    const isApproved = (p) => ['approved', 'aprobado'].includes(String(p.status || '').toLowerCase());
+    const approvedPurchases = user.purchases.filter(isApproved);
+    const totalSpent = Math.round(
+      approvedPurchases.reduce((sum, p) => sum + (p.amount || 0), 0) / 100
     );
+    const fmtARS = (cents) =>
+      new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format((cents || 0) / 100);
 
     // Métricas de rifas propias
     const totalRafflesCreated = ownedRafflesWithUnit.length;
@@ -140,17 +143,24 @@ export async function GET() {
 
     // Actividad reciente: compras + rifas creadas
     const recentActivity = [
-      ...user.purchases.slice(0, 3).map((purchase) => ({
-        icon: '💳',
-        description: `Compraste ${purchase.tickets?.length || 0} tickets por $${purchase.amount}`,
-        timeAgo: formatTimeAgo(purchase.createdAt),
-        createdAt: purchase.createdAt,
-      })),
+      ...approvedPurchases.slice(0, 3).map((purchase) => {
+        const n = purchase.tickets?.length || 0;
+        return {
+          icon: '💳',
+          title: 'Compra',
+          description: `Compraste por ${fmtARS(purchase.amount)}${n ? ` · recibiste ${n} ${n === 1 ? 'ticket' : 'tickets'}` : ''}`,
+          timeAgo: formatTimeAgo(purchase.createdAt),
+          createdAt: purchase.createdAt,
+          date: purchase.createdAt,
+        };
+      }),
       ...ownedRafflesWithUnit.slice(0, 2).map((raffle) => ({
         icon: '🎯',
+        title: 'Sorteo creado',
         description: `Creaste el sorteo "${raffle.title}"`,
         timeAgo: formatTimeAgo(raffle.createdAt),
         createdAt: raffle.createdAt,
+        date: raffle.createdAt,
       })),
     ]
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
