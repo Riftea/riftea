@@ -1,10 +1,11 @@
-﻿export const runtime = 'nodejs';
+export const runtime = 'nodejs';
 // app/api/raffles/route.js
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { PUBLIC_USER_SELECT, toPublicUser } from "@/lib/public-user";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import {
@@ -515,7 +516,7 @@ export async function GET(request) {
           owner: {
             select: { id: true, name: true, email: true, image: true, role: true },
           },
-          winner: { select: { id: true, name: true, image: true } },
+          winner: { select: PUBLIC_USER_SELECT },
           _count: { select: { tickets: true, participations: true } },
         },
       }),
@@ -538,6 +539,8 @@ export async function GET(request) {
 
     const rafflesWithStats = rows.map((raffle) => ({
       ...raffle,
+      winner: toPublicUser(raffle.winner),
+      owner: raffle.owner && !(isAdmin || raffle.ownerId === userId) ? { ...raffle.owner, email: undefined } : raffle.owner,
       listingReviewedByUser: raffle.listingReviewedBy ? (reviewersMap[raffle.listingReviewedBy] || null) : null,
       unitPrice: TICKET_PRICE,
       stats: {

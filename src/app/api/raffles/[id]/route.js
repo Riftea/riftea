@@ -1,4 +1,4 @@
-﻿// src/app/api/raffles/[id]/route.js
+// src/app/api/raffles/[id]/route.js
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -91,7 +91,7 @@ export async function GET(_req, ctx) {
     const isOwner = viewerId && raffle.ownerId === viewerId;
 
     // visibilidad pública
-    const publicStates = new Set(["PUBLISHED", "ACTIVE", "FINISHED", "READY_TO_DRAW", "READY_TO_FINISH"]);
+    const publicStates = new Set(["PUBLISHED", "ACTIVE", "FINISHED", "READY_TO_DRAW", "READY_TO_FINISH", "COMPLETED", "CANCELLED"]);
 
     if (raffle.isPrivate) {
       const canSeeByLink = publicStates.has(raffle.status);
@@ -109,6 +109,8 @@ export async function GET(_req, ctx) {
       success: true,
       raffle: {
         ...raffle,
+        // el email del organizador solo lo ven él y los admins
+        owner: raffle.owner && !(isOwner || isAdmin) ? { ...raffle.owner, email: undefined } : raffle.owner,
         unitPrice: TICKET_PRICE,
       },
       meta: {

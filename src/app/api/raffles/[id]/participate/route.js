@@ -8,6 +8,7 @@ import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { maybeTriggerAutoDraw } from "@/services/raffles.service";
 import { computeTicketHash } from "@/lib/crypto.server";
+import { PUBLIC_USER_SELECT, toPublicUser } from "@/lib/public-user";
 
 // ---------------- Helpers ----------------
 function json(data, init) {
@@ -86,7 +87,7 @@ export async function GET(req, ctx) {
           select: {
             id: true,
             code: true,
-            user: { select: { id: true, name: true, image: true } },
+            user: { select: PUBLIC_USER_SELECT },
           },
         },
       },
@@ -95,16 +96,10 @@ export async function GET(req, ctx) {
     const participants = participations.map((p) => ({
       id: p.id,
       isWinner: p.isWinner,
-      user: p.ticket?.user
-        ? {
-            id: p.ticket.user.id,
-            name: p.ticket.user.name,
-            image: p.ticket.user.image,
-          }
-        : null,
+      user: toPublicUser(p.ticket?.user),
       ticket: p.ticket ? { id: p.ticket.id, code: p.ticket.code } : null,
       ticketCode: p.ticket?.code,
-      name: p.ticket?.user?.name,
+      name: toPublicUser(p.ticket?.user)?.name,
     }));
 
     const totalParticipants = participants.length;

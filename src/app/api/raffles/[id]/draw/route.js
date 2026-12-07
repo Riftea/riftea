@@ -10,6 +10,7 @@ import { executeDraw, drawIfDue, planDraw } from '@/services/draw.service';
 import { expireRaffleIfDue } from '@/services/expiry.service';
 import { DRAW_METHOD } from '@/lib/draw-algorithm';
 import { DRAND_CHAIN_HASH, publicRoundUrl } from '@/lib/drand';
+import { PUBLIC_USER_SELECT, toPublicUser } from '@/lib/public-user';
 
 function normRole(r) {
   return String(r || '').toUpperCase().replace(/[\s-]/g, '_');
@@ -84,7 +85,7 @@ export async function GET(_req, { params }) {
         createdAt: true,
         isWinner: true,
         drawOrder: true,
-        ticket: { select: { code: true, user: { select: { id: true, name: true, image: true } } } },
+        ticket: { select: { code: true, user: { select: PUBLIC_USER_SELECT } } },
       },
       orderBy: raffle.drawnAt ? [{ drawOrder: 'asc' }, { createdAt: 'asc' }] : [{ createdAt: 'asc' }],
     });
@@ -100,7 +101,7 @@ export async function GET(_req, { params }) {
     const participants = items.map((p) => ({
       id: p.id,
       ticketCode: p.ticket?.code || null,
-      user: p.ticket?.user || null,
+      user: toPublicUser(p.ticket?.user),
       isWinner: p.isWinner,
       drawOrder: p.drawOrder ?? null,
       createdAt: p.createdAt,

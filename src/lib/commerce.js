@@ -1,11 +1,21 @@
 // =============================================================
-export const TICKETS_PER_AMOUNT_ARSCENTS = 1000_00; // 1000 ARS -> 1 ticket (ajustá a gusto)
+// Precio de un ticket en ARS. Se configura con RAFFLES_TICKET_PRICE (ej. 10000).
+// Cada compra aprobada da floor(monto / precio) tickets.
+const DEFAULT_TICKET_PRICE_ARS = 1000;
 
+export function ticketPriceCents() {
+  const raw = typeof process !== "undefined" ? process.env.RAFFLES_TICKET_PRICE : "";
+  const n = Number.parseInt(String(raw || "").replace(/[_\s]/g, ""), 10);
+  return (Number.isFinite(n) && n > 0 ? n : DEFAULT_TICKET_PRICE_ARS) * 100;
+}
+
+/** Compatibilidad: valor por defecto (el real sale de ticketPriceCents()) */
+export const TICKETS_PER_AMOUNT_ARSCENTS = DEFAULT_TICKET_PRICE_ARS * 100;
 
 /** Devuelve cuántos tickets corresponden dada una suma en centavos ARS */
 export function calcTicketsFromAmount(totalCents) {
-if (!Number.isFinite(totalCents) || totalCents <= 0) return 0;
-return Math.floor(totalCents / TICKETS_PER_AMOUNT_ARSCENTS);
+  if (!Number.isFinite(totalCents) || totalCents <= 0) return 0;
+  return Math.floor(totalCents / ticketPriceCents());
 }
 
 

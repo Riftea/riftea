@@ -6,6 +6,7 @@ import prisma from '@/lib/prisma';
 import { TICKET_PRICE } from '@/lib/ticket.server';
 import { drawIfDue, scheduleDrawIfFull } from '@/services/draw.service';
 import { expireRaffleIfDue } from '@/services/expiry.service';
+import { PUBLIC_USER_SELECT, toPublicUser } from '@/lib/public-user';
 
 export async function GET(req, { params }) {
   try {
@@ -88,13 +89,7 @@ export async function GET(req, { params }) {
       include: {
         ticket: {
           include: {
-            user: {
-              select: {
-                id: true,
-                name: true,
-                image: true
-              }
-            }
+            user: { select: PUBLIC_USER_SELECT }
           }
         }
       },
@@ -105,17 +100,13 @@ export async function GET(req, { params }) {
     const participants = participations.map(p => ({
       id: p.id,
       isWinner: p.isWinner,
-      user: p.ticket?.user ? {
-        id: p.ticket.user.id,
-        name: p.ticket.user.name,
-        image: p.ticket.user.image
-      } : null,
+      user: toPublicUser(p.ticket?.user),
       ticket: p.ticket ? {
         id: p.ticket.id,
         code: p.ticket.code
       } : null,
       ticketCode: p.ticket?.code, // Para compatibilidad adicional
-      name: p.ticket?.user?.name // Para compatibilidad adicional
+      name: toPublicUser(p.ticket?.user)?.name // Para compatibilidad adicional
     }));
 
     // 💰 Métricas de "funding" estimado (informativo)

@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { PUBLIC_USER_SELECT, publicName } from '@/lib/public-user';
 import { drawRaffle } from '@/services/raffles.service';
 
 // GET /api/raffles/[id]/results
@@ -61,7 +62,7 @@ export async function GET(_req, ctx) {
           success: true,
           executedNow: true,
           raffle: final,
-          winner, // { participationId, ticketId, ticketCode, userId, userName, userEmail, executedAt }
+          winner: winner ? { participationId: winner.participationId, ticketId: winner.ticketId, ticketCode: winner.ticketCode, userId: winner.userId, executedAt: winner.executedAt } : null,
         });
       } catch (e) {
         // Si otro request ganó la carrera, devolvemos el estado ya sorteado
@@ -88,7 +89,7 @@ export async function GET(_req, ctx) {
                 select: {
                   code: true,
                   userId: true,
-                  user: { select: { id: true, name: true, email: true } },
+                  user: { select: PUBLIC_USER_SELECT },
                 },
               },
             },
@@ -104,8 +105,7 @@ export async function GET(_req, ctx) {
                   ticketId: win.ticketId,
                   ticketCode: win.ticket?.code,
                   userId: win.ticket?.user?.id,
-                  userName: win.ticket?.user?.name,
-                  userEmail: win.ticket?.user?.email,
+                  userName: publicName(win.ticket?.user),
                 }
               : null,
           });
@@ -131,7 +131,7 @@ export async function GET(_req, ctx) {
                 select: {
                   code: true,
                   userId: true,
-                  user: { select: { id: true, name: true, email: true } },
+                  user: { select: PUBLIC_USER_SELECT },
                 },
               },
             },
@@ -148,8 +148,7 @@ export async function GET(_req, ctx) {
               ticketId: win.ticketId,
               ticketCode: win.ticket?.code,
               userId: win.ticket?.user?.id,
-              userName: win.ticket?.user?.name,
-              userEmail: win.ticket?.user?.email,
+              userName: publicName(win.ticket?.user),
             }
           : null,
       });
