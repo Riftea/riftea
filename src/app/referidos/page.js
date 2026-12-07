@@ -1,0 +1,90 @@
+"use client";
+// src/app/referidos/page.js — Mis referidos: link para compartir y lo ganado.
+
+import { useEffect, useState } from "react";
+
+const ars = (cents) =>
+  new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format((cents || 0) / 100);
+
+export default function ReferidosPage() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [origin, setOrigin] = useState("");
+
+  useEffect(() => {
+    setOrigin(window.location.origin);
+    fetch("/api/referrals", { cache: "no-store" })
+      .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
+      .then(({ ok, j }) => (ok ? setData(j) : setError(j?.error || "No se pudo cargar")))
+      .catch(() => setError("No se pudo cargar"));
+  }, []);
+
+  const link = data ? `${origin}/?ref=${data.code}` : "";
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  }
+
+  return (
+    <div className="p-6 max-w-3xl mx-auto space-y-6">
+      <h1 className="text-2xl font-semibold">Mis referidos</h1>
+
+      {error && <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-red-700">{error}</div>}
+      {!data && !error && <div className="rounded-lg border p-4">Cargando…</div>}
+
+      {data && (
+        <>
+          <div className="rounded-lg border p-4 space-y-3">
+            <p className="text-gray-700">
+              Compartí tu link. Por cada compra que entre por él ganás el <b>{data.percent}%</b>. Sirve para cualquier
+              página de Riftea: agregá <code className="bg-gray-100 px-1 rounded">?ref={data.code}</code> al final del link
+              de tu sorteo.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input readOnly value={link} className="flex-1 border rounded-lg px-3 py-2 font-mono text-sm bg-gray-50" />
+              <button
+                onClick={copy}
+                className="px-4 py-2 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700"
+              >
+                {copied ? "¡Copiado!" : "Copiar link"}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div className="rounded-lg border p-4">
+              <div className="text-sm text-gray-500">Compras con tu link</div>
+              <div className="text-2xl font-semibold">{data.sales}</div>
+            </div>
+            <div className="rounded-lg border p-4">
+              <div className="text-sm text-gray-500">Ganado (a cobrar)</div>
+              <div className="text-2xl font-semibold text-green-700">{ars(data.earnedCents)}</div>
+            </div>
+            <div className="rounded-lg border p-4">
+              <div className="text-sm text-gray-500">Ya cobrado</div>
+              <div className="text-2xl font-semibold">{ars(data.paidCents)}</div>
+            </div>
+          </div>
+
+          {data.recent.length > 0 && (
+            <div className="rounded-lg border divide-y">
+              {data.recent.map((r) => (
+                <div key={r.id} className="p-3 flex justify-between text-sm">
+                  <span>{new Date(r.createdAt).toLocaleDateString("es-AR")}</span>
+                  <span className="font-medium">
+                    {ars(r.referralAmount)} {r.referralStatus === "PAID" ? "· cobrado" : ""}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

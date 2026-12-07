@@ -2,6 +2,7 @@
 export const runtime = "nodejs";
 
 import prisma from "@/lib/prisma";
+import { resolveReferrerId } from "@/services/referral.service";
 
 /**
  * Endpoint para iniciar un pago con Mercado Pago usando Checkout Pro / Wallet.
@@ -60,9 +61,14 @@ export async function POST(req) {
     const amountCents = product.priceCents * qty;
     const currency = product.currency || "ARS";
 
+    const buyerId = userId ?? (await ensureGuestUser(buyer?.email));
+    // Referidos: si llegó por un link ?ref=, se anota quién trajo la compra
+    const referrerId = await resolveReferrerId(req, buyerId).catch(() => null);
+
     const purchase = await prisma.purchase.create({
       data: {
-        userId: userId ?? (await ensureGuestUser(buyer?.email)),
+        userId: buyerId,
+        referrerId,
         amount: amountCents,
         currency,
         status: "pending",

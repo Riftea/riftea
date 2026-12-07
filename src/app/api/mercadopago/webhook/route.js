@@ -3,6 +3,7 @@ export const runtime = "nodejs";
 
 import prisma from "@/lib/prisma";
 import { TicketsService } from "@/services/tickets.service";
+import { creditReferralForPurchase } from "@/services/referral.service";
 
 /* ===================== Helpers ===================== */
 
@@ -112,6 +113,8 @@ async function settlePurchaseAndMaybeGift({ purchaseId, statusMapped, meta = {} 
       notify: true,
       force: true, // ya validamos estado arriba
     });
+    // Comisión para quien trajo la compra con su link (una sola vez)
+    await creditReferralForPurchase(purchase.id);
   }
 }
 

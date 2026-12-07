@@ -1007,6 +1007,13 @@ export default function Header() {
                       Mis Premios
                     </Link>
                     <Link
+                      href="/referidos"
+                      className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Mis Referidos
+                    </Link>
+                    <Link
                       href="/ventas"
                       className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
                       onClick={() => setMenuOpen(false)}

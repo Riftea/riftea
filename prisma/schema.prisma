@@ -79,6 +79,9 @@ model User {
   whatsapp       String? // Número de WhatsApp
   lastNameChange DateTime? @map("last_name_change") // Fecha del último cambio de nombre
 
+  // ✅ Referidos: código del link (riftea.com/?ref=CODIGO)
+  referralCode String? @unique @map("referral_code")
+
   // Relaciones
   tickets       Ticket[]
   purchases     Purchase[]
@@ -207,6 +210,11 @@ model Purchase {
 
   status String @default("pending")
 
+  // ✅ Referidos: quién trajo esta compra y cuánto le corresponde
+  referrerId     String? @map("referrer_id")
+  referralAmount Int?    @map("referral_amount") // centavos
+  referralStatus String? @map("referral_status") // EARNED (al aprobarse el pago) | PAID (ya transferido)
+
   tickets  Ticket[]
   // === NUEVO PARA PRODUCTOS DIGITALES ===
   items    PurchaseItem[]
@@ -215,6 +223,7 @@ model Purchase {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 
+  @@index([referrerId])
   @@map("purchases")
 }
 

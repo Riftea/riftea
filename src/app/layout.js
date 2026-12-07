@@ -1,8 +1,9 @@
-﻿// src/app/layout.js
+// src/app/layout.js
 import "./globals.css";
 import { Providers } from "./providers";
 import Header from "../components/header/Header.jsx";
 import RouteSplashProvider from "@/components/providers/RouteSplashProvider";
+import ReferralCapture from "@/components/ReferralCapture";
 
 export const metadata = {
   title: "Riftea",
@@ -16,6 +17,7 @@ export default function RootLayout({ children }) {
         <RouteSplashProvider durationMs={900} minShowMs={450}>
           <Providers>
             <Header />
+            <ReferralCapture />
             <main className="pt-20">{children}</main>
           </Providers>
         </RouteSplashProvider>
