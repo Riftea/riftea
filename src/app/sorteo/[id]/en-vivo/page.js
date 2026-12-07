@@ -788,20 +788,36 @@ export default function LiveDrawPage() {
                   ) : (
                     raffle?.drawAt && <div>Programado: <b>{drawAtLocal}</b></div>
                   )}
-                  {commitment && (
-                    <div>
-                      Compromiso: <code className="bg-black/30 px-2 py-1 rounded">{commitment}</code>
-                    </div>
-                  )}
-                  {reveal && (
-                    <div>
-                      Reveal: <code className="bg-black/30 px-2 py-1 rounded break-all">{reveal}</code>
-                    </div>
-                  )}
-                  {commitment && reveal && (
-                    <div className="opacity-80">
-                      Verificá que <code>sha256(reveal) === hash</code>.
-                    </div>
+                  {raffle?.verification?.round ? (
+                    <>
+                      <div>
+                        Azar público: <b>drand</b>, ronda{" "}
+                        <a
+                          href={raffle.verification.roundUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline"
+                        >
+                          {raffle.verification.round}
+                        </a>{" "}
+                        (fijada al cerrarse el cupo, antes de que existiera).
+                      </div>
+                      {raffle.verification.randomness && (
+                        <div>
+                          Valor de la ronda:{" "}
+                          <code className="bg-black/30 px-2 py-1 rounded break-all">
+                            {raffle.verification.randomness}
+                          </code>
+                        </div>
+                      )}
+                      <div className="opacity-80">{raffle.verification.howTo}</div>
+                    </>
+                  ) : (
+                    commitment && (
+                      <div>
+                        Compromiso: <code className="bg-black/30 px-2 py-1 rounded">{commitment}</code>
+                      </div>
+                    )
                   )}
                 </div>
               </details>

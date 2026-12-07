@@ -1,8 +1,10 @@
-﻿export const runtime = 'nodejs';
+export const runtime = 'nodejs';
 // src/app/api/raffles/[id]/update-status/route.js
 export const dynamic = 'force-dynamic';
 
 import prisma from '@/lib/prisma';
+import { planDraw } from '@/services/draw.service';
+import { DRAW_METHOD } from '@/lib/draw-algorithm';
 
 export async function POST(req, { params }) {
   try {
@@ -23,6 +25,7 @@ export async function POST(req, { params }) {
           status: true,
           maxParticipants: true,
           drawAt: true,
+          drandRound: true,
           startsAt: true,
           endsAt: true,
           _count: { select: { participations: true } }
@@ -40,6 +43,7 @@ export async function POST(req, { params }) {
       let newStatus = raffle.status;
       let newDrawAt = raffle.drawAt;
       let shouldUpdate = false;
+      let plan = null;
       const changes = [];
 
       // 1. Verificar transición PUBLISHED → ACTIVE
@@ -55,10 +59,11 @@ export async function POST(req, { params }) {
         shouldUpdate = true;
         changes.push(`ACTIVE → READY_TO_DRAW (capacidad llena: ${currentParticipations}/${raffle.maxParticipants})`);
         
-        // Auto-programar sorteo si no tiene drawAt
-        if (!newDrawAt) {
-          newDrawAt = new Date(now.getTime() + 5 * 60 * 1000); // 5 minutos
-          changes.push(`Auto-programado sorteo para: ${newDrawAt.toISOString()}`);
+        // Programar con una ronda futura de drand (azar público verificable)
+        if (!raffle.drandRound) {
+          plan = planDraw({ now });
+          newDrawAt = plan.drawAt;
+          changes.push(`Sorteo programado para ${newDrawAt.toISOString()} (drand ronda ${plan.drandRound})`);
         }
       }
 
@@ -78,6 +83,10 @@ export async function POST(req, { params }) {
         const updateData = { status: newStatus, updatedAt: now };
         if (newDrawAt !== raffle.drawAt) {
           updateData.drawAt = newDrawAt;
+        }
+        if (plan) {
+          updateData.drandRound = plan.drandRound;
+          updateData.drawMethod = DRAW_METHOD;
         }
 
         await tx.raffle.update({

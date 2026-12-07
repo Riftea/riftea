@@ -1,9 +1,10 @@
-﻿export const runtime = 'nodejs';
+export const runtime = 'nodejs';
 // src/app/api/raffles/[id]/progress/route.js
 export const dynamic = 'force-dynamic';
 
 import prisma from '@/lib/prisma';
 import { TICKET_PRICE } from '@/lib/ticket.server';
+import { drawIfDue } from '@/services/draw.service';
 
 export async function GET(req, { params }) {
   try {
@@ -12,6 +13,9 @@ export async function GET(req, { params }) {
     if (!id) {
       return new Response(JSON.stringify({ error: 'Falta id' }), { status: 400 });
     }
+
+    // Si el sorteo ya venció, se ejecuta ahora (quien esté mirando lo dispara)
+    await drawIfDue(id);
 
     // 🎯 Datos base del sorteo
     const raffle = await prisma.raffle.findUnique({

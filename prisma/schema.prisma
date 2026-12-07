@@ -141,6 +141,14 @@ model Raffle {
   drawSeedHash   String?   @map("draw_seed_hash")
   drawSeedReveal String?   @map("draw_seed_reveal")
 
+  // ✅ Sorteo verificable con azar público (drand quicknet)
+  // drandRound: ronda de drand fijada al cerrar el cupo (posterior al cierre)
+  // drandRandomness: valor público de esa ronda, usado como semilla
+  // drawMethod: versión del algoritmo (ej. "drand-quicknet-v1")
+  drandRound      Int?    @map("drand_round")
+  drandRandomness String? @map("drand_randomness")
+  drawMethod      String? @map("draw_method")
+
   // ✅ Participación ganadora (uno-a-uno)
   winnerParticipationId String?        @unique @map("winner_participation_id")
   winnerParticipation   Participation? @relation(name: "WinnerParticipation", fields: [winnerParticipationId], references: [id], onDelete: SetNull)

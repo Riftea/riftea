@@ -1,84 +1,19 @@
 // src/services/raffles.service.js - MEJORADO (mantiene compatibilidad)
 import 'server-only';
 import prisma from '@/lib/prisma';
-import { TicketsService } from './tickets.service';
+
+import { scheduleDrawIfFull, executeDraw, runDueDraws } from './draw.service';
 
 /**
- * Programa el autodraw cuando se llena el cupo.
- * - Usa transacción para evitar race conditions
- * - Cambia a READY_TO_DRAW y setea drawAt (countdown configurable)
+ * Programa el sorteo cuando se llena el cupo.
+ * Delegado al motor único (draw.service): fija una ronda futura de drand.
  */
 export async function maybeTriggerAutoDraw(raffleId, _opts = {}) {
-  const seconds = Number(process.env.RAFFLES_DEFAULT_COUNTDOWN_SECONDS ?? 300); // p/def: 5 min
-
   try {
-    const result = await prisma.$transaction(async (tx) => {
-      const raffle = await tx.raffle.findUnique({
-        where: { id: raffleId },
-        select: {
-          id: true,
-          status: true,
-          drawAt: true,
-          maxParticipants: true,
-          _count: { select: { participations: true } },
-        },
-      });
-
-      if (!raffle) {
-        return { updated: false, reason: 'RAFFLE_NOT_FOUND' };
-      }
-
-      const isActive = ['PUBLISHED', 'ACTIVE'].includes(raffle.status);
-      const capacity = raffle.maxParticipants ?? 0;
-      const parts = raffle._count?.participations ?? 0;
-      const isFull = capacity > 0 && parts >= capacity;
-
-      if (!isActive || !isFull || raffle.drawAt) {
-        return {
-          updated: false,
-          reason: !isActive ? 'NOT_ACTIVE' : !isFull ? 'NOT_FULL' : 'ALREADY_SCHEDULED',
-          currentStatus: raffle.status,
-          participants: parts,
-          maxParticipants: capacity,
-        };
-      }
-
-      const eta = new Date(Date.now() + seconds * 1000);
-
-      await tx.raffle.update({
-        where: { id: raffleId },
-        data: {
-          status: 'READY_TO_DRAW',
-          drawAt: eta,
-          // updatedAt existe en Raffle y se actualiza automáticamente,
-          // no hace falta setearlo manualmente
-        },
-      });
-
-      console.log(`✅ Sorteo ${raffleId} programado para auto-draw: ${eta.toISOString()}`);
-
-      return {
-        updated: true,
-        newStatus: 'READY_TO_DRAW',
-        drawAt: eta,
-        participants: parts,
-        reason: 'CAPACITY_REACHED',
-      };
-    });
-
-    // Notificaciones fuera de la transacción (best-effort)
-    if (result.updated) {
-      setImmediate(async () => {
-        try {
-          // TODO: notifyParticipants(raffleId, 'READY_TO_DRAW');
-          console.log(`📢 (TODO) Notificar participantes del sorteo ${raffleId}`);
-        } catch (e) {
-          console.error('Error enviando notificaciones:', e);
-        }
-      });
-    }
-
-    return result;
+    const r = await scheduleDrawIfFull(raffleId);
+    return r.scheduled
+      ? { updated: true, newStatus: 'READY_TO_DRAW', drawAt: r.drawAt, drandRound: r.drandRound, participants: r.participants, reason: 'CAPACITY_REACHED' }
+      : { updated: false, reason: r.reason };
   } catch (error) {
     console.error('❌ Error en maybeTriggerAutoDraw:', error);
     return { updated: false, error: error.message };
@@ -86,53 +21,14 @@ export async function maybeTriggerAutoDraw(raffleId, _opts = {}) {
 }
 
 /**
- * Verifica y ejecuta sorteos listos (para cron).
+ * Ejecuta los sorteos vencidos (para cron).
  */
 export async function executeReadyDraws() {
   try {
-    const now = new Date();
-    const readyRaffles = await prisma.raffle.findMany({
-      where: {
-        status: 'READY_TO_DRAW',
-        drawAt: { lte: now },
-        drawnAt: null,
-        winnerParticipationId: null,
-      },
-      select: { id: true, title: true, drawAt: true },
-    });
-
-    if (readyRaffles.length === 0) {
-      return { executed: 0, results: [] };
-    }
-
-    console.log(`🎯 Ejecutando ${readyRaffles.length} sorteos programados`);
-
-    const results = [];
-    for (const r of readyRaffles) {
-      try {
-        const winner = await drawRaffle(r.id);
-        results.push({
-          raffleId: r.id,
-          title: r.title,
-          success: true,
-          winner,
-          executedAt: new Date(),
-        });
-        console.log(`🏆 Sorteo ${r.id} ejecutado exitosamente`);
-      } catch (e) {
-        console.error(`❌ Error ejecutando sorteo ${r.id}:`, e);
-        results.push({
-          raffleId: r.id,
-          title: r.title,
-          success: false,
-          error: e.message,
-        });
-      }
-    }
-
+    const { results } = await runDueDraws();
     return {
-      executed: results.filter(x => x.success).length,
-      failed: results.filter(x => !x.success).length,
+      executed: results.filter((x) => x.status === 'DRAWN').length,
+      failed: results.filter((x) => x.status === 'ERROR').length,
       results,
     };
   } catch (error) {
@@ -142,130 +38,15 @@ export async function executeReadyDraws() {
 }
 
 /**
- * Ejecuta un sorteo y persiste ganador.
- * - 100% transaccional
- * - No depende de campos inexistentes
+ * Ejecuta un sorteo (verificable con drand) y devuelve el ganador.
+ * Si la ronda de drand todavía no salió, espera unos segundos.
  */
 export async function drawRaffle(raffleId) {
-  try {
-    console.log(`🎲 Iniciando sorteo para raffle ${raffleId}`);
-
-    const result = await prisma.$transaction(async (tx) => {
-      // Cargar rifa y validar estado
-      const raffle = await tx.raffle.findUnique({
-        where: { id: raffleId },
-        select: {
-          id: true,
-          status: true,
-          drawAt: true,
-          drawnAt: true,
-          winnerParticipationId: true,
-          maxParticipants: true,
-          _count: { select: { participations: true } },
-        },
-      });
-
-      if (!raffle) throw new Error('Sorteo no encontrado');
-      if (raffle.drawnAt || raffle.winnerParticipationId) {
-        throw new Error('Sorteo ya fue ejecutado anteriormente');
-      }
-      if (!['READY_TO_DRAW', 'ACTIVE'].includes(raffle.status)) {
-        throw new Error(`Sorteo no está listo (status: ${raffle.status})`);
-      }
-
-      // Si está ACTIVE, asegurate de que drawAt ya venció y cumple condiciones
-      if (raffle.status === 'ACTIVE') {
-        if (!raffle.drawAt || new Date(raffle.drawAt) > new Date()) {
-          throw new Error('Aún no es el horario del sorteo');
-        }
-        const parts = raffle._count?.participations ?? 0;
-        if (raffle.maxParticipants && parts < raffle.maxParticipants) {
-          throw new Error(`La rifa no alcanzó el cupo (${parts}/${raffle.maxParticipants})`);
-        }
-      }
-
-      // Participaciones activas
-      const participants = await tx.participation.findMany({
-        where: { raffleId, isActive: true },
-        select: {
-          id: true,
-          ticketId: true,
-          ticket: {
-            select: {
-              id: true,
-              code: true,
-              userId: true,
-              user: { select: { id: true, name: true, email: true } },
-            },
-          },
-        },
-      });
-
-      if (participants.length < 1) {
-        throw new Error('No hay participantes activos');
-      }
-
-      // === ELEGIR GANADOR ===
-      let winner;
-      // Compatibilidad: si existe TicketsService.selectRandomWinner, podés usarlo
-      if (TicketsService?.selectRandomWinner) {
-        winner = await TicketsService.selectRandomWinner(raffleId, { tx });
-        // Si ese método solo devuelve la participación ganadora sin persistir,
-        // abajo persistimos igual con nuestro flujo.
-      } else {
-        const idx = Math.floor(Math.random() * participants.length);
-        winner = participants[idx];
-      }
-
-      // Persistir ganador y perdedores
-      await tx.participation.update({
-        where: { id: winner.id },
-        data: { isWinner: true },
-      });
-
-      await tx.ticket.update({
-        where: { id: winner.ticketId },
-        data: { status: 'WINNER' },
-      });
-
-      const loserTicketIds = participants
-        .filter(p => p.id !== winner.id)
-        .map(p => p.ticketId);
-
-      if (loserTicketIds.length > 0) {
-        await tx.ticket.updateMany({
-          where: { id: { in: loserTicketIds } },
-          data: { status: 'LOST' },
-        });
-      }
-
-      // Terminar rifa
-      const now = new Date();
-      await tx.raffle.update({
-        where: { id: raffleId },
-        data: {
-          status: 'FINISHED',
-          drawnAt: now,
-          winnerParticipationId: winner.id,
-        },
-      });
-
-      return {
-        participationId: winner.id,
-        ticketId: winner.ticketId,
-        ticketCode: winner.ticket?.code,
-        userId: winner.ticket?.user?.id,
-        userName: winner.ticket?.user?.name,
-        userEmail: winner.ticket?.user?.email,
-        executedAt: now,
-      };
-    });
-
-    return result;
-  } catch (error) {
-    console.error(`❌ Error en drawRaffle ${raffleId}:`, error);
-    throw error;
-  }
+  const r = await executeDraw(raffleId, { manual: true, waitMs: 8000 });
+  if (r.status === 'DRAWN') return { ...r.winner, executedAt: r.drawnAt };
+  if (r.status === 'ALREADY_DRAWN') throw new Error('Sorteo ya fue ejecutado anteriormente');
+  if (r.status === 'PENDING') throw new Error('El azar público (drand) todavía no está disponible; reintentá en unos segundos');
+  throw new Error(`Sorteo no está listo (${r.reason || r.status})`);
 }
 
 /**
