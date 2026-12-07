@@ -82,6 +82,14 @@ model User {
   // ✅ Referidos: código del link (riftea.com/?ref=CODIGO)
   referralCode String? @unique @map("referral_code")
 
+  // ✅ Identidad y datos de cobro
+  // dni: se pide una vez, antes de la primera participación (único por persona)
+  // payoutAccount: CBU, CVU o alias donde cobra (organizadores, creadores, referidos)
+  dni               String? @unique
+  payoutAccount     String? @map("payout_account")
+  payoutAccountType String? @map("payout_account_type") // CBU | CVU | ALIAS
+  payoutHolder      String? @map("payout_holder") // titular de la cuenta
+
   // Relaciones
   tickets       Ticket[]
   purchases     Purchase[]

@@ -1,6 +1,7 @@
 // app/perfil/page.js
 "use client";
 import { useEffect, useState } from "react";
+import IdentityPayoutCard from "@/components/profile/IdentityPayoutCard";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -529,6 +530,10 @@ export default function PerfilPage() {
             <div className="text-white/90 font-medium">Total Invertido</div>
             <div className="text-yellow-400/70 text-sm">En participaciones</div>
           </div>
+        </div>
+
+        <div className="mb-8">
+          <IdentityPayoutCard />
         </div>
 
         {/* Actividad Reciente */}

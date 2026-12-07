@@ -181,6 +181,15 @@ export async function POST(req, ctx) {
   const role = String(session.user.role || "").toUpperCase();
   const isSuperAdmin = role === "SUPERADMIN";
 
+  // DNI obligatorio antes de la primera participación (para verificar al ganador)
+  const me = await prisma.user.findUnique({ where: { id: session.user.id }, select: { dni: true } });
+  if (!me?.dni) {
+    return json(
+      { ok: false, error: "DNI_REQUIRED", message: "Para participar necesitamos tu DNI (se pide una sola vez)." },
+      { status: 428 }
+    );
+  }
+
   const { id: raffleId } = await getParams(ctx);
   console.log("🎯 Raffle ID:", raffleId);
 

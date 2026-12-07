@@ -105,6 +105,46 @@ export default function ParticipateModal({
   // ⚠️ Aviso especial: alcanzaste el 50% del cupo permitido
   const [capAlert, setCapAlert] = useState(null);
 
+  // 🪪 DNI: se pide una sola vez, antes de la primera participación
+  const [needDni, setNeedDni] = useState(null); // null = sin verificar todavía
+  const [dniInput, setDniInput] = useState("");
+  const [dniSaving, setDniSaving] = useState(false);
+  const [dniError, setDniError] = useState("");
+
+  useEffect(() => {
+    if (!isOpen || !session) return;
+    let cancelled = false;
+    fetch("/api/users/me/identity", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        if (!cancelled && j?.ok) setNeedDni(!j.hasDni);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, session?.user?.email]);
+
+  async function saveDni() {
+    setDniError("");
+    setDniSaving(true);
+    try {
+      const res = await fetch("/api/users/me/identity", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dni: dniInput }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j?.error || "No se pudo guardar el DNI");
+      setNeedDni(false);
+    } catch (e) {
+      setDniError(e.message);
+    } finally {
+      setDniSaving(false);
+    }
+  }
+
   // Cancelación de fetch al cerrar
   const abortRef = useRef(null);
 
@@ -316,6 +356,12 @@ export default function ParticipateModal({
       if (!res.ok) {
         const msg = data?.error || data?.raw || res.statusText || "No se pudo procesar la participación";
         setError(msg);
+
+        // 🪪 Falta el DNI: mostrar el paso para cargarlo
+        if (data?.error === "DNI_REQUIRED") {
+          setNeedDni(true);
+          setError(null);
+        }
 
         // ⚠️ Aviso explícito si se alcanzó el 50% del cupo
         if (data?.error === "USER_CAP") {
@@ -565,8 +611,35 @@ export default function ParticipateModal({
             </div>
           )}
 
+          {/* 🪪 Paso de DNI (una sola vez) */}
+          {!isDrawLocked && needDni === true && (
+            <div className="rounded-2xl p-5 border bg-indigo-500/15 border-indigo-400/30 space-y-3">
+              <h4 className="font-bold text-white">Antes de participar: tu DNI</h4>
+              <p className="text-sm text-white/80">
+                Lo pedimos una sola vez. Sirve para verificar que el premio lo reciba quien ganó. No se muestra a nadie.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  inputMode="numeric"
+                  value={dniInput}
+                  onChange={(e) => setDniInput(e.target.value)}
+                  placeholder="Ej. 30123456"
+                  className="flex-1 rounded-xl px-4 py-2.5 bg-white/10 border border-white/20 text-white placeholder-white/40"
+                />
+                <button
+                  onClick={saveDni}
+                  disabled={dniSaving || !dniInput.trim()}
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium disabled:opacity-50"
+                >
+                  {dniSaving ? "Guardando…" : "Guardar y seguir"}
+                </button>
+              </div>
+              {dniError && <p className="text-sm text-red-200">{dniError}</p>}
+            </div>
+          )}
+
           {/* Selección de tickets */}
-          {!isDrawLocked && !loading && userTickets.length > 0 && (
+          {!isDrawLocked && !loading && userTickets.length > 0 && needDni !== true && (
             <>
               {(minTicketsIsMandatory || minTicketsRequired > 1) && (
                 <div

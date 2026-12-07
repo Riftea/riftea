@@ -131,12 +131,23 @@ export async function POST(request) {
 
     const dbUser = await prisma.user.findUnique({
       where: { email: session.user.email },
-      select: { id: true, role: true, image: true },
+      select: { id: true, role: true, image: true, payoutAccount: true },
     });
     if (!dbUser) {
       return NextResponse.json(
         { error: "Usuario no encontrado en la base de datos", code: "USER_NOT_FOUND" },
         { status: 400 }
+      );
+    }
+
+    // Para organizar hace falta dónde cobrar (CBU/CVU o alias). Los admins no.
+    if (!isAdminish(String(dbUser.role || "")) && !dbUser.payoutAccount) {
+      return NextResponse.json(
+        {
+          error: "Antes de organizar un sorteo cargá tu CBU/CVU o alias en Mi Perfil → Datos de cobro.",
+          code: "PAYOUT_REQUIRED",
+        },
+        { status: 428 }
       );
     }
 

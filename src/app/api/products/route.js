@@ -25,6 +25,16 @@ export async function POST(req) {
       return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
     }
 
+    // Para vender contenido hace falta dónde cobrar (CBU/CVU o alias). Los admins no.
+    const seller = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, payoutAccount: true } });
+    const sellerRole = String(seller?.role || '').toUpperCase();
+    if (!['ADMIN', 'SUPERADMIN'].includes(sellerRole) && !seller?.payoutAccount) {
+      return NextResponse.json(
+        { error: 'Antes de publicar contenido cargá tu CBU/CVU o alias en Mi Perfil → Datos de cobro.', code: 'PAYOUT_REQUIRED' },
+        { status: 428 }
+      );
+    }
+
     const body = await req.json().catch(() => ({}));
     const type = sanitizeText(body.type, 32);
     const title = sanitizeText(body.title, 160);
