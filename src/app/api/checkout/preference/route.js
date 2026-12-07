@@ -2,6 +2,7 @@ export const runtime = "nodejs";
 
 import prisma from "@/lib/prisma";
 import { resolveReferrerId } from "@/services/referral.service";
+import { productRuleError } from "@/lib/product-rules";
 
 /**
  * POST /api/checkout/preference
@@ -27,6 +28,10 @@ export async function POST(req) {
     const product = await prisma.product.findUnique({ where: { id: productId } });
     if (!product || !product.isActive) {
       return Response.json({ error: "Producto no disponible" }, { status: 404 });
+    }
+    const ruleError = productRuleError(product);
+    if (ruleError) {
+      return Response.json({ error: "Producto no disponible: " + ruleError }, { status: 409 });
     }
 
     // Usuario (si usás NextAuth)

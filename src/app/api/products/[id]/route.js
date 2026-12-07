@@ -1,10 +1,11 @@
-﻿// src/app/api/products/[id]/route.js
+// src/app/api/products/[id]/route.js
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { productRuleError } from "@/lib/product-rules";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 
@@ -67,7 +68,7 @@ export async function PATCH(req, { params }) {
     // Verificamos ownership
     const existing = await prisma.product.findUnique({
       where: { id },
-      select: { sellerId: true },
+      select: { sellerId: true, type: true, priceCents: true },
     });
     if (!existing || existing.sellerId !== session.user.id) {
       return NextResponse.json({ error: "No autorizado" }, { status: 403 });
@@ -83,6 +84,14 @@ export async function PATCH(req, { params }) {
     if (body.currency != null) data.currency = str(body.currency, 8) || "ARS";
     if (body.filePath !== undefined) data.filePath = str(body.filePath, 512) || null;
     if (body.bonusFilePath !== undefined) data.bonusFilePath = str(body.bonusFilePath, 512) || null;
+
+    if (data.type !== undefined || data.priceCents !== undefined) {
+      const ruleError = productRuleError({
+        type: data.type ?? existing.type,
+        priceCents: data.priceCents ?? existing.priceCents,
+      });
+      if (ruleError) return NextResponse.json({ error: ruleError }, { status: 400 });
+    }
 
     const updated = await prisma.product.update({
       where: { id },

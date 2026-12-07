@@ -6,6 +6,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
+import { productRuleError } from '@/lib/product-rules';
 
 function toInt(v, def = 0) {
   const n = parseInt(String(v ?? ''), 10);
@@ -48,6 +49,8 @@ export async function POST(req) {
     if (!type || !title || !Number.isFinite(priceCents) || priceCents < 0) {
       return NextResponse.json({ error: 'Datos inválidos' }, { status: 400 });
     }
+    const ruleError = productRuleError({ type, priceCents });
+    if (ruleError) return NextResponse.json({ error: ruleError }, { status: 400 });
 
     const created = await prisma.product.create({
       data: {
