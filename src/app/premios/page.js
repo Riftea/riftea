@@ -45,6 +45,20 @@ function PrizeTitle({ claim }) {
   );
 }
 
+function WhatsAppButton({ href, missingText }) {
+  if (!href) return missingText ? <p className="text-xs text-gray-500">{missingText}</p> : null;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#25D366] text-white font-medium hover:brightness-95"
+    >
+      💬 Hablar por WhatsApp
+    </a>
+  );
+}
+
 export default function PremiosPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -123,6 +137,10 @@ export default function PremiosPage() {
   return (
     <div className="p-6 max-w-3xl mx-auto space-y-8">
       <h1 className="text-2xl font-semibold">Mis premios</h1>
+      <p className="text-sm text-gray-600">
+        Para coordinar entregas por WhatsApp, cargá tu número en <Link href="/perfil" className="underline">Mi Perfil</Link>.
+        Solo se comparte con la otra parte después de que el ganador reclama el premio.
+      </p>
 
       {loading && <div className="rounded-lg border p-4">Cargando…</div>}
       {error && <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-red-700">{error}</div>}
@@ -156,6 +174,13 @@ export default function PremiosPage() {
                         {busy[c.id] ? "Reclamando…" : "Reclamar premio"}
                       </button>
                     </div>
+                  )}
+
+                  {c.status === "CLAIMED" && (
+                    <WhatsAppButton
+                      href={c.contactWhatsapp}
+                      missingText="El organizador todavía no cargó su WhatsApp. Te va a contactar por la plataforma."
+                    />
                   )}
 
                   {c.status === "CLAIMED" && c.keyword && (
@@ -205,6 +230,10 @@ export default function PremiosPage() {
                         El ganador lo reclamó. Al entregarle el premio, pedile su <b>palabra clave</b> y cargala acá. Así
                         se confirma la entrega y se libera lo recaudado.
                       </p>
+                      <WhatsAppButton
+                        href={c.contactWhatsapp}
+                        missingText="El ganador no cargó su WhatsApp. Escribile desde las notificaciones o esperá que te contacte."
+                      />
                       <div className="flex flex-col sm:flex-row gap-2">
                         <input
                           type="text"

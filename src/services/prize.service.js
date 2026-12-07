@@ -272,11 +272,25 @@ export async function expireOverdueClaims({ claimId, raffleId, now = new Date() 
   return { checked: overdue.length, passed };
 }
 
+/** Link de WhatsApp (wa.me) a partir del número guardado. Argentina por defecto. */
+export function whatsappLink(phone, text = "") {
+  let d = String(phone || "").replace(/\D/g, "");
+  if (!d) return null;
+  if (d.startsWith("0")) d = d.slice(1);
+  if (d.length === 10) d = `549${d}`; // número argentino sin código de país
+  if (d.length < 11 || d.length > 15) return null;
+  return `https://wa.me/${d}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+}
+
 /** Premios del usuario: los que ganó y los que tiene que entregar como organizador. */
 export async function listPrizesForUser(userId) {
   await expireOverdueClaims();
 
-  const raffleSelect = { id: true, title: true, prizeTitle: true, prizeValue: true, prizeImage: true, imageUrl: true, ownerId: true, payoutStatus: true };
+  const raffleSelect = {
+    id: true, title: true, prizeTitle: true, prizeValue: true, prizeImage: true, imageUrl: true,
+    ownerId: true, payoutStatus: true,
+    owner: { select: { name: true, whatsapp: true } },
+  };
 
   const won = await prisma.prizeClaim.findMany({
     where: { userId },
@@ -290,15 +304,31 @@ export async function listPrizesForUser(userId) {
     include: { raffle: { select: raffleSelect } },
   });
 
-  const strip = ({ keyword, ...rest }) => rest; // el organizador nunca ve la palabra
+  // WhatsApp de los ganadores (solo se comparte con su organizador después de reclamar)
+  const winnerIds = [...new Set(toDeliver.map((c) => c.userId))];
+  const winners = winnerIds.length
+    ? await prisma.user.findMany({ where: { id: { in: winnerIds } }, select: { id: true, whatsapp: true } })
+    : [];
+  const winnerPhone = Object.fromEntries(winners.map((u) => [u.id, u.whatsapp]));
+
+  const shareContact = (c) => ["CLAIMED", "DELIVERED"].includes(c.status);
+  const cleanRaffle = ({ owner, ...r }) => ({ ...r, ownerName: owner?.name || null });
+  const strip = ({ keyword, raffle, ...rest }) => ({ ...rest, raffle: cleanRaffle(raffle) }); // el organizador nunca ve la palabra
+
   return {
     asWinner: won.map((c) => ({
       ...strip(c),
       keyword: ["CLAIMED", "DELIVERED"].includes(c.status) ? c.keyword : null,
+      contactWhatsapp: shareContact(c)
+        ? whatsappLink(c.raffle.owner?.whatsapp, `Hola! Gané el sorteo "${c.raffle.title}" en Riftea. ¿Coordinamos la entrega?`)
+        : null,
     })),
     asOrganizer: toDeliver.map((c) => ({
       ...strip(c),
       attemptsLeft: Math.max(0, MAX_KEYWORD_ATTEMPTS - c.keywordAttempts),
+      contactWhatsapp: shareContact(c)
+        ? whatsappLink(winnerPhone[c.userId], `Hola! Te escribo por el premio del sorteo "${c.raffle.title}" de Riftea. ¿Coordinamos la entrega?`)
+        : null,
     })),
   };
 }
