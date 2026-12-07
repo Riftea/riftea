@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
-import { listPrizesForUser, claimDays } from '@/services/prize.service';
+import { listPrizesForUser, listLockedClaims, claimDays } from '@/services/prize.service';
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -14,7 +14,10 @@ export async function GET() {
   }
   try {
     const data = await listPrizesForUser(session.user.id);
-    return Response.json({ ok: true, claimDays: claimDays(), ...data });
+    const role = String(session.user.role || '').toUpperCase();
+    const isAdmin = role === 'ADMIN' || role === 'SUPERADMIN';
+    const locked = isAdmin ? await listLockedClaims() : [];
+    return Response.json({ ok: true, claimDays: claimDays(), isAdmin, locked, ...data });
   } catch (e) {
     console.error('GET /api/prizes error:', e);
     return Response.json({ ok: false, error: 'No se pudieron cargar los premios' }, { status: 500 });

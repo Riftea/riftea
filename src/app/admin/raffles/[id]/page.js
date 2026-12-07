@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import NextImage from "next/image";
 import { useSession } from "next-auth/react";
+import useRaffleConfig from "@/hooks/useRaffleConfig";
 
 /* =======================
    Helpers
@@ -70,7 +71,6 @@ const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/jpg", "im
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB
 
 // Aporte al pozo por ticket (UX); el server usa su propia constante
-const POT_CONTRIBUTION_CLIENT = 500;
 
 /* =======================
    Parser/Rebuilder de reglas en descripción
@@ -149,6 +149,7 @@ async function fileFromUrl(url, filename = "image.webp") {
    ======================= */
 
 export default function AdminRaffleEditPage() {
+  const { potContributionPerTicket: POT_CONTRIBUTION_CLIENT } = useRaffleConfig();
   const router = useRouter();
   const { id } = useParams();
 
@@ -228,9 +229,9 @@ export default function AdminRaffleEditPage() {
 
   // Tickets totales necesarios para cubrir el premio (para cálculo UX)
   const totalTicketsNeeded = useMemo(() => {
-    if (!prizeValueNormalized) return null;
+    if (!prizeValueNormalized || !POT_CONTRIBUTION_CLIENT) return null;
     return Math.ceil(prizeValueNormalized / POT_CONTRIBUTION_CLIENT);
-  }, [prizeValueNormalized]);
+  }, [prizeValueNormalized, POT_CONTRIBUTION_CLIENT]);
 
   // Mínimo de participantes UX considerando obligatoriedad (coherente con "crear")
   const minParticipantsUX = useMemo(() => {
@@ -350,6 +351,7 @@ export default function AdminRaffleEditPage() {
         return "El objetivo de participantes debe ser un entero mayor a 0";
 
       // Mínimo requerido según obligatoriedad y mínimo de tickets actual
+      if (!POT_CONTRIBUTION_CLIENT) return "Cargando configuración de precios… probá de nuevo en un segundo";
       const baseNeeded = Math.ceil(prizeFinal / POT_CONTRIBUTION_CLIENT);
       const divisor = minTicketsMandatory ? Math.max(1, Number(minTicketsPerParticipant || 1)) : 1;
       const minRequired = Math.ceil(baseNeeded / divisor);
@@ -442,7 +444,7 @@ export default function AdminRaffleEditPage() {
     // Si se deja vacío el objetivo, aplicamos el mínimo requerido automáticamente (coherente con "crear")
     const goalFromUx =
       String(participantGoal).trim() === "" && prizeFinal
-        ? (minParticipantsUX ?? Math.ceil(prizeFinal / POT_CONTRIBUTION_CLIENT))
+        ? (minParticipantsUX ?? (POT_CONTRIBUTION_CLIENT ? Math.ceil(prizeFinal / POT_CONTRIBUTION_CLIENT) : null))
         : null;
 
     const maxParticipants =

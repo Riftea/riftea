@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import useRaffleConfig from "@/hooks/useRaffleConfig";
 import Image from "next/image";
 import SimpleCropper from "@/components/ui/SimpleCropper";
 
@@ -107,7 +108,6 @@ function normalizeThousandRule(raw) {
   return n < 1000 ? n * 1000 : n;
 }
 
-const POT_CONTRIBUTION_CLIENT = 500; // aporte por ticket
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/jpg", "image/avif"];
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
@@ -160,6 +160,7 @@ function TermsModal({ open, onClose }) {
 }
 
 export default function CrearSorteoAdminPage() {
+  const { potContributionPerTicket: POT_CONTRIBUTION_CLIENT } = useRaffleConfig();
   const router = useRouter();
   const { data: session, status } = useSession();
 
@@ -224,9 +225,9 @@ export default function CrearSorteoAdminPage() {
 
   // Tickets totales necesarios para cubrir el premio
   const totalTicketsNeeded = useMemo(() => {
-    if (!prizeValueNormalized) return null;
+    if (!prizeValueNormalized || !POT_CONTRIBUTION_CLIENT) return null;
     return Math.ceil(prizeValueNormalized / POT_CONTRIBUTION_CLIENT);
-  }, [prizeValueNormalized]);
+  }, [prizeValueNormalized, POT_CONTRIBUTION_CLIENT]);
 
   // Mínimo de participantes UX
   const minParticipantsUX = useMemo(() => {
@@ -285,6 +286,7 @@ export default function CrearSorteoAdminPage() {
       const goalInt = parseIntOrNull(participantGoal);
       if (!goalInt || goalInt <= 0) return "El objetivo de participantes debe ser un entero mayor a 0";
 
+      if (!POT_CONTRIBUTION_CLIENT) return "Cargando configuración de precios… probá de nuevo en un segundo";
       const baseNeeded = Math.ceil(prizeFinal / POT_CONTRIBUTION_CLIENT);
       const divisor = minTicketsMandatory ? Math.max(1, Number(minTicketsPerParticipant || 1)) : 1;
       const minParticipantsNeeded = Math.ceil(baseNeeded / divisor);
@@ -427,7 +429,7 @@ export default function CrearSorteoAdminPage() {
 
     const goalFromUx =
       String(participantGoal).trim() === "" && prizeFinal
-        ? (minParticipantsUX ?? Math.ceil(prizeFinal / POT_CONTRIBUTION_CLIENT))
+        ? (minParticipantsUX ?? (POT_CONTRIBUTION_CLIENT ? Math.ceil(prizeFinal / POT_CONTRIBUTION_CLIENT) : null))
         : null;
 
     const goalInt =

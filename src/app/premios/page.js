@@ -62,7 +62,7 @@ function WhatsAppButton({ href, missingText }) {
 export default function PremiosPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [data, setData] = useState({ asWinner: [], asOrganizer: [], claimDays: 20 });
+  const [data, setData] = useState({ asWinner: [], asOrganizer: [], claimDays: 20, isAdmin: false, locked: [] });
   const [busy, setBusy] = useState({});
   const [inputs, setInputs] = useState({});
   const [messages, setMessages] = useState({});
@@ -73,7 +73,13 @@ export default function PremiosPage() {
       const res = await fetch("/api/prizes", { cache: "no-store" });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || "No se pudieron cargar tus premios");
-      setData({ asWinner: json.asWinner || [], asOrganizer: json.asOrganizer || [], claimDays: json.claimDays || 20 });
+      setData({
+        asWinner: json.asWinner || [],
+        asOrganizer: json.asOrganizer || [],
+        claimDays: json.claimDays || 20,
+        isAdmin: !!json.isAdmin,
+        locked: json.locked || [],
+      });
     } catch (e) {
       setError(e.message);
     } finally {
@@ -127,6 +133,20 @@ export default function PremiosPage() {
     }
   }
 
+  async function unlock(id) {
+    setBusy((b) => ({ ...b, [id]: true }));
+    try {
+      const res = await fetch(`/api/prizes/${id}/unlock`, { method: "POST" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json?.message || "No se pudo desbloquear");
+      await load();
+    } catch (e) {
+      setMessages((m) => ({ ...m, [id]: { type: "error", text: e.message } }));
+    } finally {
+      setBusy((b) => ({ ...b, [id]: false }));
+    }
+  }
+
   const Msg = ({ id }) =>
     messages[id] ? (
       <div className={`text-sm rounded-lg p-2 ${messages[id].type === "ok" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}>
@@ -147,6 +167,29 @@ export default function PremiosPage() {
 
       {!loading && !error && (
         <>
+          {/* ===== Solo admin: entregas bloqueadas ===== */}
+          {data.isAdmin && data.locked.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-lg font-semibold">🔒 Entregas bloqueadas (admin)</h2>
+              {data.locked.map((c) => (
+                <div key={c.id} className="rounded-lg border border-amber-300 bg-amber-50 p-4 space-y-2">
+                  <div className="font-medium">{c.raffleTitle}</div>
+                  <p className="text-sm text-gray-700">
+                    {c.keywordAttempts} intentos fallidos de palabra clave. Verificá con el ganador y el organizador antes de desbloquear.
+                  </p>
+                  <button
+                    onClick={() => unlock(c.id)}
+                    disabled={busy[c.id]}
+                    className="px-4 py-2 rounded-lg bg-amber-600 text-white font-medium hover:bg-amber-700 disabled:opacity-50"
+                  >
+                    {busy[c.id] ? "Desbloqueando…" : "Desbloquear intentos"}
+                  </button>
+                  <Msg id={c.id} />
+                </div>
+              ))}
+            </section>
+          )}
+
           {/* ===== Premios ganados ===== */}
           <section className="space-y-3">
             <h2 className="text-lg font-semibold">Premios que ganaste</h2>

@@ -195,15 +195,20 @@ export async function deliverPrize(claimId, { actorId, isAdmin = false, keyword,
   if (claim.raffle.ownerId !== actorId && !isAdmin) throw new Error("NOT_ORGANIZER");
   if (claim.status === "DELIVERED") throw new Error("ALREADY_DELIVERED");
   if (claim.status !== "CLAIMED") throw new Error("NOT_CLAIMED_YET");
-  if (claim.keywordAttempts >= MAX_KEYWORD_ATTEMPTS) throw new Error("TOO_MANY_ATTEMPTS");
+
+  // Reserva atómica de un intento: dos pedidos simultáneos no pueden pasar el límite.
+  const reserved = await prisma.prizeClaim.updateMany({
+    where: { id: claimId, status: "CLAIMED", keywordAttempts: { lt: MAX_KEYWORD_ATTEMPTS } },
+    data: { keywordAttempts: { increment: 1 } },
+  });
+  if (reserved.count !== 1) throw new Error("TOO_MANY_ATTEMPTS");
 
   if (!keywordsMatch(keyword, claim.keyword)) {
-    const updated = await prisma.prizeClaim.update({
+    const updated = await prisma.prizeClaim.findUnique({
       where: { id: claimId },
-      data: { keywordAttempts: { increment: 1 } },
       select: { keywordAttempts: true },
     });
-    const left = Math.max(0, MAX_KEYWORD_ATTEMPTS - updated.keywordAttempts);
+    const left = Math.max(0, MAX_KEYWORD_ATTEMPTS - (updated?.keywordAttempts ?? MAX_KEYWORD_ATTEMPTS));
     const err = new Error(left > 0 ? "WRONG_KEYWORD" : "TOO_MANY_ATTEMPTS");
     err.attemptsLeft = left;
     throw err;
@@ -237,6 +242,50 @@ export async function deliverPrize(claimId, { actorId, isAdmin = false, keyword,
     });
     return { delivered: true };
   });
+}
+
+/**
+ * Solo admin: resetea los intentos de palabra clave de un premio bloqueado.
+ * No toca el plazo ni el estado; el organizador vuelve a tener MAX_KEYWORD_ATTEMPTS intentos.
+ */
+export async function unlockKeywordAttempts(claimId, { now = new Date() } = {}) {
+  const claim = await prisma.prizeClaim.findUnique({
+    where: { id: claimId },
+    include: { raffle: { select: { title: true, ownerId: true } } },
+  });
+  if (!claim) throw new Error("CLAIM_NOT_FOUND");
+  if (claim.status !== "CLAIMED") throw new Error("NOT_CLAIMED_YET");
+  if (claim.keywordAttempts < MAX_KEYWORD_ATTEMPTS) throw new Error("NOT_LOCKED");
+
+  return prisma.$transaction(async (tx) => {
+    await tx.prizeClaim.update({ where: { id: claimId }, data: { keywordAttempts: 0 } });
+    await notify(tx, {
+      userId: claim.raffle.ownerId,
+      type: "SYSTEM_ALERT",
+      subtype: "PRIZE_UNLOCKED",
+      title: "🔓 Entrega desbloqueada",
+      message: `Soporte desbloqueó la carga de la palabra clave de "${claim.raffle.title}". Pedísela de nuevo al ganador.`,
+      raffleId: claim.raffleId,
+    });
+    return { unlocked: true, at: now };
+  });
+}
+
+/** Solo admin: premios con la palabra clave bloqueada. */
+export async function listLockedClaims() {
+  const rows = await prisma.prizeClaim.findMany({
+    where: { status: "CLAIMED", keywordAttempts: { gte: MAX_KEYWORD_ATTEMPTS } },
+    include: { raffle: { select: { id: true, title: true, ownerId: true } } },
+    orderBy: { claimedAt: "asc" },
+  });
+  return rows.map((c) => ({
+    id: c.id,
+    raffleId: c.raffle.id,
+    raffleTitle: c.raffle.title,
+    rank: c.rank,
+    claimedAt: c.claimedAt,
+    keywordAttempts: c.keywordAttempts,
+  }));
 }
 
 /** Vence los reclamos fuera de plazo y pasa el premio al siguiente. */

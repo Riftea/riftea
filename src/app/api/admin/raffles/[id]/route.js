@@ -1,9 +1,10 @@
-﻿export const runtime = 'nodejs';
+export const runtime = 'nodejs';
 // src/app/api/admin/raffles/[id]/route.js
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { POT_CONTRIBUTION_PER_TICKET, TICKET_PRICE } from "@/lib/ticket.server";
 
 /**
  * Validación de fechas mejorada con mensajes claros
@@ -124,16 +125,9 @@ export async function GET(_request, { params }) {
     }
 
     // Precio unitario derivado desde el servidor (no persistido)
-    const POT_CONTRIBUTION_PER_TICKET = Number(
-      process.env.POT_CONTRIBUTION_PER_TICKET ?? "500"
-    );
-    const unitPrice =
-      Number.isFinite(POT_CONTRIBUTION_PER_TICKET) &&
-      POT_CONTRIBUTION_PER_TICKET > 0
-        ? POT_CONTRIBUTION_PER_TICKET
-        : null;
+    const unitPrice = POT_CONTRIBUTION_PER_TICKET;
 
-    return NextResponse.json({ success: true, raffle, unitPrice });
+    return NextResponse.json({ success: true, raffle, unitPrice, potContributionPerTicket: POT_CONTRIBUTION_PER_TICKET, ticketPrice: TICKET_PRICE });
   } catch (error) {
     console.error("GET /api/admin/raffles/[id] error:", error);
     return NextResponse.json(
@@ -190,22 +184,7 @@ export async function PUT(request, { params }) {
       return NextResponse.json({ error: "Cuerpo de la solicitud inválido" }, { status: 400 });
     }
 
-    // ⚠️ CONFIG obligatoria en server (no persistida)
-    const POT_CONTRIBUTION_PER_TICKET = Number(
-      process.env.POT_CONTRIBUTION_PER_TICKET ?? "500"
-    );
-    if (
-      !Number.isFinite(POT_CONTRIBUTION_PER_TICKET) ||
-      POT_CONTRIBUTION_PER_TICKET <= 0
-    ) {
-      return NextResponse.json(
-        {
-          error:
-            "Configuración inválida: POT_CONTRIBUTION_PER_TICKET debe ser un entero > 0 en .env",
-        },
-        { status: 500 }
-      );
-    }
+    // Aporte por ticket: RAFFLES_POT_CONTRIBUTION_PER_TICKET (mismo valor que la app pública)
 
     const updateData = {};
 
