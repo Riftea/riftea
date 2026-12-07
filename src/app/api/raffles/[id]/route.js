@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import prisma from "@/lib/prisma";
+import { getOrganizerReputation } from "@/services/reputation.service";
 import { authOptions } from "@/lib/auth";
 import { TICKET_PRICE, POT_CONTRIBUTION_PER_TICKET } from "@/lib/ticket.server";
 
@@ -116,6 +117,7 @@ export async function GET(_req, ctx) {
         ...raffle,
         // el email del organizador solo lo ven él y los admins
         owner: raffle.owner && !(isOwner || isAdmin) ? { ...raffle.owner, email: undefined } : raffle.owner,
+        ownerReputation: await getOrganizerReputation(raffle.ownerId).catch(() => null),
         unitPrice: TICKET_PRICE,
       },
       meta: {

@@ -1495,6 +1495,25 @@ export default function SorteoPage() {
                     <p className="text-white/80">—</p>
                   )}
 
+                  {raffle?.ownerReputation && (
+                    <div className="mt-3 rounded-lg bg-black/20 border border-white/15 p-3 space-y-1">
+                      <p className="text-white text-sm font-medium">
+                        {raffle.ownerReputation.hasReputation ? "✅ " : "🆕 "}
+                        {raffle.ownerReputation.label}
+                      </p>
+                      {raffle.ownerReputation.lateCount > 0 && (
+                        <p className="text-amber-200 text-xs">
+                          ⚠️ {raffle.ownerReputation.lateCount} {raffle.ownerReputation.lateCount === 1 ? "entrega demorada" : "entregas demoradas"} (más de 30 días)
+                        </p>
+                      )}
+                      {!raffle.ownerReputation.hasReputation && (
+                        <p className="text-white/70 text-xs">
+                          La reputación aparece después de {raffle.ownerReputation.minDeliveries} premios entregados y confirmados con palabra clave.
+                        </p>
+                      )}
+                    </div>
+                  )}
+
                   <button
                     onClick={reportIssue}
                     className="mt-4 w-full px-3 py-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-100 text-sm"
