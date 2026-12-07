@@ -475,26 +475,40 @@ export default function SorteoPage() {
 
   /* =================== Carga base =================== */
 
+  // silent: actualización en segundo plano (sin spinner y sin vaciar la lista si falla)
   const loadParticipants = useCallback(
-    async (raffleId = id) => {
+    async (raffleId = id, { silent = false } = {}) => {
       if (!raffleId) return;
       try {
-        setParticipantsLoading(true);
+        if (!silent) setParticipantsLoading(true);
         const res = await fetch(`/api/raffles/${raffleId}/progress`, {
           cache: "no-store",
           credentials: "include",
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          setParticipants([]);
+          if (!silent) setParticipants([]);
           return;
         }
         const { list } = extractProgressPayload(data);
         setParticipants(list);
+
+        // Mantener al día el estado del sorteo (cupo lleno, horario, ganador)
+        setRaffle((prev) => {
+          if (!prev) return prev;
+          const next = {
+            status: data?.status ?? prev.status,
+            drawAt: data?.drawAt ?? prev.drawAt,
+            drawnAt: data?.drawnAt ?? prev.drawnAt,
+            winnerParticipationId: data?.winnerParticipationId ?? prev.winnerParticipationId,
+          };
+          const changed = Object.keys(next).some((k) => String(next[k] ?? "") !== String(prev[k] ?? ""));
+          return changed ? { ...prev, ...next } : prev;
+        });
       } catch {
-        setParticipants([]);
+        if (!silent) setParticipants([]);
       } finally {
-        setTimeout(() => setParticipantsLoading(false), 250);
+        if (!silent) setTimeout(() => setParticipantsLoading(false), 250);
       }
     },
     [id]
@@ -558,12 +572,21 @@ export default function SorteoPage() {
     };
   }, [id, session, loadParticipants, checkUserParticipation]);
 
+  // Contador en vivo: cada 5 s mientras la pestaña está visible, y al volver a ella.
+  // Se detiene solo cuando el sorteo termina.
   useEffect(() => {
     if (!raffle?.id) return;
     const ok = ["ACTIVE", "PUBLISHED", "READY_TO_DRAW", "READY_TO_FINISH"];
     if (!ok.includes(raffle.status)) return;
-    const t = setInterval(() => loadParticipants(raffle.id), 30000);
-    return () => clearInterval(t);
+    const refresh = () => {
+      if (document.visibilityState === "visible") loadParticipants(raffle.id, { silent: true });
+    };
+    const t = setInterval(refresh, 5000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [raffle?.id, raffle?.status, loadParticipants]);
 
   // Leer ?tab y ?highlight

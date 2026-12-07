@@ -4,7 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import prisma from '@/lib/prisma';
 import { TICKET_PRICE } from '@/lib/ticket.server';
-import { drawIfDue } from '@/services/draw.service';
+import { drawIfDue, scheduleDrawIfFull } from '@/services/draw.service';
 
 export async function GET(req, { params }) {
   try {
@@ -28,6 +28,8 @@ export async function GET(req, { params }) {
         endsAt: true,
         publishedAt: true,
         drawAt: true,
+        drawnAt: true,
+        winnerParticipationId: true,
         maxParticipants: true,
         updatedAt: true,
       },
@@ -64,34 +66,14 @@ export async function GET(req, { params }) {
     let shouldUpdate = false;
     let newDrawAt = null;
 
-    // Si se alcanzó la capacidad y aún está ACTIVE, cambiar a READY_TO_DRAW
-    if (isFull && raffle.status === 'ACTIVE') {
-      currentStatus = 'READY_TO_DRAW';
-      shouldUpdate = true;
-      
-      // Programar sorteo para 5 minutos después si no tiene drawAt
-      if (!raffle.drawAt) {
-        newDrawAt = new Date(now.getTime() + 5 * 60 * 1000);
-      }
-    }
-
-    // Actualizar en base de datos si es necesario
-    if (shouldUpdate) {
-      try {
-        const updateData = { status: currentStatus };
-        if (newDrawAt) {
-          updateData.drawAt = newDrawAt;
-        }
-        
-        await prisma.raffle.update({
-          where: { id },
-          data: updateData,
-        });
-        
-        console.log(`✅ Sorteo ${id} actualizado a ${currentStatus}`, newDrawAt ? `con drawAt: ${newDrawAt}` : '');
-      } catch (error) {
-        console.error('❌ Error actualizando sorteo:', error);
-        // No bloquear la respuesta por error de actualización
+    // Si se llenó el cupo y todavía está abierto: se programa con el motor único
+    // (ronda futura de drand + aviso a los participantes). Idempotente.
+    if (isFull && ['ACTIVE', 'PUBLISHED'].includes(raffle.status)) {
+      const r = await scheduleDrawIfFull(id);
+      if (r.scheduled) {
+        currentStatus = 'READY_TO_DRAW';
+        shouldUpdate = true;
+        newDrawAt = r.drawAt;
       }
     }
 
@@ -267,6 +249,9 @@ export async function GET(req, { params }) {
       justReachedCapacity: shouldUpdate, // Para disparar notificaciones en frontend
       readyForDraw: currentStatus === 'READY_TO_DRAW',
       scheduledDrawTime: newDrawAt || raffle.drawAt,
+      drawAt: newDrawAt || raffle.drawAt,
+      drawnAt: raffle.drawnAt,
+      winnerParticipationId: raffle.winnerParticipationId,
     };
 
     return new Response(JSON.stringify(progressData), {
