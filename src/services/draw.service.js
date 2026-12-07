@@ -12,6 +12,7 @@
 import prisma from "@/lib/prisma";
 import { roundAt, timeOfRound, fetchDrandRound, publicRoundUrl } from "@/lib/drand";
 import { computeRanking, DRAW_METHOD } from "@/lib/draw-algorithm";
+import { offerNext } from "@/services/prize.service";
 
 const OPEN_STATUSES = ["PUBLISHED", "ACTIVE"];
 const DEFAULT_COUNTDOWN_SECONDS = 60;
@@ -163,6 +164,9 @@ export async function executeDraw(raffleId, { manual = false, waitMs = 0 } = {})
         if (loserIds.length) {
           await tx.ticket.updateMany({ where: { id: { in: loserIds } }, data: { status: "LOST" } });
         }
+
+        // El ganador recibe la oferta del premio con plazo para reclamar (y avisos).
+        await offerNext(tx, raffleId, 1, { now });
       },
       { timeout: 30000 }
     );

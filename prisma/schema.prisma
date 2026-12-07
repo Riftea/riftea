@@ -149,6 +149,11 @@ model Raffle {
   drandRandomness String? @map("drand_randomness")
   drawMethod      String? @map("draw_method")
 
+  // ✅ Entrega del premio y liberación de lo recaudado al organizador
+  // payoutStatus: HELD (retenido) | RELEASED (liberado al cargar la palabra clave) | NO_WINNER
+  payoutStatus     String?   @map("payout_status")
+  payoutReleasedAt DateTime? @map("payout_released_at")
+
   // ✅ Participación ganadora (uno-a-uno)
   winnerParticipationId String?        @unique @map("winner_participation_id")
   winnerParticipation   Participation? @relation(name: "WinnerParticipation", fields: [winnerParticipationId], references: [id], onDelete: SetNull)
@@ -177,6 +182,8 @@ model Raffle {
   participations Participation[]
   // ✅ Favoritos
   favorites      Favorite[]
+  // ✅ Reclamos del premio (ganador y, si no reclama, suplentes)
+  prizeClaims    PrizeClaim[]
 
   @@index([ownerId])
   @@index([winnerId])
@@ -437,4 +444,38 @@ model DeliveryDigital {
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 
   @@map("deliveries_digital")
+}
+
+/**
+ * =========================
+ * Reclamo y entrega del premio
+ * =========================
+ * Ciclo: OFFERED (tiene X días para reclamar) → CLAIMED (recibe la palabra clave)
+ *        → DELIVERED (el organizador cargó la palabra: se libera lo recaudado).
+ * Si vence sin reclamar → EXPIRED y se ofrece al siguiente del ranking.
+ */
+model PrizeClaim {
+  id              String @id @default(cuid())
+  raffleId        String @map("raffle_id")
+  raffle          Raffle @relation(fields: [raffleId], references: [id], onDelete: Cascade)
+  participationId String @unique @map("participation_id")
+  userId          String @map("user_id")
+  rank            Int // puesto en el ranking del sorteo (1 = ganador original)
+
+  status          String    @default("OFFERED") // OFFERED | CLAIMED | DELIVERED | EXPIRED
+  offeredAt       DateTime  @default(now()) @map("offered_at")
+  claimDeadline   DateTime  @map("claim_deadline")
+  claimedAt       DateTime? @map("claimed_at")
+  keyword         String? // solo la ve el ganador
+  keywordAttempts Int       @default(0) @map("keyword_attempts")
+  deliveredAt     DateTime? @map("delivered_at")
+  expiredAt       DateTime? @map("expired_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@index([raffleId])
+  @@index([userId])
+  @@index([status, claimDeadline])
+  @@map("prize_claims")
 }

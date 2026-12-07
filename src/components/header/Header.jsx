@@ -986,6 +986,13 @@ export default function Header() {
                       Mis Tickets
                     </Link>
                     <Link
+                      href="/premios"
+                      className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Mis Premios
+                    </Link>
+                    <Link
                       href="/ventas"
                       className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
                       onClick={() => setMenuOpen(false)}
