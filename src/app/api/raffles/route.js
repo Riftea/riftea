@@ -164,6 +164,9 @@ export async function POST(request) {
       // 🚚 Envío / 📺 Video (metadatos)
       freeShipping,
       youtubeUrl,
+
+      // 🔁 Loop: cuántas vueltas en total (1 = sin loop, máximo 10)
+      loopTotal,
     } = body ?? {};
 
     const normalizedCategory =
@@ -248,6 +251,19 @@ export async function POST(request) {
       );
     }
 
+    // Loop (opcional): 2 a 10 vueltas
+    let loopTotalInt = null;
+    if (loopTotal !== undefined && loopTotal !== null && loopTotal !== "") {
+      const n = Math.trunc(Number(loopTotal));
+      if (!Number.isFinite(n) || n < 1 || n > 10) {
+        return NextResponse.json(
+          { error: "Las repeticiones deben ser entre 1 y 10", code: "VALIDATION_ERROR" },
+          { status: 400 }
+        );
+      }
+      loopTotalInt = n > 1 ? n : null;
+    }
+
     // Estado de sorteo
     const initialStatus = processedStartDate ? "PUBLISHED" : "ACTIVE";
     // Semántica de listado:
@@ -278,6 +294,7 @@ export async function POST(request) {
           freeShipping: Boolean(freeShipping),
           minTicketsPerParticipant: minTicketsPP,
           minTicketsIsMandatory: isMandatory,
+          ...(loopTotalInt ? { loopTotal: loopTotalInt, loopIndex: 1 } : {}),
           owner: { connect: { id: dbUser.id } },
         },
         include: {

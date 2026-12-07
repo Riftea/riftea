@@ -1,7 +1,8 @@
 "use client";
 // src/app/referidos/page.js — Mis referidos: link para compartir y lo ganado.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { QRCodeCanvas } from "qrcode.react";
 
 const ars = (cents) =>
   new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format((cents || 0) / 100);
@@ -11,6 +12,7 @@ export default function ReferidosPage() {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState("");
+  const qrRef = useRef(null);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -21,6 +23,15 @@ export default function ReferidosPage() {
   }, []);
 
   const link = data ? `${origin}/?ref=${data.code}` : "";
+
+  function downloadQR() {
+    const canvas = qrRef.current?.querySelector("canvas");
+    if (!canvas) return;
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = `riftea-qr-${data.code}.png`;
+    a.click();
+  }
 
   async function copy() {
     try {
@@ -52,6 +63,24 @@ export default function ReferidosPage() {
                 className="px-4 py-2 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700"
               >
                 {copied ? "¡Copiado!" : "Copiar link"}
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-lg border p-4 flex flex-col sm:flex-row items-center gap-4">
+            <div ref={qrRef} className="bg-white p-3 rounded-lg border">
+              <QRCodeCanvas value={link} size={180} level="M" marginSize={2} />
+            </div>
+            <div className="space-y-2 text-center sm:text-left">
+              <p className="text-gray-700">
+                Tu QR lleva al mismo link. Ponelo en el local, en un flyer o en tus historias: cada compra que entre
+                por ahí cuenta para vos.
+              </p>
+              <button
+                onClick={downloadQR}
+                className="px-4 py-2 rounded-lg border font-medium hover:bg-gray-50"
+              >
+                Descargar QR
               </button>
             </div>
           </div>

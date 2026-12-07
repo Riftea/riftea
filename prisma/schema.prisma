@@ -157,6 +157,13 @@ model Raffle {
   payoutStatus     String?   @map("payout_status")
   payoutReleasedAt DateTime? @map("payout_released_at")
 
+  // ✅ Sorteo en loop: al terminar una vuelta se abre la siguiente igual
+  // loopTotal: cantidad total de vueltas (1-10); loopIndex: número de esta vuelta;
+  // loopParentId: id de la primera vuelta de la serie (null en la primera)
+  loopTotal    Int?    @map("loop_total")
+  loopIndex    Int?    @map("loop_index")
+  loopParentId String? @map("loop_parent_id")
+
   // ✅ Participación ganadora (uno-a-uno)
   winnerParticipationId String?        @unique @map("winner_participation_id")
   winnerParticipation   Participation? @relation(name: "WinnerParticipation", fields: [winnerParticipationId], references: [id], onDelete: SetNull)
@@ -195,6 +202,7 @@ model Raffle {
   @@index([listingStatus])
   @@index([winnerParticipationId])
   @@index([isLocked])
+  @@unique([loopParentId, loopIndex])
   @@map("raffles")
 }
 

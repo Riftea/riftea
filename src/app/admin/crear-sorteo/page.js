@@ -174,6 +174,8 @@ export default function CrearSorteoAdminPage() {
 
   // 🚚 Envío gratis / acordar entrega
   const [freeShipping, setFreeShipping] = useState(false);
+  // 🔁 Loop: cantidad total de vueltas (1 = sorteo único)
+  const [loopTotal, setLoopTotal] = useState(1);
 
   // Entradas crudas (strings)
   const [prizeValueInput, setPrizeValueInput] = useState("");
@@ -485,6 +487,9 @@ export default function CrearSorteoAdminPage() {
 
         // 🚚 Nuevo: envío
         freeShipping: !!freeShipping, // true => "Envío gratis", false => "Acordar entrega"
+
+        // 🔁 Loop
+        ...(Number(loopTotal) > 1 ? { loopTotal: Number(loopTotal) } : {}),
       };
 
       const res = await fetch("/api/raffles", {
@@ -864,6 +869,29 @@ export default function CrearSorteoAdminPage() {
                   </div>
                   <p className="text-xs text-gray-400 mt-2">
                     Esta preferencia se guarda como metadato del sorteo.
+                  </p>
+                </div>
+              </div>
+
+              {/* 🔁 Sorteo en loop */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-200 mb-2">Repetir el sorteo</label>
+                  <select
+                    value={loopTotal}
+                    onChange={(e) => setLoopTotal(Number(e.target.value))}
+                    className="w-full md:w-64 bg-gray-700/50 border border-gray-600 rounded-xl px-4 py-3.5 text-white"
+                  >
+                    <option value={1}>No, un solo sorteo</option>
+                    {[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                      <option key={n} value={n}>
+                        Sí, {n} vueltas en total
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-gray-400 mt-2">
+                    Ideal para servicios. Cada vez que se completa el cupo y sale el ganador, se abre solo otro sorteo igual,
+                    hasta llegar a la cantidad elegida. Cada vuelta tiene su ganador y su entrega por separado.
                   </p>
                 </div>
               </div>

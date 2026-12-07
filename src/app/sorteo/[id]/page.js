@@ -988,6 +988,13 @@ export default function SorteoPage() {
     </span>
   );
 
+  // 🔁 Sorteo en loop
+  const loopPill = raffle?.loopTotal > 1 ? (
+    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-cyan-500/25 text-cyan-100">
+      🔁 Vuelta {raffle.loopIndex || 1} de {raffle.loopTotal}
+    </span>
+  ) : null;
+
   // Badges de categoría y entrega (metadatos persistidos, NO en la descripción)
   const categoryPill = raffle?.prizeCategory ? (
     <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-500/25 text-indigo-100">
@@ -1147,6 +1154,7 @@ export default function SorteoPage() {
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2 text-white/80 text-xs">
                     {statusPill}
+                    {loopPill}
                     {categoryPill}
                     {shippingPill}
                   </div>

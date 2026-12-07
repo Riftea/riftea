@@ -14,6 +14,7 @@ import { roundAt, timeOfRound, fetchDrandRound, publicRoundUrl } from "@/lib/dra
 import { computeRanking, DRAW_METHOD } from "@/lib/draw-algorithm";
 import { offerNext } from "@/services/prize.service";
 import { notifyRaffleParticipants, fmtTimeAR } from "@/services/notify.service";
+import { openNextLoopRound } from "@/services/loop.service";
 
 const OPEN_STATUSES = ["PUBLISHED", "ACTIVE"];
 const DEFAULT_COUNTDOWN_SECONDS = 60;
@@ -191,6 +192,9 @@ export async function executeDraw(raffleId, { manual = false, waitMs = 0 } = {})
     throw e;
   }
 
+  // Sorteo en loop: abrir la siguiente vuelta (si corresponde)
+  const nextRound = await openNextLoopRound(raffleId);
+
   return {
     status: "DRAWN",
     raffleId,
@@ -201,6 +205,7 @@ export async function executeDraw(raffleId, { manual = false, waitMs = 0 } = {})
     winner: { participationId: winner.id, ticketId: winner.ticketId, ticketCode: winner.code, userId: winner.ticket?.userId },
     totalParticipants: ranking.length,
     drawnAt: now,
+    nextRound,
   };
 }
 

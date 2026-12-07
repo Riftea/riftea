@@ -72,6 +72,11 @@ export async function GET(_req, ctx) {
         ownerId: true,
         isPrivate: true,
 
+        // sorteo en loop
+        loopTotal: true,
+        loopIndex: true,
+        loopParentId: true,
+
         // reglas por participante
         minTicketsPerParticipant: true,
         minTicketsIsMandatory: true,
