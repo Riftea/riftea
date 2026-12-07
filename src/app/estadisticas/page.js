@@ -17,9 +17,15 @@ export default function EstadisticasPage() {
       router.push("/auth/signin");
       return;
     }
+    // Solo el superadmin
+    if (String(session?.user?.role || "").toUpperCase() !== "SUPERADMIN") {
+      router.replace("/perfil");
+      return;
+    }
 
     fetchStats();
-  }, [status, router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, router, session?.user?.role]);
 
   const fetchStats = async () => {
     try {

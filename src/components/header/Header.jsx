@@ -1020,13 +1020,15 @@ export default function Header() {
                     >
                       Ventas
                     </Link>
-                    <Link
-                      href="/estadisticas"
-                      className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      Estadísticas
-                    </Link>
+                    {isSuper && (
+                      <Link
+                        href="/estadisticas"
+                        className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        Estadísticas
+                      </Link>
+                    )}
 
                     {(isAdmin || isSuper) && (
                       <>
