@@ -20,37 +20,3 @@ return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).fo
 export function cartTotalCents(items) {
 return items.reduce((acc, it) => acc + (it.unitPrice * it.quantity), 0);
 }
-
-
-// Generación de tickets (simple y segura)
-import crypto from 'crypto';
-import { v4 as uuidv4 } from 'uuid';
-
-
-/** Genera estructura mínima para crear un Ticket */
-export function buildTicketData(userId) {
-const uuid = uuidv4();
-const code = `T-${uuid.slice(0,8).toUpperCase()}`;
-const secret = process.env.TICKETS_HMAC_SECRET || 'dev-secret';
-const hash = crypto.createHmac('sha256', secret).update(uuid).digest('hex');
-return {
-uuid,
-code,
-hash,
-userId,
-status: 'AVAILABLE',
-isUsed: false,
-isWinner: false,
-};
-}
-
-
-/** Emite N tickets genéricos para un usuario */
-export async function issueGenericTickets(prisma, userId, count) {
-if (!count || count <= 0) return [];
-const data = Array.from({ length: count }, () => buildTicketData(userId));
-const created = await prisma.ticket.createMany({ data, skipDuplicates: true });
-// createMany no devuelve registros; los consultamos por codes generados
-// Simple: devolvemos count, y que el caller recargue /api/tickets/my
-return { count: created.count };
-}
