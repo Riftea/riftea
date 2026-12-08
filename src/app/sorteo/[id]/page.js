@@ -680,6 +680,27 @@ export default function SorteoPage() {
     })();
   }, [session?.user?.role]);
 
+  const isSuperAdminUser = String(session?.user?.role || "").toUpperCase() === "SUPERADMIN";
+  const [deletingRaffle, setDeletingRaffle] = useState(false);
+  async function superDeleteRaffle() {
+    const n = participationsCount ?? 0;
+    const warn = n > 0
+      ? `Este sorteo tiene ${n} participación(es). Borrarlo no devuelve plata automáticamente.\n\n`
+      : "";
+    const typed = window.prompt(`${warn}Para eliminar definitivamente "${raffle?.title}", escribí ELIMINAR`);
+    if (typed !== "ELIMINAR") return;
+    setDeletingRaffle(true);
+    try {
+      const res = await fetch(`/api/raffles/${id}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || "No se pudo eliminar");
+      router.push("/sorteos");
+    } catch (e) {
+      alert(e.message);
+      setDeletingRaffle(false);
+    }
+  }
+
   const noWinnerYet = !raffle?.drawnAt && !raffle?.winnerParticipationId;
   const showSimpleDrawBtn =
     isPowerAdmin &&
@@ -1058,6 +1079,16 @@ export default function SorteoPage() {
 
             <div className="flex items-center gap-2">
               <ShareButton raffle={raffle} variant="solid" size="sm" />
+              {isSuperAdminUser && (
+                <button
+                  onClick={superDeleteRaffle}
+                  disabled={deletingRaffle}
+                  className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg transition-colors disabled:opacity-50"
+                  title="Eliminar sorteo (solo superadmin)"
+                >
+                  {deletingRaffle ? "Eliminando…" : "🗑 Eliminar"}
+                </button>
+              )}
               {canViewResults && (
                 <button
                   onClick={() => router.push(`/sorteo/${id}/en-vivo`)}

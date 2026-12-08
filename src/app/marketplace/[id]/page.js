@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import useRaffleConfig from "@/hooks/useRaffleConfig";
 
 function formatARS(cents = 0) {
   try {
@@ -19,6 +20,7 @@ export default function MarketplaceProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [p, setP] = useState(null);
+  const { ticketPrice } = useRaffleConfig();
 
   useEffect(() => {
     let abort = false;
@@ -43,13 +45,15 @@ export default function MarketplaceProductDetailPage() {
     try {
       const raw = localStorage.getItem("cart") || "[]";
       const arr = JSON.parse(raw);
-      const idx = arr.findIndex((x) => x.id === p.id);
-      if (idx >= 0) {
-        arr[idx] = { ...arr[idx], quantity: arr[idx].quantity + 1 };
-      } else {
-        arr.push({ id: p.id, title: p.title, unitPrice: p.priceCents, quantity: 1 });
+      const same = Array.isArray(arr) ? arr.find((x) => x.id === p.id) : null;
+      if (!same && Array.isArray(arr) && arr.length > 0 &&
+          !window.confirm("Por ahora se compra un producto por vez. ¿Reemplazar el del carrito?")) {
+        return;
       }
-      localStorage.setItem("cart", JSON.stringify(arr));
+      const next = same
+        ? [{ ...same, quantity: Math.min(50, same.quantity + 1) }]
+        : [{ id: p.id, title: p.title, unitPrice: p.priceCents, quantity: 1 }];
+      localStorage.setItem("cart", JSON.stringify(next));
       alert("Agregado al carrito.");
       router.push("/marketplace");
     } catch {
@@ -82,6 +86,12 @@ export default function MarketplaceProductDetailPage() {
               Agregar
             </button>
           </div>
+
+          {ticketPrice && p.priceCents >= ticketPrice * 100 && (
+            <div className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 text-amber-200 text-sm font-semibold px-3 py-1">
+              🎟 {Math.floor(p.priceCents / (ticketPrice * 100))} de regalo por unidad
+            </div>
+          )}
 
           {/* Metadatos útiles */}
           <div className="text-xs opacity-70 pt-3">

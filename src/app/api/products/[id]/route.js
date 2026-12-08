@@ -22,7 +22,7 @@ function toInt(v, def = 0) {
 // GET /api/products/:id → devuelve un producto
 export async function GET(_req, { params }) {
   try {
-    const id = String(params?.id || "");
+    const id = String((await params)?.id || "");
     if (!id) return NextResponse.json({ error: "Falta id" }, { status: 400 });
 
     const product = await prisma.product.findUnique({
@@ -62,7 +62,7 @@ export async function PATCH(req, { params }) {
     if (!session?.user?.id)
       return NextResponse.json({ error: "No autenticado" }, { status: 401 });
 
-    const id = String(params?.id || "");
+    const id = String((await params)?.id || "");
     if (!id) return NextResponse.json({ error: "Falta id" }, { status: 400 });
 
     // Verificamos ownership
@@ -114,21 +114,27 @@ export async function DELETE(_req, { params }) {
     if (!session?.user?.id)
       return NextResponse.json({ error: "No autenticado" }, { status: 401 });
 
-    const id = String(params?.id || "");
+    const id = String((await params)?.id || "");
     if (!id) return NextResponse.json({ error: "Falta id" }, { status: 400 });
 
     const existing = await prisma.product.findUnique({
       where: { id },
       select: { sellerId: true, items: { select: { id: true }, take: 1 } },
     });
-    if (!existing || existing.sellerId !== session.user.id) {
+    const isSuper = String(session.user.role || "").toUpperCase() === "SUPERADMIN";
+    if (!existing || (existing.sellerId !== session.user.id && !isSuper)) {
       return NextResponse.json({ error: "No autorizado" }, { status: 403 });
     }
     if (existing.items?.length) {
-      return NextResponse.json(
-        { error: "No se puede eliminar: tiene compras asociadas" },
-        { status: 409 }
-      );
+      if (!isSuper) {
+        return NextResponse.json(
+          { error: "No se puede eliminar: tiene compras asociadas" },
+          { status: 409 }
+        );
+      }
+      // Con compras: se retira del marketplace pero se conserva el historial de ventas.
+      await prisma.product.update({ where: { id }, data: { isActive: false } });
+      return NextResponse.json({ ok: true, archived: true });
     }
 
     await prisma.product.delete({ where: { id } });

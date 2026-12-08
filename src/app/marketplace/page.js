@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { formatARS } from "@/lib/commerce";
+import useRaffleConfig from "@/hooks/useRaffleConfig";
 
 /**
  * La página raíz envuelve con <Suspense> para poder usar useSearchParams.
@@ -40,8 +41,42 @@ function MarketplaceContent() {
     totalPages: 1,
   });
 
-  // Carrito
+  const isSuper = String(session?.user?.role || "").toUpperCase() === "SUPERADMIN";
+  const { ticketPrice } = useRaffleConfig();
+  const ticketCents = ticketPrice ? ticketPrice * 100 : null;
+  const ticketsFor = (cents) => (ticketCents ? Math.floor(cents / ticketCents) : null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Carrito (se guarda en el navegador para que "Agregar" desde el detalle también sume)
   const [cart, setCart] = useState([]); // { id, title, unitPrice(cents), quantity }
+  const [cartReady, setCartReady] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("cart") || "[]");
+      if (Array.isArray(saved)) setCart(saved.slice(0, 1));
+    } catch {}
+    setCartReady(true);
+  }, []);
+  useEffect(() => {
+    if (!cartReady) return;
+    try {
+      localStorage.setItem("cart", JSON.stringify(cart));
+    } catch {}
+  }, [cart, cartReady]);
+
+  async function superDeleteProduct(p) {
+    if (!window.confirm(`¿Eliminar "${p.title}" del marketplace?`)) return;
+    try {
+      const res = await fetch(`/api/products/${p.id}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || "No se pudo eliminar");
+      if (data?.archived) alert("Tenía compras: quedó retirado del marketplace y se conserva el historial.");
+      setCart((prev) => prev.filter((x) => x.id !== p.id));
+      setReloadKey((k) => k + 1);
+    } catch (e) {
+      alert(e.message);
+    }
+  }
 
   // Cargar productos desde /api/products/public (parseo defensivo)
   useEffect(() => {
@@ -82,7 +117,7 @@ function MarketplaceContent() {
         setLoading(false);
       }
     })();
-  }, [qParam, pageParam, limitParam]);
+  }, [qParam, pageParam, limitParam, reloadKey]);
 
   // Navegación manteniendo filtros
   function goTo(params) {
@@ -96,19 +131,20 @@ function MarketplaceContent() {
   }
 
   // Carrito helpers
+  // Por ahora el pago acepta un solo producto por compra (con la cantidad que quieras).
   function addToCart(p) {
     setCart((prev) => {
-      const idx = prev.findIndex((x) => x.id === p.id);
-      if (idx >= 0) {
-        const next = prev.slice();
-        next[idx] = { ...next[idx], quantity: next[idx].quantity + 1 };
-        return next;
+      const same = prev.find((x) => x.id === p.id);
+      if (same) return [{ ...same, quantity: Math.min(50, same.quantity + 1) }];
+      if (prev.length > 0 && !window.confirm("Por ahora se compra un producto por vez. ¿Reemplazar el del carrito?")) {
+        return prev;
       }
-      return [...prev, { id: p.id, title: p.title, unitPrice: p.priceCents, quantity: 1 }];
+      return [{ id: p.id, title: p.title, unitPrice: p.priceCents, quantity: 1 }];
     });
   }
   function updateQty(id, q) {
-    setCart((prev) => prev.map((x) => (x.id === id ? { ...x, quantity: Math.max(1, q) } : x)));
+    const n = Math.min(50, Math.max(1, Number.isFinite(q) ? q : 1));
+    setCart((prev) => prev.map((x) => (x.id === id ? { ...x, quantity: n } : x)));
   }
   function removeFromCart(id) {
     setCart((prev) => prev.filter((x) => x.id !== id));
@@ -118,7 +154,7 @@ function MarketplaceContent() {
     () => cart.reduce((acc, it) => acc + it.unitPrice * it.quantity, 0),
     [cart]
   );
-  const ticketsPreview = useMemo(() => Math.floor(totalCents / 100000), [totalCents]);
+  const ticketsPreview = ticketsFor(totalCents) ?? 0;
 
   // Checkout: redirige al flujo de MP Wallet / Checkout Pro
   async function checkout() {
@@ -220,14 +256,30 @@ function MarketplaceContent() {
                     <h3 className="text-lg font-bold group-hover:underline">{p.title}</h3>
                   </Link>
                   {p.description && <p className="text-sm opacity-80 mt-1 line-clamp-3">{p.description}</p>}
+                  {ticketsFor(p.priceCents) > 0 && (
+                    <div className="mt-2 inline-flex w-fit items-center gap-1 rounded-full bg-amber-400/20 text-amber-200 text-xs font-semibold px-2 py-0.5">
+                      🎟 {ticketsFor(p.priceCents)} {ticketsFor(p.priceCents) === 1 ? "ticket" : "tickets"} de regalo
+                    </div>
+                  )}
                   <div className="mt-auto pt-4 flex items-center justify-between">
                     <div className="font-mono font-semibold">{formatARS(p.priceCents)}</div>
-                    <button
-                      onClick={() => addToCart(p)}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 text-sm"
-                    >
-                      Agregar
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {isSuper && (
+                        <button
+                          onClick={() => superDeleteProduct(p)}
+                          title="Eliminar (solo superadmin)"
+                          className="px-2 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-100 text-sm"
+                        >
+                          🗑
+                        </button>
+                      )}
+                      <button
+                        onClick={() => addToCart(p)}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 text-sm"
+                      >
+                        Agregar
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -275,6 +327,7 @@ function MarketplaceContent() {
                     <input
                       type="number"
                       min={1}
+                      max={50}
                       value={it.quantity}
                       onChange={(e) => updateQty(it.id, parseInt(e.target.value || "1", 10))}
                       className="w-16 rounded bg-white/10 px-2 py-1"
@@ -310,7 +363,7 @@ function MarketplaceContent() {
         </section>
 
         <p className="text-sm opacity-80">
-          Tip: este marketplace emite tickets genéricos al completar la compra. Usalos en cualquier rifa.
+          Cada compra regala tickets para usar en cualquier sorteo: 1 ticket cada {ticketPrice ? formatARS(ticketPrice * 100) : "…"}.
         </p>
       </div>
     </div>

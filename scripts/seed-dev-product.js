@@ -1,5 +1,5 @@
 // scripts/seed-dev-product.js
-// Crea UN producto de prueba en la base LOCAL para probar el circuito de compra.
+// Crea el fondo de prueba en versiones x1, x2, x5 y x10 en la base LOCAL para probar el circuito de compra.
 // Uso: node scripts/seed-dev-product.js
 // Es idempotente: si el producto ya existe, no lo duplica.
 require('dotenv').config({ path: '.env.local' });
@@ -15,8 +15,13 @@ if (!LOCAL_HOSTS.includes(dbHost)) {
   process.exit(1);
 }
 
-const TITLE = 'Fondo de pantalla Argentina (prueba)';
 const PRICE_PESOS = Number(process.env.RAFFLES_TICKET_PRICE || 10000);
+const BASE = 'Fondo de pantalla Argentina';
+// x1, x2, x5, x10: cada versión regala esa cantidad de tickets.
+const VARIANTS = [1, 2, 5, 10].map((m) => ({
+  title: m === 1 ? `${BASE} (prueba)` : `${BASE} x${m} (prueba)`,
+  mult: m,
+}));
 
 (async () => {
   const p = new PrismaClient();
@@ -32,33 +37,31 @@ const PRICE_PESOS = Number(process.env.RAFFLES_TICKET_PRICE || 10000);
       return;
     }
 
-    const existing = await p.product.findFirst({ where: { title: TITLE } });
-    if (existing) {
-      const updated = await p.product.update({
-        where: { id: existing.id },
-        data: { priceCents: PRICE_PESOS * 100, isActive: true, type: 'PHOTO' },
-      });
-      console.log(`Ya existía; precio ajustado a $${PRICE_PESOS} y activo. id=${updated.id}`);
-      return;
+    for (const v of VARIANTS) {
+      const priceCents = PRICE_PESOS * 100 * v.mult;
+      const description =
+        v.mult === 1
+          ? 'Fondo para celular 1080x2400. Producto de prueba: regala 1 ticket.'
+          : `Pack de apoyo x${v.mult}: el mismo fondo 1080x2400 y ${v.mult} tickets de regalo. Producto de prueba.`;
+      const existing = await p.product.findFirst({ where: { title: v.title } });
+      if (existing) {
+        await p.product.update({
+          where: { id: existing.id },
+          data: { priceCents, isActive: true, type: 'PHOTO', description },
+        });
+        console.log(`Ya existía, actualizado: "${v.title}" a $${priceCents / 100}`);
+      } else {
+        await p.product.create({
+          data: { type: 'PHOTO', title: v.title, description, priceCents, currency: 'ARS', isActive: true, sellerId: seller.id },
+        });
+        console.log(`Creado: "${v.title}" a $${priceCents / 100} (${v.mult} ticket${v.mult > 1 ? 's' : ''})`);
+      }
     }
-
-    const created = await p.product.create({
-      data: {
-        type: 'PHOTO',
-        title: TITLE,
-        description: 'Fondo para celular 1080x2400. Producto de prueba: cada compra regala 1 ticket.',
-        priceCents: PRICE_PESOS * 100,
-        currency: 'ARS',
-        isActive: true,
-        sellerId: seller.id,
-      },
-    });
-    console.log(`Producto creado: "${TITLE}" a $${PRICE_PESOS}. id=${created.id}`);
 
     const hidden = await p.product.count({
       where: { OR: [{ type: 'TICKET' }, { priceCents: { lt: PRICE_PESOS * 100 } }] },
     });
-    console.log(`Productos ocultos por las reglas nuevas (tickets o menos de $${PRICE_PESOS}): ${hidden}`);
+    console.log(`Productos viejos ocultos por las reglas nuevas (tickets o menos de $${PRICE_PESOS}): ${hidden}`);
   } catch (e) {
     console.error('ERROR:', e.code || '', e.message);
     process.exitCode = 1;
