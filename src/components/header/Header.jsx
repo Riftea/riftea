@@ -428,6 +428,7 @@ export default function Header() {
   const pathname = usePathname();
 
   const [notifOpen, setNotifOpen] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -529,6 +530,21 @@ export default function Header() {
     }
   };
 
+  /* Al abrir la campana: todas quedan vistas (el número se limpia) */
+  const markAllRead = async () => {
+    if (!notifications.some((n) => !n.read)) return;
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    try {
+      await fetch("/api/notifications", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ all: true }),
+      });
+    } catch (err) {
+      console.error("Error marcando todas como leídas:", err);
+    }
+  };
+
   const deleteNotification = (id) => {
     setNotifications((prev) => prev.filter((n) => n.id !== id));
   };
@@ -604,8 +620,34 @@ export default function Header() {
   const role = (session?.user?.role || "user").toString().toLowerCase();
   const isAdmin = role === "admin";
   const isSuper = role === "superadmin";
-  const moderationCount = notifications.filter(isModerationNotification).length;
+  const moderationCount = pendingCount;
   const showModerationBadge = (isAdmin || isSuper) && moderationCount > 0;
+
+  /* Publicaciones pendientes reales (no deducidas de notificaciones viejas) */
+  useEffect(() => {
+    if (!(isAdmin || isSuper)) {
+      setPendingCount(0);
+      return;
+    }
+    let abort = false;
+    async function loadPending() {
+      try {
+        const res = await fetch("/api/admin/pending-count", { cache: "no-store" });
+        const data = await res.json().catch(() => ({}));
+        if (!abort && res.ok) setPendingCount(Number(data?.count) || 0);
+      } catch {}
+    }
+    loadPending();
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") loadPending();
+    }, 30000);
+    window.addEventListener("focus", loadPending);
+    return () => {
+      abort = true;
+      clearInterval(interval);
+      window.removeEventListener("focus", loadPending);
+    };
+  }, [isAdmin, isSuper]);
 
   /* ======= Título y Favicon con badge ======= */
 
@@ -779,7 +821,9 @@ export default function Header() {
                 aria-label="Notificaciones"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setNotifOpen((v) => !v);
+                  const opening = !notifOpen;
+                  setNotifOpen(opening);
+                  if (opening) markAllRead();
                 }}
                 className="relative p-2 rounded-md hover:bg-orange-600/20 transition-colors"
               >

@@ -255,7 +255,7 @@ export default function SorteosPublicosPage() {
   }, [filteredItems, page]);
 
   const timeLeftText = (endsAt) => {
-    if (!endsAt) return "Sin fecha límite";
+    if (!endsAt) return "Se sortea al completarse";
     const diffMs = new Date(endsAt).getTime() - Date.now();
     if (diffMs <= 0) return "Finalizado";
     const mins = Math.floor(diffMs / 60000);

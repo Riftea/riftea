@@ -54,7 +54,7 @@ export default function CountdownTimer({
   if (!ends) {
     return (
       <div className={`text-white/70 text-sm ${className}`}>
-        {mode === "draw" ? "Sin sorteo programado" : "Sin fecha límite"}
+        Se sortea al completarse
       </div>
     );
   }
