@@ -114,3 +114,12 @@ export function isLocalOrigin(origin) {
     return false;
   }
 }
+
+/**
+ * true si las credenciales de MP son de prueba. En ese modo no se manda el email/DNI
+ * del usuario real como pagador: MP rechaza mezclar una cuenta real con una de prueba.
+ */
+export function isMpTestMode() {
+  const tok = String(process.env.MP_ACCESS_TOKEN || "");
+  return tok.startsWith("TEST-") || process.env.MP_TEST_ACCOUNT_CONFIRMED === "1";
+}

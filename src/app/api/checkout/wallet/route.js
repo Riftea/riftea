@@ -1,7 +1,7 @@
 // src/app/api/checkout/wallet/route.js
 export const runtime = "nodejs";
 
-import { isLocalOrigin } from "@/services/payment-settle.service";
+import { isLocalOrigin, isMpTestMode } from "@/services/payment-settle.service";
 import prisma from "@/lib/prisma";
 import { resolveReferrerId } from "@/services/referral.service";
 import { productRuleError } from "@/lib/product-rules";
@@ -118,10 +118,13 @@ export async function POST(req) {
           unit_price: Number((product.priceCents / 100).toFixed(2)),
         },
       ],
-      payer: {
+      // Con credenciales de prueba no se manda el pagador real (MP no mezcla cuentas reales y de prueba)
+      ...(isMpTestMode() ? {} : {
+        payer: {
         email: buyer?.email || undefined,
         identification: buyer?.dni ? { type: "DNI", number: buyer.dni } : undefined,
-      },
+        },
+      }),
       external_reference,
       back_urls,
       notification_url,

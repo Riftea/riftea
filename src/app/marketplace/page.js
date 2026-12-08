@@ -388,20 +388,26 @@ function MarketplaceContent() {
                     <div className="text-sm opacity-80">{formatARS(it.unitPrice)} c/u</div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      min={1}
-                      max={50}
-                      value={it.quantity}
-                      onChange={(e) => updateQty(it.id, parseInt(e.target.value || "1", 10))}
-                      className="w-16 rounded bg-white/10 px-2 py-1"
-                    />
-                    <button
-                      onClick={() => removeFromCart(it.id)}
-                      className="text-xs px-2 py-1 rounded bg-white/10 hover:bg-white/20"
-                    >
-                      Quitar
-                    </button>
+                    <div className="flex items-center rounded-lg bg-white/10 overflow-hidden">
+                      <button
+                        onClick={() =>
+                          it.quantity <= 1 ? removeFromCart(it.id) : updateQty(it.id, it.quantity - 1)
+                        }
+                        aria-label={it.quantity <= 1 ? "Quitar del carrito" : "Restar uno"}
+                        className="w-9 h-9 text-lg font-bold hover:bg-white/20"
+                      >
+                        {it.quantity <= 1 ? "🗑" : "−"}
+                      </button>
+                      <span className="w-10 text-center font-semibold tabular-nums">{it.quantity}</span>
+                      <button
+                        onClick={() => updateQty(it.id, it.quantity + 1)}
+                        disabled={it.quantity >= 50}
+                        aria-label="Sumar uno"
+                        className="w-9 h-9 text-lg font-bold hover:bg-white/20 disabled:opacity-40"
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
                   <div className="w-28 text-right font-mono">{formatARS(it.unitPrice * it.quantity)}</div>
                 </div>
