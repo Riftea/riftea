@@ -64,6 +64,53 @@ function MarketplaceContent() {
     } catch {}
   }, [cart, cartReady]);
 
+  // Vuelta de Mercado Pago: verificamos el pago con MP y acreditamos los tickets
+  const payParam = searchParams.get("pay") || "";
+  const paymentIdParam = searchParams.get("payment_id") || searchParams.get("collection_id") || "";
+  const [payBanner, setPayBanner] = useState(null); // { type, text }
+  useEffect(() => {
+    if (!payParam) return;
+    if (payParam === "failure") {
+      setPayBanner({ type: "error", text: "El pago no se completó. No se te cobró nada." });
+      return;
+    }
+    if (!paymentIdParam || !/^\d+$/.test(paymentIdParam) || paymentIdParam === "null") {
+      setPayBanner({ type: "info", text: "Volviste de Mercado Pago sin un pago registrado." });
+      return;
+    }
+    if (status !== "authenticated") return;
+    let abort = false;
+    setPayBanner({ type: "info", text: "Verificando tu pago con Mercado Pago…" });
+    (async () => {
+      try {
+        const res = await fetch("/api/checkout/confirm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ paymentId: paymentIdParam }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (abort) return;
+        if (!res.ok) throw new Error(data?.error || "No se pudo verificar el pago");
+        if (data.status === "approved") {
+          setCart([]);
+          setPayBanner({
+            type: "ok",
+            text: `¡Pago aprobado! Recibiste ${data.tickets} ${data.tickets === 1 ? "ticket" : "tickets"} para usar en sorteos.`,
+          });
+        } else if (data.status === "pending") {
+          setPayBanner({ type: "info", text: "Tu pago está pendiente. Cuando se apruebe te llegan los tickets." });
+        } else {
+          setPayBanner({ type: "error", text: "El pago fue rechazado. No se te cobró nada." });
+        }
+      } catch (e) {
+        if (!abort) setPayBanner({ type: "error", text: e.message });
+      }
+    })();
+    return () => {
+      abort = true;
+    };
+  }, [payParam, paymentIdParam, status]);
+
   async function superDeleteProduct(p) {
     if (!window.confirm(`¿Eliminar "${p.title}" del marketplace?`)) return;
     try {
@@ -219,6 +266,23 @@ function MarketplaceContent() {
             ↩ Volver a sorteos
           </Link>
         </div>
+
+        {payBanner && (
+          <div
+            className={`rounded-xl p-4 font-semibold ${
+              payBanner.type === "ok"
+                ? "bg-emerald-500/20 text-emerald-100 border border-emerald-400/40"
+                : payBanner.type === "error"
+                ? "bg-red-500/20 text-red-100 border border-red-400/40"
+                : "bg-white/10 text-white border border-white/20"
+            }`}
+          >
+            {payBanner.text}
+            {payBanner.type === "ok" && (
+              <Link href="/mis-tickets" className="ml-3 underline font-normal">Ver mis tickets</Link>
+            )}
+          </div>
+        )}
 
         {/* Búsqueda */}
         <form

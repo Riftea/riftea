@@ -1,121 +1,18 @@
 // src/app/api/mercadopago/webhook/route.js
 export const runtime = "nodejs";
 
-import prisma from "@/lib/prisma";
-import { TicketsService } from "@/services/tickets.service";
-import { creditReferralForPurchase } from "@/services/referral.service";
-
-/* ===================== Helpers ===================== */
+import {
+  fetchPaymentFromMP,
+  fetchOrderFromMP,
+  fetchMerchantOrderFromMP,
+  mapPaymentStatusToPurchaseStatus,
+  mapOrderStatusToPurchaseStatus,
+  findPurchaseByExternalReference,
+  settlePurchase,
+} from "@/services/payment-settle.service";
 
 function ensureAccessToken() {
-  const tok = process.env.MP_ACCESS_TOKEN;
-  if (!tok) throw new Error("Falta MP_ACCESS_TOKEN en variables de entorno");
-  return tok;
-}
-
-async function safeJson(res) {
-  try {
-    return await res.json();
-  } catch {
-    return {};
-  }
-}
-
-/** GET /v1/orders/:id */
-async function fetchOrderFromMP(orderId) {
-  const res = await fetch(`https://api.mercadopago.com/v1/orders/${orderId}`, {
-    headers: {
-      Authorization: `Bearer ${ensureAccessToken()}`,
-      "Content-Type": "application/json",
-    },
-    cache: "no-store",
-  });
-  const data = await safeJson(res);
-  if (!res.ok) throw new Error(data?.message || `Orders GET ${orderId} ${res.status}`);
-  return data;
-}
-
-/** GET /v1/payments/:id */
-async function fetchPaymentFromMP(paymentId) {
-  const res = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
-    headers: {
-      Authorization: `Bearer ${ensureAccessToken()}`,
-      "Content-Type": "application/json",
-    },
-    cache: "no-store",
-  });
-  const data = await safeJson(res);
-  if (!res.ok) throw new Error(data?.message || `Payments GET ${paymentId} ${res.status}`);
-  return data;
-}
-
-/** GET /merchant_orders/:id (algunas notificaciones de Checkout Pro llegan así) */
-async function fetchMerchantOrderFromMP(moId) {
-  const res = await fetch(`https://api.mercadopago.com/merchant_orders/${moId}`, {
-    headers: {
-      Authorization: `Bearer ${ensureAccessToken()}`,
-      "Content-Type": "application/json",
-    },
-    cache: "no-store",
-  });
-  const data = await safeJson(res);
-  if (!res.ok) throw new Error(data?.message || `MerchantOrder GET ${moId} ${res.status}`);
-  return data;
-}
-
-function mapPaymentStatusToPurchaseStatus(mpStatus) {
-  const s = String(mpStatus || "").toLowerCase();
-  if (["approved", "accredited"].includes(s)) return "approved";
-  if (["rejected", "cancelled", "canceled"].includes(s)) return "rejected";
-  if (["in_process", "pending"].includes(s)) return "pending";
-  return s || "pending";
-}
-
-function mapOrderStatusToPurchaseStatus(mpStatus) {
-  const s = String(mpStatus || "").toLowerCase();
-  if (["approved", "captured", "authorized"].includes(s)) return "approved";
-  if (["rejected", "cancelled", "canceled"].includes(s)) return "rejected";
-  if (["processing", "in_process", "pending"].includes(s)) return "pending";
-  return s || "pending";
-}
-
-async function findPurchaseByExternalReference(ref) {
-  const ext = String(ref || "");
-  if (!ext.startsWith("riftea_")) return null;
-  const id = ext.replace("riftea_", "");
-  if (!id) return null;
-  return prisma.purchase.findUnique({ where: { id }, select: { id: true } });
-}
-
-async function settlePurchaseAndMaybeGift({ purchaseId, statusMapped, meta = {} }) {
-  const purchase = await prisma.purchase.findUnique({
-    where: { id: purchaseId },
-    select: { id: true, userId: true, status: true },
-  });
-  if (!purchase) return;
-
-  // Idempotencia: si ya quedó approved, no repetir efectos
-  if (String(purchase.status).toLowerCase() === "approved" && statusMapped === "approved") return;
-
-  await prisma.purchase.update({
-    where: { id: purchaseId },
-    data: {
-      status: statusMapped,
-      paymentMethod: meta.paymentMethod ?? null,
-      paymentId: meta.paymentId ?? null,
-    },
-  });
-
-  if (statusMapped === "approved") {
-    await TicketsService.issueGiftTicketForPurchase({
-      userId: purchase.userId,
-      purchaseId: purchase.id,
-      notify: true,
-      force: true, // ya validamos estado arriba
-    });
-    // Comisión para quien trajo la compra con su link (una sola vez)
-    await creditReferralForPurchase(purchase.id);
-  }
+  if (!process.env.MP_ACCESS_TOKEN) throw new Error("Falta MP_ACCESS_TOKEN en variables de entorno");
 }
 
 /* ===================== Webhook ===================== */
@@ -152,7 +49,7 @@ export async function POST(req) {
         (await findPurchaseByExternalReference(pay?.external_reference)) ||
         (await findPurchaseByExternalReference(pay?.order?.external_reference));
       if (purchase?.id) {
-        await settlePurchaseAndMaybeGift({
+        await settlePurchase({
           purchaseId: purchase.id,
           statusMapped,
           meta: {
@@ -170,7 +67,7 @@ export async function POST(req) {
       const statusMapped = mapOrderStatusToPurchaseStatus(order?.status);
       const purchase = await findPurchaseByExternalReference(order?.external_reference);
       if (purchase?.id) {
-        await settlePurchaseAndMaybeGift({
+        await settlePurchase({
           purchaseId: purchase.id,
           statusMapped,
           meta: {
@@ -197,7 +94,7 @@ export async function POST(req) {
       }
       const purchase = await findPurchaseByExternalReference(extRef);
       if (purchase?.id) {
-        await settlePurchaseAndMaybeGift({
+        await settlePurchase({
           purchaseId: purchase.id,
           statusMapped: mapped,
           meta: {

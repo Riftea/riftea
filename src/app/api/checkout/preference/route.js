@@ -1,5 +1,6 @@
 export const runtime = "nodejs";
 
+import { isLocalOrigin } from "@/services/payment-settle.service";
 import prisma from "@/lib/prisma";
 import { resolveReferrerId } from "@/services/referral.service";
 import { productRuleError } from "@/lib/product-rules";
@@ -80,7 +81,10 @@ export async function POST(req) {
     const successUrl = `${origin}/marketplace?pay=success&ref=${external_reference}`;
     const failureUrl = `${origin}/marketplace?pay=failure&ref=${external_reference}`;
     const pendingUrl = `${origin}/marketplace?pay=pending&ref=${external_reference}`;
-    const notificationUrl = `${origin}/api/mercadopago/webhook`;
+    // En local MP no puede llamar ni redirigir a localhost: se omiten y el pago
+    // se confirma con /api/checkout/confirm cuando el comprador vuelve.
+    const isLocal = isLocalOrigin(origin);
+    const notificationUrl = isLocal ? undefined : `${origin}/api/mercadopago/webhook`;
 
     // Crear preferencia
     const prefPayload = {
@@ -105,7 +109,7 @@ export async function POST(req) {
         failure: failureUrl,
         pending: pendingUrl,
       },
-      auto_return: "approved",
+      ...(isLocal ? {} : { auto_return: "approved" }),
       notification_url: notificationUrl,
       statement_descriptor: "RIFTEA",
     };

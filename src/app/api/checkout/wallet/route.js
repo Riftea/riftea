@@ -1,6 +1,7 @@
 // src/app/api/checkout/wallet/route.js
 export const runtime = "nodejs";
 
+import { isLocalOrigin } from "@/services/payment-settle.service";
 import prisma from "@/lib/prisma";
 import { resolveReferrerId } from "@/services/referral.service";
 import { productRuleError } from "@/lib/product-rules";
@@ -101,7 +102,10 @@ export async function POST(req) {
       failure: `${origin}/marketplace?pay=failure&ref=${external_reference}`,
       pending: `${origin}/marketplace?pay=pending&ref=${external_reference}`,
     };
-    const notification_url = `${origin}/api/mercadopago/webhook`;
+    // En local MP no puede llamar ni redirigir a localhost: se omiten y el pago
+    // se confirma con /api/checkout/confirm cuando el comprador vuelve.
+    const isLocal = isLocalOrigin(origin);
+    const notification_url = isLocal ? undefined : `${origin}/api/mercadopago/webhook`;
 
     // 5) Crear preferencia (Checkout Pro)
     const prefPayload = {
@@ -121,7 +125,7 @@ export async function POST(req) {
       external_reference,
       back_urls,
       notification_url,
-      auto_return: "approved",
+      ...(isLocal ? {} : { auto_return: "approved" }),
       statement_descriptor: "RIFTEA",
     };
 
