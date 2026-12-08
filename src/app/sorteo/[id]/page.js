@@ -458,7 +458,6 @@ export default function SorteoPage() {
   const lastYRef = useRef(0);
 
   // NEW: flag para evitar disparos múltiples del auto-sorteo
-  const [autoDrawAttempted, setAutoDrawAttempted] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
@@ -702,49 +701,9 @@ export default function SorteoPage() {
   }
 
   const noWinnerYet = !raffle?.drawnAt && !raffle?.winnerParticipationId;
-  const showSimpleDrawBtn =
-    isPowerAdmin &&
-    raffle?.status === "READY_TO_DRAW" &&
-    noWinnerYet &&
-    (participationsCount ?? 0) >= 2;
+  // El sorteo es automático: cuando el cupo se completa queda programado y se hace solo.
+  const showLiveLink = raffle?.status === "READY_TO_DRAW" && noWinnerYet;
 
-  const [runningSimpleDraw, setRunningSimpleDraw] = useState(false);
-
-  async function runSimpleDraw() {
-    if (!id) return;
-    setRunningSimpleDraw(true);
-    const attempts = [
-      { url: `/api/admin/raffles/${id}/draw`, body: { action: "run", notify: true } },
-      { url: `/api/raffles/${id}/draw`, body: { action: "run", notify: true } },
-      { url: `/api/raffles/${id}/manual-draw`, body: { notify: true } },
-    ];
-    try {
-      for (const { url, body } of attempts) {
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify(body),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok) {
-          router.push(`/sorteo/${id}/en-vivo`);
-          return;
-        }
-        const msg = String(data?.error || data?.message || "").toLowerCase();
-        if (![401, 403, 404].includes(res.status) && !msg.includes("acceso denegado")) {
-          alert(`Error ejecutando sorteo: ${data?.error || data?.message || "No se pudo completar"}`);
-          setRunningSimpleDraw(false);
-          return;
-        }
-      }
-      alert("Error ejecutando sorteo: Acceso denegado o endpoint no disponible.");
-    } catch (e) {
-      alert("No se pudo ejecutar el sorteo (red/servidor).");
-    } finally {
-      setRunningSimpleDraw(false);
-    }
-  }
 
   const winnerParticipation = useMemo(
     () => participants.find((p) => p.isWinner) || null,
@@ -874,49 +833,7 @@ export default function SorteoPage() {
     });
   };
 
-  /* ======================= NUEVO: Auto-sorteo público ======================= */
-  useEffect(() => {
-    if (!raffle?.id) return;
-    if (autoDrawAttempted) return;
-    // Resultado ya efectuado si hay timestamp de sorteo o participación ganadora
-    const alreadyDrawn = raffle?.drawnAt || raffle?.winnerParticipationId;
-    if (alreadyDrawn) return;
-
-    const status = String(raffle?.status || "").toUpperCase();
-    if (status === "READY_TO_DRAW" || status === "READY_TO_FINISH") {
-      setAutoDrawAttempted(true);
-      (async () => {
-        const attempts = [
-          { url: `/api/admin/raffles/${id}/draw`, body: { action: "run", notify: true } },
-          { url: `/api/raffles/${id}/draw`, body: { action: "run", notify: true } },
-          { url: `/api/raffles/${id}/manual-draw`, body: { notify: true } },
-        ];
-        try {
-          for (const { url, body } of attempts) {
-            const res = await fetch(url, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              credentials: "include",
-              body: JSON.stringify(body),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (res.ok) {
-              router.push(`/sorteo/${id}/en-vivo`);
-              return;
-            }
-            const msg = String(data?.error || data?.message || "").toLowerCase();
-            if (![401, 403, 404].includes(res.status) && !msg.includes("acceso denegado")) {
-              console.warn("Auto-draw falló:", data?.error || data?.message || "No se pudo completar");
-              break;
-            }
-          }
-        } catch (e) {
-          console.warn("Auto-draw error:", e);
-        }
-      })();
-    }
-  }, [raffle?.id, raffle?.status, raffle?.drawnAt, raffle?.winnerParticipationId, autoDrawAttempted, id, router]);
-  /* ======================================================================== */
+  // El sorteo lo ejecuta el servidor al vencer la cuenta regresiva (ver draw.service).
 
   /* ======================= UI ======================= */
 
@@ -1290,20 +1207,19 @@ export default function SorteoPage() {
                 )}
               </div>
 
-              {/* Botón Admin sorteo manual */}
-              {showSimpleDrawBtn && (
+              {/* Sorteo programado: se hace solo */}
+              {showLiveLink && (
                 <div className="mt-3 bg-emerald-500/15 border border-emerald-500/40 rounded-xl p-3">
                   <div className="flex items-center justify-between gap-3">
-                    <p className="text-emerald-200 font-semibold text-xs drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">
-                      Listo para ejecutar
+                    <p className="text-emerald-100 font-semibold text-xs drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">
+                      ¡Cupo completo! El sorteo se hace solo.
                     </p>
-                    <button
-                      onClick={runSimpleDraw}
-                      disabled={runningSimpleDraw}
-                      className="px-4 py-2 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 disabled:opacity-60 text-sm"
+                    <Link
+                      href={`/sorteo/${id}/en-vivo`}
+                      className="px-4 py-2 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 text-sm"
                     >
-                      {runningSimpleDraw ? "Ejecutando…" : "🎲 Sortear ahora"}
-                    </button>
+                      🎥 Ver en vivo
+                    </Link>
                   </div>
                 </div>
               )}

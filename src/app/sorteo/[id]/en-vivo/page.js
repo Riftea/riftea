@@ -101,7 +101,10 @@ export default function LiveDrawPage() {
   const intervalRef = useRef(null);
   const timeoutRef  = useRef(null);
   const pollRef     = useRef(null);
-  const autoStartTriedRef = useRef(false);
+  // Solo se mira: el sorteo lo hace el servidor solo. Si lo vemos pasar, lo animamos.
+  const wasDrawnRef = useRef(null);   // null = todavía no cargó
+  const animatingRef = useRef(false);
+  const animateRef = useRef(null);
 
   // poster ref (oculto, para html2canvas)
   const posterRef = useRef(null);
@@ -160,6 +163,8 @@ export default function LiveDrawPage() {
         } catch {}
       }
 
+      if (animatingRef.current) return; // no pisar la animación en curso
+
       setRaffle(r || null);
       setParticipants(list);
       setCommitment(r?.drawSeedHash || data?.commitment || null);
@@ -169,6 +174,24 @@ export default function LiveDrawPage() {
         Boolean(r?.drawnAt) ||
         String(r?.status || "").toUpperCase() === "FINISHED" ||
         list.some((p) => p.isWinner);
+
+      // Lo estábamos mirando sin resultado y el servidor acaba de sortear → animación
+      const justDrawn = wasDrawnRef.current === false && isFinished;
+      wasDrawnRef.current = isFinished;
+      if (justDrawn && animateRef.current) {
+        const ordered = list
+          .filter((p) => p.drawOrder != null)
+          .sort((a, b) => a.drawOrder - b.drawOrder)
+          .map((p) => p.id);
+        if (ordered.length >= 2) {
+          animatingRef.current = true;
+          setFinished(false);
+          setRunning(true);
+          animateRef.current(ordered.slice().reverse(), ordered[0]);
+          return;
+        }
+      }
+
       setFinished(isFinished);
 
       if (isFinished) {
@@ -200,90 +223,12 @@ export default function LiveDrawPage() {
   useEffect(() => {
     clearInterval(pollRef.current);
     if (!finished && !running) {
-      pollRef.current = setInterval(() => void load(), 10000);
+      pollRef.current = setInterval(() => {
+        if (document.visibilityState === "visible") void load();
+      }, 3000);
     }
     return () => clearInterval(pollRef.current);
   }, [finished, running, load]);
-
-  const canRun = useMemo(
-    () => Boolean(!finished && participants.length >= 2),
-    [finished, participants.length]
-  );
-
-  /* ===================== Red (memo) ===================== */
-
-  const postJson = useCallback(async (url, body) => {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify(body),
-    });
-    const data = await res.json().catch(() => ({}));
-    return { ok: res.ok, status: res.status, data };
-  }, []);
-
-  const ensureCommit = useCallback(async (raffleId) => {
-    try {
-      const st = await fetch(`/api/raffles/${raffleId}/draw`, {
-        cache: "no-store",
-        credentials: "include",
-      });
-      const sd = await st.json().catch(() => ({}));
-      const existing =
-        sd?.raffle?.drawSeedHash || sd?.raffle?.commitment || sd?.commitment || null;
-      if (existing) {
-        return {
-          ok: true,
-          commitment: existing,
-          reveal: sd?.raffle?.drawSeedReveal || sd?.reveal || null,
-        };
-      }
-    } catch {}
-
-    const attempts = [
-      { url: `/api/admin/raffles/${raffleId}/draw`, body: { action: "commit" } },
-      { url: `/api/raffles/${raffleId}/draw`,       body: { action: "commit" } },
-    ];
-
-    for (const { url, body } of attempts) {
-      const { ok, status, data } = await postJson(url, body);
-      if (ok) {
-        return {
-          ok: true,
-          commitment: data?.commitment || data?.drawSeedHash || data?.raffle?.drawSeedHash,
-          reveal: data?.reveal || data?.raffle?.drawSeedReveal || null,
-        };
-      }
-      if (![401, 403].includes(status)) {
-        return { ok: false, error: data?.error || data?.message || "No se pudo crear el compromiso" };
-      }
-    }
-
-    return { ok: false, error: "No se pudo crear el compromiso (permisos o endpoint ausente)." };
-  }, [postJson]);
-
-  const runDraw = useCallback(async (raffleId) => {
-    const attempts = [
-      { url: `/api/admin/raffles/${raffleId}/draw`, body: { action: "run", notify: true } },
-      { url: `/api/raffles/${raffleId}/draw`,       body: { action: "run", notify: true } },
-      { url: `/api/raffles/${raffleId}/manual-draw`,body: { notify: true } },
-    ];
-    for (const { url, body } of attempts) {
-      const { ok, data, status } = await postJson(url, body);
-      if (ok) return { ok: true, data };
-
-      const msg = String(data?.error || data?.message || "").toLowerCase();
-      if ((msg.includes("compromiso") || msg.includes("commit")) && !body.autocommit && url.endsWith("/draw")) {
-        const retry = await postJson(url, { ...body, autocommit: true });
-        if (retry.ok) return { ok: true, data: retry.data };
-      }
-      if (![401, 403].includes(status) && !msg.includes("acceso denegado")) {
-        return { ok: false, error: data?.error || data?.message || "No se pudo ejecutar el sorteo" };
-      }
-    }
-    return { ok: false, error: "Acceso denegado o endpoint no disponible." };
-  }, [postJson]);
 
   /* ===================== Animación (memo) ===================== */
 
@@ -298,6 +243,7 @@ export default function LiveDrawPage() {
       setWinnerId(winner);
       setRunning(false);
       setFinished(true);
+      animatingRef.current = false;
       setTimeout(() => void load(), 1200);
     }, 1800);
   }, [load]);
@@ -308,11 +254,14 @@ export default function LiveDrawPage() {
 
     const queue = orderDesc.slice();
     setEliminated([]);
+    // ~30 s en total, sin importar cuántos participen (entre 0,3 y 5 s por eliminado)
+    const stepMs = Math.min(5000, Math.max(300, Math.floor(30000 / Math.max(1, queue.length - 2))));
 
     if (queue.length < 2) {
       if (queue.length === 1) setWinnerId(serverWinnerId || queue[0]);
       setRunning(false);
       setFinished(true);
+      animatingRef.current = false;
       setTimeout(() => void load(), 1500);
       return;
     }
@@ -330,60 +279,12 @@ export default function LiveDrawPage() {
         const out = queue.shift();
         return [...prev, out];
       });
-    }, 5000);
+    }, stepMs);
   }, [flipCoin, load]);
 
-  /* ===================== Ejecutar sorteo (memo) ===================== */
-
-  const startDraw = useCallback(async () => {
-    try {
-      setRunning(true);
-      setError(null);
-      clearInterval(pollRef.current);
-
-      const c = await ensureCommit(id);
-      if (!c.ok) {
-        setRunning(false);
-        setError(c.error || "No se pudo crear el compromiso");
-        pollRef.current = setInterval(() => void load(), 10000);
-        return;
-      }
-      if (c.commitment) setCommitment(c.commitment);
-      if (c.reveal) setReveal(c.reveal);
-
-      const r = await runDraw(id);
-      if (!r.ok) {
-        setRunning(false);
-        setError(r.error || "No se pudo ejecutar el sorteo");
-        pollRef.current = setInterval(() => void load(), 10000);
-        return;
-      }
-
-      const data = r.data || {};
-      const eliminatedDesc = Array.isArray(data?.eliminatedDesc) ? data.eliminatedDesc.slice() : [];
-      const serverWinnerId = Array.isArray(data?.order) ? data.order[0] : null;
-
-      animateElimination(eliminatedDesc, serverWinnerId);
-    } catch (e) {
-      setRunning(false);
-      setError(e.message || "No se pudo ejecutar el sorteo");
-      pollRef.current = setInterval(() => void load(), 10000);
-    }
-  }, [id, ensureCommit, runDraw, animateElimination, load]);
-
-  // Auto-start cuando corresponde, incluyendo startDraw en deps
   useEffect(() => {
-    if (!raffle) return;
-    if (autoStartTriedRef.current) return;
-    if (finished || running) return;
-
-    const status = String(raffle.status || "").toUpperCase();
-    const okStatus = status === "READY_TO_DRAW" || status === "READY_TO_FINISH";
-    if (okStatus && participants.length >= 2) {
-      autoStartTriedRef.current = true;
-      setTimeout(() => void startDraw(), 400);
-    }
-  }, [raffle, participants.length, finished, running, startDraw]);
+    animateRef.current = animateElimination;
+  }, [animateElimination]);
 
   /* ===================== Datos UI ===================== */
 
@@ -625,25 +526,21 @@ export default function LiveDrawPage() {
               </div>
             )}
 
-            {canRun && !running && (
-              <button
-                onClick={startDraw}
-                className="px-4 py-2 text-sm bg-emerald-500 hover:bg-emerald-600 rounded-lg font-bold"
-              >
-                🎥 Iniciar sorteo en vivo
-              </button>
-            )}
-
-            {!canRun && (
-              <div className="mt-2 text-white/70 text-sm">
-                Necesitás al menos 2 participantes para iniciar.
+            {!running && (
+              <div className="mt-2 rounded-xl bg-white/5 border border-white/10 p-4 text-white/85 text-sm" role="status" aria-live="polite">
+                {raffle?.drawAt ? (
+                  <>🎲 El sorteo se hace <b>solo</b> cuando termina la cuenta regresiva. Quedate en esta página y lo vas a ver en vivo.</>
+                ) : (
+                  <>⏳ El sorteo se hace <b>solo</b> apenas se completa el cupo
+                  {raffle?.maxParticipants ? ` (${participants.length}/${raffle.maxParticipants})` : ""}. No hace falta tocar nada.</>
+                )}
               </div>
             )}
 
             {running && (
               <div className="mt-4 text-white/90 flex items-center gap-2" role="status" aria-live="polite">
                 <span className="inline-block h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
-                Ejecutando… (eliminación cada 5s)
+                Sorteando en vivo…
               </div>
             )}
           </>
