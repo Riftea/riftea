@@ -5,9 +5,7 @@ export const revalidate = 0;
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { supabaseAdmin } from "@/lib/supabaseServer";
-
-const BUCKET = process.env.SUPABASE_BUCKET || "private-products";
+import { uploadPrivate } from "@/lib/private-storage";
 
 function slugify(name = "") {
   return String(name)
@@ -65,14 +63,9 @@ export async function POST(req) {
     const userFolder = session.user.id.slice(0, 8);
     const path = `${prefix}/${userFolder}/${name}`;
 
-    const { error } = await supabaseAdmin.storage
-      .from(BUCKET)
-      .upload(path, buffer, {
-        contentType: file.type || "application/octet-stream",
-        upsert: false,
-      });
-
-    if (error) {
+    try {
+      await uploadPrivate(path, buffer, file.type || "application/octet-stream");
+    } catch (error) {
       console.error("Upload error:", error);
       return NextResponse.json({ error: "No se pudo subir el archivo" }, { status: 500 });
     }

@@ -6,19 +6,13 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { supabaseAdmin } from "@/lib/supabaseServer";
+import { signedUrl } from "@/lib/private-storage";
 
-const BUCKET = process.env.SUPABASE_BUCKET || "private-products";
 const EXPIRES = Math.max(60, parseInt(process.env.DELIVERY_URL_EXPIRES || "3600", 10)); // >= 60s
 
 async function signIfPath(path) {
   if (!path) return null;
-  const { data, error } = await supabaseAdmin
-    .storage
-    .from(BUCKET)
-    .createSignedUrl(path, EXPIRES);
-  if (error) throw new Error("No se pudo firmar la URL");
-  return data?.signedUrl || null;
+  return signedUrl(path, EXPIRES);
 }
 
 /**
@@ -36,7 +30,7 @@ export async function GET(_req, { params }) {
       return NextResponse.json({ error: "No autenticado" }, { status: 401 });
     }
 
-    const id = String(params?.id || "");
+    const id = String((await params)?.id || "");
     if (!id) return NextResponse.json({ error: "Falta id" }, { status: 400 });
 
     // Traemos la compra + items + productos (para acceder a filePath/bonusFilePath)
@@ -55,7 +49,7 @@ export async function GET(_req, { params }) {
       return NextResponse.json({ error: "No encontrado" }, { status: 404 });
     }
 
-    if (purchase.status !== "paid") {
+    if (!["paid", "approved"].includes(String(purchase.status))) {
       return NextResponse.json({ error: "La compra aún no está pagada" }, { status: 400 });
     }
 

@@ -1035,6 +1035,13 @@ export default function Header() {
                       📚 Contenido digital
                     </Link>
                     <Link
+                      href="/mis-compras"
+                      className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Mis compras (descargas)
+                    </Link>
+                    <Link
                       href="/ventas/publicar"
                       className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
                       onClick={() => setMenuOpen(false)}

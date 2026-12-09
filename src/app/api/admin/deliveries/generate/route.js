@@ -6,19 +6,13 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { supabaseAdmin } from "@/lib/supabaseServer";
+import { signedUrl } from "@/lib/private-storage";
 
-const BUCKET = process.env.SUPABASE_BUCKET || "private-products";
-const EXPIRES = Math.max(60, parseInt(process.env.DELIVERY_URL_EXPIRES || "3600", 10));
+const EXPIRES = Math.max(60, parseInt(process.env.DELIVERY_URL_EXPIRES || "3600", 10)); // >= 60s
 
 async function signIfPath(path) {
   if (!path) return null;
-  const { data, error } = await supabaseAdmin
-    .storage
-    .from(BUCKET)
-    .createSignedUrl(path, EXPIRES);
-  if (error) throw new Error("No se pudo firmar la URL");
-  return data?.signedUrl || null;
+  return signedUrl(path, EXPIRES);
 }
 
 /**
@@ -49,7 +43,7 @@ export async function POST(req) {
     if (!purchase || purchase.userId !== userId) {
       return NextResponse.json({ error: "No autorizado" }, { status: 403 });
     }
-    if (purchase.status !== "paid") {
+    if (!["paid", "approved"].includes(String(purchase.status))) {
       return NextResponse.json({ error: "La compra no está pagada" }, { status: 400 });
     }
 
