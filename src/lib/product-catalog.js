@@ -1,0 +1,55 @@
+// src/lib/product-catalog.js
+// Tipos y categorías de contenido digital (se usan en publicar, marketplace y explorar).
+
+export const PRODUCT_TYPES = [
+  { value: "PDF_COURSE", label: "Curso en PDF", icon: "📘", shape: "book" },
+  { value: "KIDS_BOOK", label: "Libro interactivo para chicos", icon: "🧸", shape: "book" },
+  { value: "EBOOK", label: "Libro / ebook", icon: "📖", shape: "book" },
+  { value: "VIDEO_COURSE", label: "Curso en video", icon: "🎬", shape: "poster" },
+  { value: "TEMPLATE", label: "Plantillas", icon: "🧩", shape: "poster" },
+  { value: "PHOTO", label: "Fondos e imágenes", icon: "🖼️", shape: "poster" },
+  { value: "AUDIO", label: "Audio / música", icon: "🎧", shape: "poster" },
+  { value: "FILE", label: "Otro archivo", icon: "📦", shape: "poster" },
+];
+
+export const CATEGORIES = [
+  { value: "infantil", label: "Infantil y actividades" },
+  { value: "educacion", label: "Educación" },
+  { value: "negocios", label: "Negocios e ingresos" },
+  { value: "cocina", label: "Cocina" },
+  { value: "salud", label: "Salud y bienestar" },
+  { value: "arte", label: "Arte y diseño" },
+  { value: "tecnologia", label: "Tecnología" },
+  { value: "hogar", label: "Hogar y oficios" },
+  { value: "entretenimiento", label: "Entretenimiento" },
+  { value: "otros", label: "Otros" },
+];
+
+export const AGE_RANGES = ["0-3", "4-6", "7-9", "10-12", "13+"];
+
+const TYPE_MAP = Object.fromEntries(PRODUCT_TYPES.map((t) => [t.value, t]));
+const CAT_MAP = Object.fromEntries(CATEGORIES.map((c) => [c.value, c]));
+
+export const typeInfo = (v) =>
+  TYPE_MAP[String(v || "").toUpperCase()] ||
+  (String(v || "").toUpperCase() === "COURSE" ? TYPE_MAP.PDF_COURSE : { value: v, label: "Contenido", icon: "📦", shape: "poster" });
+export const categoryLabel = (v) => CAT_MAP[v]?.label || null;
+const LEGACY_TYPES = new Set(["COURSE"]); // productos viejos
+export const isValidType = (v) => !!TYPE_MAP[String(v || "").toUpperCase()] || LEGACY_TYPES.has(String(v || "").toUpperCase());
+export const isValidCategory = (v) => !!CAT_MAP[v];
+
+/** Colores estables por título para las tapas sin imagen. */
+export function coverGradient(seed = "") {
+  const palettes = [
+    ["#7c3aed", "#db2777"],
+    ["#0ea5e9", "#22c55e"],
+    ["#f59e0b", "#ef4444"],
+    ["#14b8a6", "#6366f1"],
+    ["#e11d48", "#f97316"],
+    ["#2563eb", "#9333ea"],
+  ];
+  let h = 0;
+  for (const ch of String(seed)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const [a, b] = palettes[h % palettes.length];
+  return `linear-gradient(160deg, ${a}, ${b})`;
+}

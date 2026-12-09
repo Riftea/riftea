@@ -1,6 +1,7 @@
 // src/app/sorteos/page.js
 "use client";
 
+import ContentStrip from "@/components/products/ContentStrip";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -459,8 +460,15 @@ export default function SorteosPublicosPage() {
         </div>
       )}
 
+      {/* Contenido digital (el fuerte): siempre arriba de los sorteos */}
+      {!selectedTicketId && (
+        <div className="max-w-6xl mx-auto px-4 pt-6 pb-2">
+          <ContentStrip />
+        </div>
+      )}
+
       {/* Contenido */}
-      <div className="max-w-6xl mx-auto px-4 pb-12">
+      <div className="max-w-6xl mx-auto px-4 pb-12 pt-4">
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {Array.from({ length: 6 }).map((_, i) => (

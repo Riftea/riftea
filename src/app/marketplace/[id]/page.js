@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import useRaffleConfig from "@/hooks/useRaffleConfig";
+import ProductCover from "@/components/products/ProductCover";
+import { typeInfo, categoryLabel } from "@/lib/product-catalog";
 
 function formatARS(cents = 0) {
   try {
@@ -67,15 +69,21 @@ export default function MarketplaceProductDetailPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-purple-950 text-white">
-      <div className="max-w-3xl mx-auto p-6 space-y-6">
+      <div className="max-w-4xl mx-auto p-6 pt-24 space-y-6">
         <Link href="/marketplace" className="text-sm px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20">
           ← Volver
         </Link>
 
+        <div className="grid sm:grid-cols-[220px_1fr] gap-6 items-start">
+        <ProductCover product={p} className="w-48 sm:w-full mx-auto" />
         <div className="rounded-2xl border border-white/10 bg-white/5 p-5 space-y-4">
-          <div className="text-[10px] uppercase opacity-70">{p.type}</div>
+          <div className="text-xs opacity-70">
+            {typeInfo(p.type).icon} {typeInfo(p.type).label}
+            {categoryLabel(p.category) ? ` · ${categoryLabel(p.category)}` : ""}
+            {p.ageRange ? ` · ${p.ageRange} años` : ""}
+          </div>
           <h1 className="text-2xl font-extrabold">{p.title}</h1>
-          {p.description && <p className="opacity-90">{p.description}</p>}
+          {p.description && <p className="opacity-90 whitespace-pre-line">{p.description}</p>}
 
           <div className="flex items-center justify-between pt-2">
             <div className="text-xl font-mono">{formatARS(p.priceCents)}</div>
@@ -93,10 +101,7 @@ export default function MarketplaceProductDetailPage() {
             </div>
           )}
 
-          {/* Metadatos útiles */}
-          <div className="text-xs opacity-70 pt-3">
-            Currency: {p.currency} · Activo: {p.isActive ? "sí" : "no"}
-          </div>
+        </div>
         </div>
       </div>
     </div>

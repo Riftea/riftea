@@ -6,6 +6,8 @@ import { useSession } from "next-auth/react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { formatARS } from "@/lib/commerce";
 import useRaffleConfig from "@/hooks/useRaffleConfig";
+import ProductCover from "@/components/products/ProductCover";
+import { CATEGORIES, typeInfo } from "@/lib/product-catalog";
 
 /**
  * La página raíz envuelve con <Suspense> para poder usar useSearchParams.
@@ -26,6 +28,7 @@ function MarketplaceContent() {
 
   // Querystring
   const qParam = searchParams.get("q") || "";
+  const catParam = searchParams.get("category") || "";
   const pageParam = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
   const limitParam = Math.min(50, Math.max(1, parseInt(searchParams.get("limit") || "12", 10)));
 
@@ -134,6 +137,7 @@ function MarketplaceContent() {
 
         const url = new URL("/api/products/public", window.location.origin);
         if (qParam) url.searchParams.set("q", qParam);
+        if (catParam) url.searchParams.set("category", catParam);
         url.searchParams.set("page", String(pageParam));
         url.searchParams.set("limit", String(limitParam));
 
@@ -164,7 +168,7 @@ function MarketplaceContent() {
         setLoading(false);
       }
     })();
-  }, [qParam, pageParam, limitParam, reloadKey]);
+  }, [qParam, catParam, pageParam, limitParam, reloadKey]);
 
   // Navegación manteniendo filtros
   function goTo(params) {
@@ -303,6 +307,21 @@ function MarketplaceContent() {
           </button>
         </form>
 
+        {/* Categorías */}
+        <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+          {[{ value: "", label: "Todo" }, ...CATEGORIES].map((c) => (
+            <button
+              key={c.value || "all"}
+              onClick={() => goTo({ category: c.value, page: 1 })}
+              className={`shrink-0 px-3 py-1.5 rounded-full text-sm font-semibold transition ${
+                catParam === c.value ? "bg-white text-slate-900" : "bg-white/10 hover:bg-white/20"
+              }`}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+
         {/* Grid de productos */}
         <section className="space-y-3">
           {loading ? (
@@ -312,38 +331,40 @@ function MarketplaceContent() {
           ) : items.length === 0 ? (
             <p>No hay productos para mostrar.</p>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-6">
               {items.map((p) => (
-                <div key={p.id} className="rounded-2xl border border-white/10 bg-white/5 p-4 flex flex-col">
-                  <div className="text-[10px] uppercase opacity-70 mb-1">{p.type}</div>
-                  <Link href={`/marketplace/${p.id}`} className="group">
-                    <h3 className="text-lg font-bold group-hover:underline">{p.title}</h3>
+                <div key={p.id} className="group flex flex-col">
+                  <Link href={`/marketplace/${p.id}`} className="block transition-transform duration-200 group-hover:-translate-y-1">
+                    <ProductCover product={p} />
                   </Link>
-                  {p.description && <p className="text-sm opacity-80 mt-1 line-clamp-3">{p.description}</p>}
-                  {ticketsFor(p.priceCents) > 0 && (
-                    <div className="mt-2 inline-flex w-fit items-center gap-1 rounded-full bg-amber-400/20 text-amber-200 text-xs font-semibold px-2 py-0.5">
-                      🎟 {ticketsFor(p.priceCents)} {ticketsFor(p.priceCents) === 1 ? "ticket" : "tickets"} de regalo
-                    </div>
-                  )}
-                  <div className="mt-auto pt-4 flex items-center justify-between">
-                    <div className="font-mono font-semibold">{formatARS(p.priceCents)}</div>
-                    <div className="flex items-center gap-2">
-                      {isSuper && (
-                        <button
-                          onClick={() => superDeleteProduct(p)}
-                          title="Eliminar (solo superadmin)"
-                          className="px-2 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-100 text-sm"
-                        >
-                          🗑
-                        </button>
-                      )}
+                  <Link href={`/marketplace/${p.id}`} className="mt-2">
+                    <h3 className="text-sm font-bold leading-snug line-clamp-2 group-hover:underline">{p.title}</h3>
+                  </Link>
+                  <div className="text-[11px] opacity-60">{typeInfo(p.type).label}</div>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <span className="font-mono font-semibold text-sm">{formatARS(p.priceCents)}</span>
+                    {ticketsFor(p.priceCents) > 0 && (
+                      <span className="rounded-full bg-amber-400/20 text-amber-200 text-[10px] font-semibold px-2 py-0.5">
+                        🎟 {ticketsFor(p.priceCents)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-2 flex items-center gap-2">
+                    <button
+                      onClick={() => addToCart(p)}
+                      className="flex-1 px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 text-sm font-semibold"
+                    >
+                      Agregar
+                    </button>
+                    {isSuper && (
                       <button
-                        onClick={() => addToCart(p)}
-                        className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 text-sm"
+                        onClick={() => superDeleteProduct(p)}
+                        title="Eliminar (solo superadmin)"
+                        className="px-2 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-100 text-sm"
                       >
-                        Agregar
+                        🗑
                       </button>
-                    </div>
+                    )}
                   </div>
                 </div>
               ))}

@@ -421,6 +421,11 @@ model Product {
   bonusFilePath String?
   isActive      Boolean @default(true)
 
+  // Vidriera: tapa vertical (tipo afiche/libro) y categoría
+  coverUrl String? @map("cover_url")
+  category String? @map("category")
+  ageRange String? @map("age_range") // ej. "4-6" para contenido infantil
+
   // 👇 Relación opcional a User (vendedor)
   sellerId String? @map("seller_id")
   seller   User?   @relation(fields: [sellerId], references: [id], onDelete: SetNull)
@@ -432,6 +437,7 @@ model Product {
 
   @@index([sellerId])
   @@index([isActive, createdAt])
+  @@index([category])
   @@map("products")
 }
 

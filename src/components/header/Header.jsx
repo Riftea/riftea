@@ -1028,6 +1028,20 @@ export default function Header() {
                       Explorar
                     </Link>
                     <Link
+                      href="/marketplace"
+                      className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors font-semibold"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      📚 Contenido digital
+                    </Link>
+                    <Link
+                      href="/ventas/publicar"
+                      className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Publicar contenido
+                    </Link>
+                    <Link
                       href="/sorteos?filter=favorites"
                       className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
                       onClick={() => setMenuOpen(false)}

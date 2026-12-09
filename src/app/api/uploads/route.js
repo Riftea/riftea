@@ -8,6 +8,8 @@ import { mkdir, writeFile, stat } from 'fs/promises';
 import sharp from 'sharp';
 import { v4 as uuidv4 } from 'uuid';
 import { put } from '@vercel/blob';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
 
 /* ======================
    Config
@@ -53,6 +55,9 @@ function parseDataUrlToBuffer(dataUrl) {
    ====================== */
 export async function POST(request) {
   try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) return fail(401, 'Iniciá sesión para subir imágenes.');
+
     const ct = request.headers.get('content-type') || '';
     if (!ct.toLowerCase().includes('multipart/form-data')) {
       return fail(400, "Debe ser multipart/form-data con 'file' o 'dataUrl'.");

@@ -48,6 +48,15 @@ export async function POST(req) {
       return NextResponse.json({ error: "Falta archivo 'file'" }, { status: 400 });
     }
 
+    const MAX = 50 * 1024 * 1024;
+    if (!file.size || file.size > MAX) {
+      return NextResponse.json({ error: "El archivo tiene que pesar entre 1 byte y 50 MB." }, { status: 413 });
+    }
+    const allowedPrefix = new Set(["products", "bonus", "uploads"]);
+    if (!allowedPrefix.has(prefix)) {
+      return NextResponse.json({ error: "Destino inválido" }, { status: 400 });
+    }
+
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
     const orig = slugify(file.name || "archivo.bin");

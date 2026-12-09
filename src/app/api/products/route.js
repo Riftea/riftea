@@ -7,6 +7,7 @@ import prisma from '@/lib/prisma';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { productRuleError } from '@/lib/product-rules';
+import { isValidType, isValidCategory, AGE_RANGES } from '@/lib/product-catalog';
 
 function toInt(v, def = 0) {
   const n = parseInt(String(v ?? ''), 10);
@@ -46,17 +47,31 @@ export async function POST(req) {
     const bonusFilePath = sanitizeText(body.bonusFilePath, 512) || null;
     const isActive = Boolean(body.isActive ?? true);
 
+    const coverUrl = sanitizeText(body.coverUrl, 512) || null;
+    const category = sanitizeText(body.category, 32) || null;
+    const ageRange = sanitizeText(body.ageRange, 8) || null;
+
     if (!type || !title || !Number.isFinite(priceCents) || priceCents < 0) {
       return NextResponse.json({ error: 'Datos inválidos' }, { status: 400 });
+    }
+    if (!isValidType(type)) return NextResponse.json({ error: 'Elegí qué tipo de contenido es.' }, { status: 400 });
+    if (category && !isValidCategory(category)) return NextResponse.json({ error: 'Categoría inválida.' }, { status: 400 });
+    if (ageRange && !AGE_RANGES.includes(ageRange)) return NextResponse.json({ error: 'Edad inválida.' }, { status: 400 });
+    if (!filePath) return NextResponse.json({ error: 'Subí el archivo que va a recibir el comprador.' }, { status: 400 });
+    if (coverUrl && !/^(\/uploads\/|https:\/\/)/.test(coverUrl)) {
+      return NextResponse.json({ error: 'Tapa inválida.' }, { status: 400 });
     }
     const ruleError = productRuleError({ type, priceCents });
     if (ruleError) return NextResponse.json({ error: ruleError }, { status: 400 });
 
     const created = await prisma.product.create({
       data: {
-        type,
+        type: type.toUpperCase(),
         title,
         description: description || null,
+        coverUrl,
+        category,
+        ageRange,
         priceCents,
         currency,
         filePath,

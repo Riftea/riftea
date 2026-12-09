@@ -10,6 +10,8 @@ export async function GET(req) {
   try {
     const { searchParams } = new URL(req.url);
     const q = (searchParams.get("q") || "").trim();
+    const category = (searchParams.get("category") || "").trim();
+    const type = (searchParams.get("type") || "").trim().toUpperCase();
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
     const limit = Math.min(50, Math.max(1, parseInt(searchParams.get("limit") || "12", 10)));
     const skip = (page - 1) * limit;
@@ -17,6 +19,8 @@ export async function GET(req) {
     const where = {
       isActive: true,
       ...sellableProductWhere(),
+      ...(category ? { category } : {}),
+      ...(type ? { AND: [{ type }] } : {}),
       ...(q
         ? {
             OR: [
@@ -41,6 +45,9 @@ export async function GET(req) {
           priceCents: true,
           currency: true,
           createdAt: true,
+          coverUrl: true,
+          category: true,
+          ageRange: true,
         },
       }),
       prisma.product.count({ where }),

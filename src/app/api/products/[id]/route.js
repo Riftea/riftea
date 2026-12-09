@@ -40,11 +40,23 @@ export async function GET(_req, { params }) {
         sellerId: true,
         createdAt: true,
         updatedAt: true,
+        coverUrl: true,
+        category: true,
+        ageRange: true,
       },
     });
 
     if (!product) {
       return NextResponse.json({ error: "Producto no encontrado" }, { status: 404 });
+    }
+
+    // La ruta del archivo privado solo la ven el vendedor y los admins
+    const session = await getServerSession(authOptions);
+    const role = String(session?.user?.role || "").toUpperCase();
+    const canSeeFiles = session?.user?.id === product.sellerId || role === "ADMIN" || role === "SUPERADMIN";
+    if (!canSeeFiles) {
+      delete product.filePath;
+      delete product.bonusFilePath;
     }
 
     return NextResponse.json(product, { status: 200 });
