@@ -277,11 +277,10 @@ export async function POST(request) {
 
     // Estado de sorteo
     const initialStatus = processedStartDate ? "PUBLISHED" : "ACTIVE";
-    // Semántica de listado:
-    // - isPrivate = true  => No listado (link)  => listingStatus = APPROVED (no requiere moderación)
-    // - isPrivate = false => Listado (público)  => listingStatus = PENDING (requiere aprobación)
+    // Todo sorteo nuevo (público o por link) queda EN REVISIÓN hasta que un admin lo apruebe.
+    // Mientras tanto no acepta participaciones (ver participate/route.js).
     const isPrivateFlag = Boolean(isPrivate);
-    const listingStatus = isPrivateFlag ? "APPROVED" : "PENDING";
+    const listingStatus = "PENDING";
 
     let raffle;
     try {

@@ -214,7 +214,7 @@ export async function POST(req, ctx) {
   }
 
   try {
-    const result = await prisma.$transaction(
+    const runTx = () => prisma.$transaction(
       async (tx) => {
         // 1) Validar sorteo
         const raffle = await tx.raffle.findUnique({
@@ -226,11 +226,13 @@ export async function POST(req, ctx) {
             isLocked: true,
             maxParticipants: true,
             endsAt: true,
+            listingStatus: true,
             _count: { select: { participations: { where: { isActive: true } } } },
           },
         });
         if (!raffle) throw new Error("RAFFLE_NOT_FOUND");
         if (raffle.isLocked) throw new Error("RAFFLE_LOCKED");
+        if (raffle.listingStatus !== "APPROVED") throw new Error("RAFFLE_NOT_APPROVED");
         const blocked = new Set(["READY_TO_DRAW", "FINISHED", "CANCELLED", "COMPLETED"]);
         if (blocked.has(String(raffle.status))) throw new Error(`RAFFLE_STATUS_${raffle.status}`);
         if (raffle.endsAt && new Date() >= new Date(raffle.endsAt)) throw new Error("RAFFLE_EXPIRED");
@@ -301,37 +303,44 @@ export async function POST(req, ctx) {
           valid.push({ ticket: t, isExisting: false });
         }
 
-        const newOnes = valid.filter(v => !v.isExisting);
+        let newOnes = valid.filter(v => !v.isExisting);
+        let notUsedForSlots = 0;
+        let notUsedForCap = 0;
 
-        // 4) Verificar cupo global y 50%
+        // 4) Cupo global: si pidió más de lo que queda, se usan solo los lugares libres
+        //    (el que llega primero se los queda; los demás tickets siguen disponibles)
         const current = raffle._count.participations;
-        const after = current + newOnes.length;
-
-        if (raffle.maxParticipants && after > raffle.maxParticipants) {
-          throw new Error("RAFFLE_FULL");
+        if (raffle.maxParticipants) {
+          const free = Math.max(0, raffle.maxParticipants - current);
+          if (newOnes.length > 0 && free === 0) throw new Error("RAFFLE_FULL");
+          if (newOnes.length > free) {
+            notUsedForSlots = newOnes.length - free;
+            newOnes = newOnes.slice(0, free);
+          }
         }
 
-        // 50% por usuario
+        // 50% por usuario: idem, se recorta al máximo permitido
         if (!isSuperAdmin && Number.isFinite(raffle.maxParticipants) && raffle.maxParticipants > 0) {
           const userCap = Math.max(1, Math.floor(raffle.maxParticipants / 2));
           const userCurrent = await tx.participation.count({
             where: { raffleId, isActive: true, ticket: { userId: session.user.id } },
           });
           const remainingForUser = Math.max(0, userCap - userCurrent);
-          const userAfter = userCurrent + newOnes.length;
-
-          if (userAfter > userCap) {
-            const err = new Error(
-              remainingForUser <= 0
-                ? "Alcanzaste el máximo permitido (50% del cupo total) para este sorteo."
-                : `No podés superar el 50% del cupo. Máximo adicional permitido ahora: ${remainingForUser}.`
-            );
+          if (newOnes.length > 0 && remainingForUser === 0) {
+            const err = new Error("Alcanzaste el máximo permitido (50% del cupo total) para este sorteo.");
             err.code = "USER_CAP";
             // @ts-ignore
-            err.remainingForUser = remainingForUser;
+            err.remainingForUser = 0;
             throw err;
           }
+          if (newOnes.length > remainingForUser) {
+            notUsedForCap = newOnes.length - remainingForUser;
+            newOnes = newOnes.slice(0, remainingForUser);
+          }
         }
+
+        const usedIds = new Set(newOnes.map((n) => n.ticket.id));
+        const kept = valid.filter((v) => v.isExisting || usedIds.has(v.ticket.id));
 
         // 5) update tickets + create participations (con fallback)
         if (newOnes.length > 0) {
@@ -354,14 +363,14 @@ export async function POST(req, ctx) {
         }
 
         // 6) Respuesta
-        const results = valid.map((v) => ({
+        const results = kept.map((v) => ({
           ok: true,
           ticketId: v.ticket.id,
           participation: { id: v.participationId || "new", ticketCode: v.ticket.code, raffleId },
           isExisting: v.isExisting,
         }));
 
-        const successes = valid.map((v) => ({
+        const successes = kept.map((v) => ({
           ticketId: v.ticket.id,
           data: { ticketCode: v.ticket.code, raffleId },
         }));
@@ -372,18 +381,48 @@ export async function POST(req, ctx) {
           newParticipations: newOnes.length,
           totalParticipationsAfter: (raffle._count.participations + newOnes.length),
           maxParticipants: raffle.maxParticipants,
+          notUsedForSlots,
+          notUsedForCap,
         };
       },
       { timeout: 15000, isolationLevel: "Serializable" }
     );
+
+    // Si dos personas participan al mismo tiempo, la base frena a una (P2034);
+    // se reintenta y esa segunda ve el cupo actualizado: gana el que llegó primero.
+    let result;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        result = await runTx();
+        break;
+      } catch (e) {
+        if (e?.code === "P2034" && attempt < 4) {
+          await new Promise((r) => setTimeout(r, 60 * attempt + Math.floor(Math.random() * 60)));
+          continue;
+        }
+        throw e;
+      }
+    }
 
     // 7) Auto-draw
     if (result.maxParticipants && result.totalParticipationsAfter >= result.maxParticipants) {
       try { await maybeTriggerAutoDraw(raffleId); } catch (e) { console.error("auto-draw error:", e); }
     }
 
+    const notUsed = result.notUsedForSlots + result.notUsedForCap;
+    const used = result.newParticipations;
+    const notice = notUsed
+      ? (result.notUsedForSlots
+          ? `Quedaban ${used} ${used === 1 ? "lugar" : "lugares"}: usamos ${used} de tus tickets. ` +
+            `${notUsed === 1 ? "El otro sigue" : `Los otros ${notUsed} siguen`} disponible${notUsed === 1 ? "" : "s"} para otro sorteo.`
+          : `Llegaste al máximo por persona (50% del cupo): usamos ${used}. ` +
+            `${notUsed === 1 ? "El otro ticket sigue" : `Los otros ${notUsed} siguen`} disponible${notUsed === 1 ? "" : "s"}.`)
+      : null;
+
     return json({
       ok: true,
+      notice,
+      notUsed,
       results: result.results,
       successes: result.successes,
       message: `${result.newParticipations} nuevas participaciones agregadas`,
@@ -416,8 +455,11 @@ export async function POST(req, ctx) {
     if (msg === "RAFFLE_EXPIRED") {
       return json({ ok: false, error: "RAFFLE_EXPIRED", message: "Este sorteo ya venció." }, { status: 409 });
     }
+    if (msg === "RAFFLE_NOT_APPROVED") {
+      return json({ ok: false, error: msg, message: "Este sorteo todavía está en revisión. Vas a poder participar cuando lo aprueben." }, { status: 409 });
+    }
     if (msg === "RAFFLE_LOCKED" || msg.startsWith("RAFFLE_STATUS_")) {
-      return json({ ok: false, error: msg }, { status: 409 });
+      return json({ ok: false, error: msg, message: msg.startsWith("RAFFLE_STATUS_READY") ? "El cupo ya se completó: el sorteo está por hacerse." : "Este sorteo ya no acepta participaciones." }, { status: 409 });
     }
     if (msg === "TICKETS_NOT_FOUND") {
       return json({ ok: false, error: "TICKETS_NOT_FOUND", message: "Algunos tickets no existen o no te pertenecen." }, { status: 404 });

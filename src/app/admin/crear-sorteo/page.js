@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
+import { useSession, signIn } from "next-auth/react";
 import useRaffleConfig from "@/hooks/useRaffleConfig";
 import Image from "next/image";
 import SimpleCropper from "@/components/ui/SimpleCropper";
@@ -147,12 +147,18 @@ function TermsModal({ open, onClose }) {
           <h3 className="text-lg font-semibold">Términos y condiciones del sorteo</h3>
           <button onClick={onClose} className="px-3 py-1 bg-gray-800 rounded-lg hover:bg-gray-700">Cerrar</button>
         </div>
-        <div className="p-5 space-y-3 text-sm leading-relaxed text-gray-200">
-          <p>• El organizador se compromete a entregar el premio según el mecanismo de sorteo de la plataforma.</p>
-          <p>• La plataforma puede anular/posponer el sorteo ante irregularidades o incumplimiento de reglas.</p>
-          <p>• Las probabilidades dependen de la cantidad de tickets; el sorteo es auditable criptográficamente.</p>
-          <p>• No se admiten premios prohibidos por ley. El organizador responde por la legalidad.</p>
-          <p>• Al participar, los usuarios aceptan estos términos y las políticas de la plataforma.</p>
+        <div className="p-5 space-y-3 text-sm leading-relaxed text-gray-200 max-h-[70vh] overflow-y-auto">
+          <p className="text-xs text-amber-300">Borrador de bases y condiciones. Pendiente de revisión legal.</p>
+          <p><b>1. Organizador.</b> Quien crea el sorteo es responsable del premio: que exista, que sea legal y que se entregue tal como se describe. Riftea es la plataforma que administra la participación y el sorteo.</p>
+          <p><b>2. Revisión.</b> Todo sorteo queda en revisión hasta que un administrador lo aprueba. Antes de eso no acepta participaciones.</p>
+          <p><b>3. Participación.</b> Se participa con tickets obtenidos al comprar productos digitales en Riftea. Cada ticket es una chance. Una persona no puede tener más del 50% de los tickets de un sorteo.</p>
+          <p><b>4. Identidad.</b> Para participar se pide el DNI una sola vez. El ganador debe coincidir con ese DNI para recibir el premio.</p>
+          <p><b>5. Sorteo.</b> Se hace automáticamente cuando se completa el cupo, con azar público (drand) verificable por cualquiera. El orden completo queda publicado.</p>
+          <p><b>6. Reclamo del premio.</b> El ganador tiene 20 días para tocar “Reclamar”. Si no lo hace, el premio pasa al siguiente del ranking.</p>
+          <p><b>7. Entrega.</b> El organizador se contacta con el ganador y entrega el premio. Lo recaudado para el premio se libera al organizador cuando confirma la entrega con la palabra clave del ganador.</p>
+          <p><b>8. Vencimiento o cancelación.</b> Si el sorteo vence sin completar el cupo o se cancela, los tickets vuelven a sus dueños para usarlos en otro sorteo.</p>
+          <p><b>9. Premios prohibidos.</b> No se admiten premios prohibidos por ley, armas, sustancias controladas, dinero en efectivo ni nada que requiera habilitación que el organizador no tenga.</p>
+          <p><b>10. Anulación.</b> Riftea puede suspender o anular un sorteo ante irregularidades, datos falsos o incumplimiento de estas bases.</p>
         </div>
       </div>
     </div>
@@ -183,6 +189,7 @@ export default function CrearSorteoAdminPage() {
   const [participantGoal, setParticipantGoal] = useState("");
 
   // INICIO: sólo fecha en creación; si es futura, se habilita horario
+  const [startMode, setStartMode] = useState("now"); // "now" | "scheduled"
   const [startsDate, setStartsDate] = useState(""); // "YYYY-MM-DD" (AR)
   const [startsTime, setStartsTime] = useState(""); // "HH:mm" (AR) — se habilita si startsDate > hoy
 
@@ -246,7 +253,7 @@ export default function CrearSorteoAdminPage() {
 
   // auth
   useEffect(() => {
-    if (status === "unauthenticated") router.push("/login");
+    if (status === "unauthenticated") signIn("google", { callbackUrl: "/admin/crear-sorteo" });
   }, [status, router]);
 
   // Tope dinámico del stepper (≥2 participantes)
@@ -284,7 +291,7 @@ export default function CrearSorteoAdminPage() {
 
     if (String(participantGoal).trim() !== "") {
       const goalInt = parseIntOrNull(participantGoal);
-      if (!goalInt || goalInt <= 0) return "El objetivo de participantes debe ser un entero mayor a 0";
+      if (!goalInt || goalInt <= 0) return "La cantidad de tickets debe ser un entero mayor a 0";
 
       if (!POT_CONTRIBUTION_CLIENT) return "Cargando configuración de precios… probá de nuevo en un segundo";
       const baseNeeded = Math.ceil(prizeFinal / POT_CONTRIBUTION_CLIENT);
@@ -292,11 +299,14 @@ export default function CrearSorteoAdminPage() {
       const minParticipantsNeeded = Math.ceil(baseNeeded / divisor);
 
       if (goalInt < minParticipantsNeeded) {
-        return `El objetivo de participantes debe ser ≥ ${minParticipantsNeeded}`;
+        return `La cantidad de tickets debe ser ≥ ${minParticipantsNeeded}`;
       }
     }
 
     // INICIO: reglas
+    if (startMode === "scheduled" && (!startsDate || !isArFutureDay(startsDate))) {
+      return "Para programarlo elegí un día futuro (o pasá a Iniciar ahora).";
+    }
     if (startsDate) {
       if (isArSameDay(startsDate)) {
         // hoy: empieza ya
@@ -418,7 +428,7 @@ export default function CrearSorteoAdminPage() {
 
     if (!session?.user?.id) {
       setError("Sesión no válida. Por favor, inicia sesión nuevamente.");
-      router.push("/login");
+      signIn("google", { callbackUrl: "/admin/crear-sorteo" });
       return;
     }
 
@@ -510,7 +520,7 @@ export default function CrearSorteoAdminPage() {
 
       if (res.status === 401) {
         setError("No autorizado. Debes iniciar sesión.");
-        router.push("/login");
+        signIn("google", { callbackUrl: "/admin/crear-sorteo" });
         return;
       }
 
@@ -705,7 +715,7 @@ export default function CrearSorteoAdminPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-200 mb-2">
-                    Cantidad de participantes
+                    Cantidad de tickets (cupo)
                   </label>
                   <input
                     type="text"
@@ -898,7 +908,38 @@ export default function CrearSorteoAdminPage() {
                 </div>
               </div>
 
-              {/* INICIO: sólo fecha (AR) + horario si es fecha futura */}
+              {/* INICIO: ahora o programado */}
+              <div>
+                <label className="block text-sm font-medium text-gray-200 mb-2">Inicio</label>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { v: "now", t: "▶️ Iniciar ahora", d: "Arranca apenas se aprueba" },
+                    { v: "scheduled", t: "🗓 Programado", d: "Elegís día y hora" },
+                  ].map((o) => (
+                    <button
+                      key={o.v}
+                      type="button"
+                      onClick={() => {
+                        setStartMode(o.v);
+                        if (o.v === "now") {
+                          setStartsDate("");
+                          setStartsTime("");
+                        }
+                      }}
+                      className={`rounded-xl border px-4 py-3 text-left transition ${
+                        startMode === o.v
+                          ? "border-orange-500 bg-orange-500/15 text-white"
+                          : "border-gray-600 bg-gray-700/40 text-gray-300 hover:bg-gray-700/70"
+                      }`}
+                    >
+                      <div className="font-semibold">{o.t}</div>
+                      <div className="text-xs opacity-80">{o.d}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {startMode === "scheduled" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <div className="flex items-center justify-between mb-2">
@@ -918,7 +959,7 @@ export default function CrearSorteoAdminPage() {
                     disabled={loading}
                   />
                   <p className="text-xs text-gray-400 mt-2">
-                    Si elegís <b>hoy</b> o dejás vacío, el sorteo <b>empieza ahora</b> al crear. Para programar, elegí un día futuro.
+                    Elegí un día futuro y el horario de inicio.
                   </p>
                 </div>
 
@@ -947,6 +988,7 @@ export default function CrearSorteoAdminPage() {
                   )}
                 </div>
               </div>
+              )}
 
               {/* FIN: datetime-local AR */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

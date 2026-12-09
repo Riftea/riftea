@@ -52,6 +52,8 @@ export async function GET(_req, ctx) {
     const raffle = await prisma.raffle.findUnique({
       where: { id },
       select: {
+        listingStatus: true,
+        listingReason: true,
         id: true,
         title: true,
         description: true,
@@ -98,6 +100,11 @@ export async function GET(_req, ctx) {
 
     // visibilidad pública
     const publicStates = new Set(["PUBLISHED", "ACTIVE", "FINISHED", "READY_TO_DRAW", "READY_TO_FINISH", "COMPLETED", "CANCELLED"]);
+
+    // En revisión o rechazado: solo lo ven el organizador y los admins
+    if (raffle.listingStatus !== "APPROVED" && !(isOwner || isAdmin)) {
+      return NextResponse.json({ error: "Sorteo no disponible" }, { status: 404 });
+    }
 
     if (raffle.isPrivate) {
       const canSeeByLink = publicStates.has(raffle.status);

@@ -108,6 +108,8 @@ export default function ParticipateModal({
   // 🪪 DNI: se pide una sola vez, antes de la primera participación
   const [needDni, setNeedDni] = useState(null); // null = sin verificar todavía
   const [dniInput, setDniInput] = useState("");
+  const [needNick, setNeedNick] = useState(false);
+  const [nickInput, setNickInput] = useState("");
   const [dniSaving, setDniSaving] = useState(false);
   const [dniError, setDniError] = useState("");
 
@@ -117,7 +119,12 @@ export default function ParticipateModal({
     fetch("/api/users/me/identity", { cache: "no-store" })
       .then((r) => r.json())
       .then((j) => {
-        if (!cancelled && j?.ok) setNeedDni(!j.hasDni);
+        if (!cancelled && j?.ok) {
+          setNeedDni(!j.hasDni || !j.hasNickname);
+          setNeedNick(!j.hasNickname);
+          if (!j.hasNickname && j.suggestedNickname) setNickInput((v) => v || j.suggestedNickname);
+          if (j.hasDni) setDniInput("ya-cargado");
+        }
       })
       .catch(() => {});
     return () => {
@@ -133,11 +140,15 @@ export default function ParticipateModal({
       const res = await fetch("/api/users/me/identity", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dni: dniInput }),
+        body: JSON.stringify({
+          ...(dniInput !== "ya-cargado" ? { dni: dniInput } : {}),
+          ...(needNick ? { nickname: nickInput } : {}),
+        }),
       });
       const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j?.error || "No se pudo guardar el DNI");
+      if (!res.ok) throw new Error(j?.error || "No se pudo guardar");
       setNeedDni(false);
+      setNeedNick(false);
     } catch (e) {
       setDniError(e.message);
     } finally {
@@ -354,7 +365,7 @@ export default function ParticipateModal({
       let failures = [];
 
       if (!res.ok) {
-        const msg = data?.error || data?.raw || res.statusText || "No se pudo procesar la participación";
+        const msg = data?.message || data?.error || res.statusText || "No se pudo procesar la participación";
         setError(msg);
 
         // 🪪 Falta el DNI: mostrar el paso para cargarlo
@@ -420,6 +431,17 @@ export default function ParticipateModal({
 
       setResults({ successes, failures });
       setProgress({ total: ids.length, done: ids.length });
+
+      // Se usaron menos tickets de los elegidos (cupo o máximo por persona): avisar y no cerrar
+      if (res.ok && data?.notice) {
+        setCapAlert(data.notice);
+        if (typeof onSuccess === "function") {
+          try { onSuccess({ successes, failures }); } catch { /* ignore */ }
+        }
+        await loadUserTickets(abortRef.current?.signal);
+        setSelectedIds(new Set());
+        return;
+      }
 
       // 👉 SOLO cerramos y llamamos onSuccess si NO hubo fallas
       if (failures.length === 0) {
@@ -525,7 +547,7 @@ export default function ParticipateModal({
           )}
 
           {/* ⚠️ Aviso: alcanzaste el 50% del cupo */}
-          {!isDrawLocked && capAlert && (
+          {capAlert && (
             <div className="bg-amber-500/20 border border-amber-400/40 rounded-2xl p-4">
               <div className="flex items-start gap-3">
                 <span className="text-2xl">⚠️</span>
@@ -614,26 +636,47 @@ export default function ParticipateModal({
           {/* 🪪 Paso de DNI (una sola vez) */}
           {!isDrawLocked && needDni === true && (
             <div className="rounded-2xl p-5 border bg-indigo-500/15 border-indigo-400/30 space-y-3">
-              <h4 className="font-bold text-white">Antes de participar: tu DNI</h4>
-              <p className="text-sm text-white/80">
-                Lo pedimos una sola vez. Sirve para verificar que el premio lo reciba quien ganó. No se muestra a nadie.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  inputMode="numeric"
-                  value={dniInput}
-                  onChange={(e) => setDniInput(e.target.value)}
-                  placeholder="Ej. 30123456"
-                  className="flex-1 rounded-xl px-4 py-2.5 bg-white/10 border border-white/20 text-white placeholder-white/40"
-                />
-                <button
-                  onClick={saveDni}
-                  disabled={dniSaving || !dniInput.trim()}
-                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium disabled:opacity-50"
-                >
-                  {dniSaving ? "Guardando…" : "Guardar y seguir"}
-                </button>
-              </div>
+              <h4 className="font-bold text-white">Antes de participar (una sola vez)</h4>
+
+              {needNick && (
+                <label className="block space-y-1">
+                  <span className="text-sm font-semibold text-white">Tu apodo</span>
+                  <span className="block text-xs text-white/70">Así te van a ver los demás en la lista y si ganás.</span>
+                  <input
+                    value={nickInput}
+                    onChange={(e) => setNickInput(e.target.value)}
+                    maxLength={20}
+                    placeholder="Ej. Ricky_10"
+                    className="w-full rounded-xl px-4 py-2.5 bg-white/10 border border-white/20 text-white placeholder-white/40"
+                  />
+                </label>
+              )}
+
+              {dniInput !== "ya-cargado" && (
+                <label className="block space-y-1">
+                  <span className="text-sm font-semibold text-white">Tu DNI</span>
+                  <span className="block rounded-lg bg-amber-400/15 border border-amber-300/40 px-3 py-2 text-xs text-amber-100">
+                    ⚠️ <b>Atención:</b> es obligatorio y tiene que ser el tuyo. Con este DNI verificamos
+                    que quien gana es quien recibe el premio. Si no coincide, el premio pasa al siguiente.
+                    No se muestra a nadie.
+                  </span>
+                  <input
+                    inputMode="numeric"
+                    value={dniInput}
+                    onChange={(e) => setDniInput(e.target.value)}
+                    placeholder="Ej. 30123456"
+                    className="w-full rounded-xl px-4 py-2.5 bg-white/10 border border-white/20 text-white placeholder-white/40"
+                  />
+                </label>
+              )}
+
+              <button
+                onClick={saveDni}
+                disabled={dniSaving || !dniInput.trim() || (needNick && nickInput.trim().length < 3)}
+                className="w-full px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium disabled:opacity-50"
+              >
+                {dniSaving ? "Guardando…" : "Guardar y seguir"}
+              </button>
               {dniError && <p className="text-sm text-red-200">{dniError}</p>}
             </div>
           )}

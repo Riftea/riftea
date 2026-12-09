@@ -1,6 +1,6 @@
 // src/app/api/users/me/identity/route.js
 // GET   → DNI, cuenta de cobro y WhatsApp del usuario logueado
-// PATCH → { dni?, payoutAccount?, payoutHolder? }
+// PATCH → { dni?, nickname?, payoutAccount?, payoutHolder? }
 //         El DNI se carga una sola vez (para cambiarlo, soporte).
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -16,13 +16,25 @@ const SELECT = {
   payoutAccountType: true,
   payoutHolder: true,
   whatsapp: true,
+  name: true,
+  lastNameChange: true,
 };
+
+// Apodo público: 3 a 20 caracteres (letras, números, espacio, punto, guion bajo)
+const NICK_RE = /^[\p{L}\p{N}][\p{L}\p{N} ._]{1,18}[\p{L}\p{N}]$/u;
 
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return Response.json({ ok: false, error: 'No autorizado' }, { status: 401 });
   const u = await prisma.user.findUnique({ where: { id: session.user.id }, select: SELECT });
-  return Response.json({ ok: true, ...u, hasDni: !!u?.dni, hasPayout: !!u?.payoutAccount });
+  return Response.json({
+    ok: true,
+    ...u,
+    hasDni: !!u?.dni,
+    hasPayout: !!u?.payoutAccount,
+    hasNickname: !!u?.lastNameChange,
+    suggestedNickname: (u?.name || '').trim().split(/\s+/)[0] || '',
+  });
 }
 
 export async function PATCH(req) {
@@ -46,6 +58,23 @@ export async function PATCH(req) {
     if (!current?.dni) data.dni = dni;
   }
 
+  if (body.nickname !== undefined && !current?.lastNameChange) {
+    const nick = String(body.nickname || '').trim().replace(/\s+/g, ' ');
+    if (!NICK_RE.test(nick)) {
+      return Response.json(
+        { ok: false, error: 'El apodo tiene que tener entre 3 y 20 letras o números.' },
+        { status: 400 }
+      );
+    }
+    const taken = await prisma.user.findFirst({
+      where: { id: { not: userId }, name: { equals: nick, mode: 'insensitive' }, lastNameChange: { not: null } },
+      select: { id: true },
+    });
+    if (taken) return Response.json({ ok: false, error: 'Ese apodo ya lo usa otra persona. Probá con otro.' }, { status: 409 });
+    data.name = nick;
+    data.lastNameChange = new Date();
+  }
+
   if (body.payoutAccount !== undefined) {
     const acc = normalizePayoutAccount(body.payoutAccount);
     if (!acc) {
@@ -67,7 +96,7 @@ export async function PATCH(req) {
 
   try {
     const u = await prisma.user.update({ where: { id: userId }, data, select: SELECT });
-    return Response.json({ ok: true, ...u, hasDni: !!u.dni, hasPayout: !!u.payoutAccount });
+    return Response.json({ ok: true, ...u, hasDni: !!u.dni, hasPayout: !!u.payoutAccount, hasNickname: !!u.lastNameChange });
   } catch (e) {
     if (e?.code === 'P2002') {
       return Response.json(

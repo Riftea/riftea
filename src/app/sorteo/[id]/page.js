@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
-import { useSession } from "next-auth/react";
+import { useSession, signIn } from "next-auth/react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -609,7 +609,9 @@ export default function SorteoPage() {
     !!raffle &&
     !isExpired &&
     (raffle.status === "ACTIVE" || raffle.status === "PUBLISHED") &&
+    (raffle.listingStatus ?? "APPROVED") === "APPROVED" &&
     raffle.publishedAt;
+  const inReview = !!raffle && raffle.listingStatus && raffle.listingStatus !== "APPROVED";
   const canParticipate = canPurchase && !isOwner;
 
   const participationsCount = useMemo(() => {
@@ -1109,6 +1111,14 @@ export default function SorteoPage() {
                   {winnerBlock}
                 </div>
 
+                {inReview && (
+                  <div className="mt-4 rounded-xl border border-amber-300/50 bg-amber-400/15 p-3 text-amber-100 text-sm">
+                    {raffle.listingStatus === "REJECTED"
+                      ? <>❌ Este sorteo fue rechazado{raffle.listingReason ? `: ${raffle.listingReason}` : ""}.</>
+                      : <>🕵️ <b>En revisión.</b> Todavía no acepta participaciones: un administrador tiene que aprobarlo.</>}
+                  </div>
+                )}
+
                 {/* Progreso */}
                 <div className="mt-4">
                   <div className="flex justify-between items-center mb-1">
@@ -1175,10 +1185,11 @@ export default function SorteoPage() {
                     </>
                   ) : !session ? (
                     <button
-                      onClick={() => router.push("/login")}
-                      className="w-full py-3 bg-white/15 hover:bg-white/25 text-white font-bold rounded-xl transition-colors text-sm"
+                      onClick={() => signIn("google", { callbackUrl: typeof window !== "undefined" ? window.location.href : `/sorteo/${id}` })}
+                      className="w-full py-3 rounded-xl font-extrabold bg-gradient-to-r from-lime-400 via-lime-500 to-emerald-600 text-slate-900 shadow-lg transition-all flex items-center justify-center gap-2"
                     >
-                      Iniciar sesión
+                      <span>Participar</span>
+                      <span className="text-xs font-semibold opacity-80">(entrás con Google)</span>
                     </button>
                   ) : null}
                 </div>
@@ -1568,6 +1579,15 @@ export default function SorteoPage() {
                     </span>
                   </div>
                 )}
+              </div>
+            ) : !session && canPurchase && !isFull ? (
+              <div className="m-2 p-2 rounded-xl bg-slate-900/70 backdrop-blur border border-white/10 shadow-xl">
+                <button
+                  onClick={() => signIn("google", { callbackUrl: typeof window !== "undefined" ? window.location.href : `/sorteo/${id}` })}
+                  className="w-full py-2 rounded-xl font-extrabold bg-gradient-to-r from-lime-400 via-lime-500 to-emerald-600 text-slate-900"
+                >
+                  Participar <span className="text-xs font-semibold opacity-80">(entrás con Google)</span>
+                </button>
               </div>
             ) : null}
           </div>
