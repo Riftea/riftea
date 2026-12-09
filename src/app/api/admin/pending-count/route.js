@@ -14,8 +14,11 @@ export async function GET() {
     return Response.json({ count: 0 }, { status: 403 });
   }
   try {
-    const count = await prisma.raffle.count({ where: { listingStatus: 'PENDING' } });
-    return Response.json({ count });
+    const [count, reports] = await Promise.all([
+      prisma.raffle.count({ where: { listingStatus: 'PENDING' } }),
+      prisma.report.count({ where: { status: 'OPEN' } }),
+    ]);
+    return Response.json({ count, reports });
   } catch (e) {
     console.error('GET /api/admin/pending-count error:', e);
     return Response.json({ count: 0 }, { status: 500 });

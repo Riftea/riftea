@@ -429,6 +429,8 @@ export default function Header() {
 
   const [notifOpen, setNotifOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
+  const [reportsCount, setReportsCount] = useState(0);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -552,13 +554,7 @@ export default function Header() {
   /* Eliminar todas (icono sutil de tachito) */
   const deleteAll = async () => {
     if (notifications.length === 0) return;
-    if (
-      !window.confirm(
-        "¿Eliminar todas las notificaciones? Esta acción no se puede deshacer."
-      )
-    )
-      return;
-
+    setConfirmClear(false);
     setBulkWorking(true);
     // 1) Intento bulk
     try {
@@ -634,7 +630,10 @@ export default function Header() {
       try {
         const res = await fetch("/api/admin/pending-count", { cache: "no-store" });
         const data = await res.json().catch(() => ({}));
-        if (!abort && res.ok) setPendingCount(Number(data?.count) || 0);
+        if (!abort && res.ok) {
+          setPendingCount(Number(data?.count) || 0);
+          setReportsCount(Number(data?.reports) || 0);
+        }
       } catch {}
     }
     loadPending();
@@ -876,9 +875,26 @@ export default function Header() {
                   <div className="p-3 border-b bg-gray-50 flex items-center justify-between">
                     <span className="text-sm font-medium">Notificaciones</span>
                     {/* Solo icono de tachito */}
-                    {notifications.length > 0 && (
+                    {notifications.length > 0 && (confirmClear ? (
+                      <span className="flex items-center gap-1 text-xs">
+                        <span className="text-gray-600">¿Borrar todas?</span>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); deleteAll(); }}
+                          disabled={bulkWorking}
+                          className="px-2 py-0.5 rounded bg-red-600 text-white font-semibold hover:bg-red-700 disabled:opacity-50"
+                        >
+                          Sí
+                        </button>
+                        <button
+                          onClick={(e) => { e.stopPropagation(); setConfirmClear(false); }}
+                          className="px-2 py-0.5 rounded bg-gray-200 text-gray-700 hover:bg-gray-300"
+                        >
+                          No
+                        </button>
+                      </span>
+                    ) : (
                       <button
-                        onClick={deleteAll}
+                        onClick={(e) => { e.stopPropagation(); setConfirmClear(true); }}
                         disabled={bulkWorking}
                         className="p-1 rounded hover:bg-gray-200 disabled:opacity-50"
                         title="Eliminar todas"
@@ -899,7 +915,7 @@ export default function Header() {
                           />
                         </svg>
                       </button>
-                    )}
+                    ))}
                   </div>
 
                   <div className="max-h-72 overflow-auto">
@@ -1093,6 +1109,20 @@ export default function Header() {
                             {showModerationBadge && (
                               <span className="inline-flex items-center justify-center h-5 min-w-[1.25rem] px-1.5 text-[11px] font-bold leading-none bg-red-600 text-white rounded-full">
                                 {Math.min(moderationCount, 99)}
+                              </span>
+                            )}
+                          </span>
+                        </Link>
+                        <Link
+                          href="/admin/reportes"
+                          className="relative block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
+                          onClick={() => setMenuOpen(false)}
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <span>Denuncias y soporte</span>
+                            {reportsCount > 0 && (
+                              <span className="inline-flex items-center justify-center h-5 min-w-[1.25rem] px-1.5 text-[11px] font-bold leading-none bg-red-600 text-white rounded-full">
+                                {Math.min(reportsCount, 99)}
                               </span>
                             )}
                           </span>

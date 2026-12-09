@@ -9,7 +9,8 @@ export default function SoportePage() {
     subject: '',
     category: 'general',
     message: '',
-    priority: 'medium'
+    priority: 'medium',
+    email: ''
   });
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -24,16 +25,17 @@ export default function SoportePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...formData,
-          userEmail: session?.user?.email,
+          email: session?.user?.email || formData.email,
           userName: session?.user?.name
         })
       });
 
+      const j = await res.json().catch(() => ({}));
       if (res.ok) {
         setSent(true);
-        setFormData({ subject: '', category: 'general', message: '', priority: 'medium' });
+        setFormData({ subject: '', category: 'general', message: '', priority: 'medium', email: '' });
       } else {
-        alert('Error al enviar el mensaje');
+        alert(j?.error || 'Error al enviar el mensaje');
       }
     } catch (error) {
       alert('Error de conexión');
@@ -99,6 +101,20 @@ export default function SoportePage() {
                     </select>
                   </div>
                 </div>
+
+                {!session && (
+                  <div>
+                    <label className="block text-white/70 text-sm mb-2">Tu email</label>
+                    <input
+                      type="email"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      placeholder="para poder responderte"
+                      className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      required
+                    />
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-white/70 text-sm mb-2">Asunto</label>

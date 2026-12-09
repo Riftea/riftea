@@ -207,6 +207,8 @@ export default function NotificationsPage() {
     }
   }, []);
 
+  const [confirmClear, setConfirmClear] = useState(false);
+
   const deleteNotification = useCallback((id) => {
     setNotifications((prev) => prev.filter((n) => n.id !== id));
   }, []);
@@ -248,9 +250,7 @@ export default function NotificationsPage() {
 
   const deleteAll = useCallback(async () => {
     if (notifications.length === 0) return;
-
-    const confirm = window.confirm("¿Eliminar todas las notificaciones? Esta acción no se puede deshacer.");
-    if (!confirm) return;
+    setConfirmClear(false);
 
     // 1) Intento bulk
     try {
@@ -396,14 +396,20 @@ export default function NotificationsPage() {
                 Refrescar
               </button>
 
-              {notifications.length > 0 && (
+              {notifications.length > 0 && (confirmClear ? (
+                <span className="flex items-center gap-2 text-sm">
+                  <span className="text-gray-600">¿Borrar todas?</span>
+                  <button onClick={deleteAll} className="px-2 py-0.5 rounded bg-red-600 text-white font-semibold hover:bg-red-700">Sí</button>
+                  <button onClick={() => setConfirmClear(false)} className="px-2 py-0.5 rounded bg-gray-200 text-gray-700 hover:bg-gray-300">No</button>
+                </span>
+              ) : (
                 <button
-                  onClick={deleteAll}
+                  onClick={() => setConfirmClear(true)}
                   className="text-sm text-red-600 hover:text-red-800 transition-colors"
                 >
                   Eliminar todas
                 </button>
-              )}
+              ))}
 
               {unreadCount > 0 && (
                 <button onClick={markAllAsRead} className="text-sm text-blue-600 hover:text-blue-800 transition-colors">

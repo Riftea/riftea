@@ -453,24 +453,8 @@ export default function SorteoPage() {
   const [tempGlowId, setTempGlowId] = useState(null);
   const winnerCardRef = useRef(null);
 
-  // Sticky hide-on-scroll
-  const [showSticky, setShowSticky] = useState(true);
-  const lastYRef = useRef(0);
-
-  // NEW: flag para evitar disparos múltiples del auto-sorteo
-
-  useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY || 0;
-      const goingDown = y > lastYRef.current + 6;
-      const goingUp = y < lastYRef.current - 6;
-      if (goingDown && showSticky) setShowSticky(false);
-      if (goingUp && !showSticky) setShowSticky(true);
-      lastYRef.current = y;
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [showSticky]);
+  // Barra de participar en mobile: siempre visible (antes se escondía al bajar y parecía que desaparecía)
+  const showSticky = true;
 
   /* =================== Carga base =================== */
 
@@ -805,25 +789,30 @@ export default function SorteoPage() {
     } catch {}
   };
 
-  const reportIssue = async () => {
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportCat, setReportCat] = useState("fraude");
+  const [reportMsg, setReportMsg] = useState("");
+  const [reportState, setReportState] = useState(null); // null | "sending" | "sent" | {error}
+  const sendReport = async () => {
+    if (!session) {
+      signIn("google", { callbackUrl: typeof window !== "undefined" ? window.location.href : `/sorteo/${id}` });
+      return;
+    }
+    setReportState("sending");
     try {
       const res = await fetch(`/api/raffles/${id}/report`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ reason: "user_report" }),
+        body: JSON.stringify({ category: reportCat, message: reportMsg }),
       });
-      if (res.ok) {
-        alert("¡Gracias! Revisaremos este sorteo.");
-        return;
-      }
-    } catch {}
-    const url = typeof window !== "undefined" ? window.location.href : "";
-    window.location.href =
-      "mailto:soporte@riftea.com?subject=Denuncia sorteo " +
-      id +
-      "&body=Detecté un problema en: " +
-      encodeURIComponent(url);
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j?.error || "No se pudo enviar");
+      setReportState("sent");
+      setReportMsg("");
+    } catch (e) {
+      setReportState({ error: e.message });
+    }
   };
 
   const changeTicket = (key, dir, total) => {
@@ -983,7 +972,7 @@ export default function SorteoPage() {
     raffle?.status === "FINISHED";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-violet-900 via-indigo-900 to-sky-900 pt-10">
+    <div className="min-h-screen bg-gradient-to-br from-violet-900 via-indigo-900 to-sky-900 pt-10 pb-28 lg:pb-10">
       <div className="container mx-auto px-4 py-4">
         <div className="max-w-6xl mx-auto">
           {/* Top bar */}
@@ -1472,12 +1461,56 @@ export default function SorteoPage() {
                     </div>
                   )}
 
-                  <button
-                    onClick={reportIssue}
-                    className="mt-4 w-full px-3 py-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-100 text-sm"
-                  >
-                    🚩 Denunciar / Reportar problema
-                  </button>
+                  {!reportOpen ? (
+                    <button
+                      onClick={() => { setReportOpen(true); setReportState(null); }}
+                      className="mt-4 w-full px-3 py-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-100 text-sm"
+                    >
+                      🚩 Denunciar / Reportar problema
+                    </button>
+                  ) : reportState === "sent" ? (
+                    <div className="mt-4 rounded-lg bg-emerald-500/20 border border-emerald-400/40 p-3 text-emerald-100 text-sm">
+                      ✅ Gracias. Un administrador lo va a revisar.
+                    </div>
+                  ) : (
+                    <div className="mt-4 rounded-lg bg-red-500/10 border border-red-400/30 p-3 space-y-2">
+                      <select
+                        value={reportCat}
+                        onChange={(e) => setReportCat(e.target.value)}
+                        className="w-full rounded-lg bg-slate-900/60 border border-white/20 text-white text-sm px-2 py-1.5"
+                      >
+                        <option value="fraude">Creo que es una estafa</option>
+                        <option value="premio">Problema con el premio</option>
+                        <option value="contenido">Contenido inapropiado</option>
+                        <option value="tecnico">Algo no funciona</option>
+                        <option value="otro">Otro</option>
+                      </select>
+                      <textarea
+                        value={reportMsg}
+                        onChange={(e) => setReportMsg(e.target.value)}
+                        rows={3}
+                        maxLength={2000}
+                        placeholder="Contanos qué pasó"
+                        className="w-full rounded-lg bg-slate-900/60 border border-white/20 text-white text-sm px-2 py-1.5 placeholder-white/40"
+                      />
+                      {reportState?.error && <p className="text-xs text-red-200">{reportState.error}</p>}
+                      <div className="flex gap-2">
+                        <button
+                          onClick={sendReport}
+                          disabled={reportState === "sending" || reportMsg.trim().length < 5}
+                          className="flex-1 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold disabled:opacity-50"
+                        >
+                          {reportState === "sending" ? "Enviando…" : session ? "Enviar" : "Entrar y enviar"}
+                        </button>
+                        <button
+                          onClick={() => setReportOpen(false)}
+                          className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Reglas y metadatos */}
