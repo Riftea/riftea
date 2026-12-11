@@ -2,6 +2,7 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+import { toPublicUser } from "@/lib/public-user";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import prisma from "@/lib/prisma";
@@ -87,7 +88,7 @@ export async function GET(_req, ctx) {
         // opcional si lo tuvieras en el modelo
         ownerImage: true,
 
-        owner: { select: { id: true, name: true, email: true, image: true } },
+        owner: { select: { id: true, name: true, email: true, image: true, role: true, lastNameChange: true } },
         _count: { select: { tickets: true, participations: true } },
       },
     });
@@ -123,7 +124,13 @@ export async function GET(_req, ctx) {
       raffle: {
         ...raffle,
         // el email del organizador solo lo ven él y los admins
-        owner: raffle.owner && !(isOwner || isAdmin) ? { ...raffle.owner, email: undefined } : raffle.owner,
+        owner: raffle.owner
+          ? {
+              ...toPublicUser(raffle.owner),
+              role: raffle.owner.role,
+              ...(isOwner || isAdmin ? { email: raffle.owner.email } : {}),
+            }
+          : null,
         ownerReputation: await getOrganizerReputation(raffle.ownerId).catch(() => null),
         unitPrice: TICKET_PRICE,
       },

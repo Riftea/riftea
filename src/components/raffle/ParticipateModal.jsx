@@ -86,6 +86,8 @@ export default function ParticipateModal({
   minTicketsIsMandatory = false,
   // Ruta/endpoint hacia la tienda/marketplace
   shopHref = "/marketplace",
+  // Cantidad elegida en la página del sorteo (− N +): se preseleccionan N tickets
+  preselectCount = 0,
 }) {
   const { data: session } = useSession();
 
@@ -300,16 +302,17 @@ export default function ParticipateModal({
   // Si el sorteo exige un mínimo obligatorio (>=1) y hay suficientes, autoselecciona exactamente N.
   useEffect(() => {
     if (!isOpen) return;
-    if (!hasMandatoryMinimum) return;
+    if (!hasMandatoryMinimum && !(preselectCount > 0)) return;
     if (selectedIds.size > 0) return; // no pisar selección manual
     if (userTickets.length === 0) return;
 
-    const preCount = Math.min(minTicketsRequired, userTickets.length);
+    const wanted = Math.max(hasMandatoryMinimum ? minTicketsRequired : 0, preselectCount || 0);
+    const preCount = Math.min(wanted, userTickets.length);
     if (preCount > 0) {
       const firstN = new Set(userTickets.slice(0, preCount).map((t) => t.id));
       setSelectedIds(firstN);
     }
-  }, [isOpen, hasMandatoryMinimum, minTicketsRequired, userTickets, selectedIds.size]);
+  }, [isOpen, hasMandatoryMinimum, minTicketsRequired, preselectCount, userTickets, selectedIds.size]);
 
   /* =========================================================
      Envío
