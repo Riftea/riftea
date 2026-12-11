@@ -60,7 +60,8 @@ export async function POST(req) {
     const orig = slugify(file.name || "archivo.bin");
     const ext = orig.includes(".") ? orig.slice(orig.lastIndexOf(".")) : "";
     const name = `${uid()}${ext}`;
-    const userFolder = session.user.id.slice(0, 8);
+    // Carpeta = id completo del usuario: así un producto solo puede apuntar a archivos de su dueño
+    const userFolder = session.user.id;
     const path = `${prefix}/${userFolder}/${name}`;
 
     try {

@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { PUBLIC_USER_SELECT, toPublicUser } from "@/lib/public-user";
 import { isValidType, isValidCategory, AGE_RANGES } from "@/lib/product-catalog";
+import { isOwnPrivatePath } from "@/lib/private-storage";
 import { productRuleError } from "@/lib/product-rules";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
@@ -92,7 +93,7 @@ export async function PATCH(req, { params }) {
     // Verificamos ownership
     const existing = await prisma.product.findUnique({
       where: { id },
-      select: { sellerId: true, type: true, priceCents: true },
+      select: { sellerId: true, type: true, priceCents: true, filePath: true, bonusFilePath: true },
     });
     const isSuperPatch = String(session.user.role || "").toUpperCase() === "SUPERADMIN";
     if (!existing || (existing.sellerId !== session.user.id && !isSuperPatch)) {
@@ -127,6 +128,13 @@ export async function PATCH(req, { params }) {
     if (body.currency != null) data.currency = str(body.currency, 8) || "ARS";
     if (body.filePath !== undefined) data.filePath = str(body.filePath, 512) || null;
     if (body.bonusFilePath !== undefined) data.bonusFilePath = str(body.bonusFilePath, 512) || null;
+    // Un archivo nuevo tiene que haberlo subido el dueño del producto (se acepta dejar el que ya estaba)
+    for (const k of ["filePath", "bonusFilePath"]) {
+      const v = data[k];
+      if (v && v !== existing[k] && !isOwnPrivatePath(v, existing.sellerId)) {
+        return NextResponse.json({ error: "Archivo inválido: volvé a subirlo." }, { status: 400 });
+      }
+    }
 
     if (data.type !== undefined || data.priceCents !== undefined) {
       const ruleError = productRuleError({

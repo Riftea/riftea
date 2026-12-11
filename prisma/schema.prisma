@@ -553,3 +553,23 @@ model PromoCode {
 
   @@map("promo_codes")
 }
+
+/// Movimientos del saldo de referidos: canjes por tickets y pedidos de transferencia.
+/// Saldo = comisiones ganadas (purchases.referral_amount) − movimientos no rechazados.
+model WalletMove {
+  id           String    @id @default(cuid())
+  userId       String    @map("user_id")
+  kind         String    // REDEEM_TICKET | WITHDRAW
+  amountCents  Int       @map("amount_cents") // siempre positivo: lo que se descuenta del saldo
+  status       String    @default("DONE") // DONE | PENDING | PAID | REJECTED
+  ticketId     String?   @map("ticket_id")
+  payoutAccount String?  @map("payout_account")
+  note         String?
+  resolvedById String?   @map("resolved_by_id")
+  resolvedAt   DateTime? @map("resolved_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([kind, status])
+  @@map("wallet_moves")
+}

@@ -109,3 +109,10 @@ export async function readDiskSigned({ p, e, s, n = "" }) {
     return null;
   }
 }
+
+/** true si la ruta privada pertenece a ese usuario (subida por él). */
+export function isOwnPrivatePath(relPath, userId) {
+  const rel = safeRelPath(relPath);
+  if (!rel || !userId) return false;
+  return ["products", "bonus", "uploads"].some((p) => rel.startsWith(`${p}/${userId}/`));
+}

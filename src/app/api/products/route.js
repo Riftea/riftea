@@ -2,6 +2,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
+import { isOwnPrivatePath } from '@/lib/private-storage';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerSession } from 'next-auth/next';
@@ -58,6 +59,9 @@ export async function POST(req) {
     if (category && !isValidCategory(category)) return NextResponse.json({ error: 'Categoría inválida.' }, { status: 400 });
     if (ageRange && !AGE_RANGES.includes(ageRange)) return NextResponse.json({ error: 'Edad inválida.' }, { status: 400 });
     if (!filePath) return NextResponse.json({ error: 'Subí el archivo que va a recibir el comprador.' }, { status: 400 });
+    if (!isOwnPrivatePath(filePath, session.user.id) || (bonusFilePath && !isOwnPrivatePath(bonusFilePath, session.user.id))) {
+      return NextResponse.json({ error: 'Archivo inválido: volvé a subirlo.' }, { status: 400 });
+    }
     if (coverUrl && !/^(\/uploads\/|https:\/\/)/.test(coverUrl)) {
       return NextResponse.json({ error: 'Tapa inválida.' }, { status: 400 });
     }

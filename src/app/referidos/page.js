@@ -1,6 +1,7 @@
 "use client";
 // src/app/referidos/page.js — Mis referidos: link para compartir y lo ganado.
 
+import WalletCard from "@/components/wallet/WalletCard";
 import { useEffect, useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 
@@ -42,8 +43,10 @@ export default function ReferidosPage() {
   }
 
   return (
-    <div className="p-6 max-w-3xl mx-auto space-y-6">
+    <div className="p-6 pt-24 max-w-3xl mx-auto space-y-6">
       <h1 className="text-2xl font-semibold">Mis referidos</h1>
+
+      <WalletCard />
 
       {error && <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-red-700">{error}</div>}
       {!data && !error && <div className="rounded-lg border p-4">Cargando…</div>}

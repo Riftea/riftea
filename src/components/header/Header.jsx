@@ -1046,7 +1046,7 @@ export default function Header() {
                           <Title>Central de vendedores</Title>
                           <Item href="/ventas/publicar">Publicar contenido</Item>
                           <Item href="/ventas">Mis ventas</Item>
-                          <Item href="/referidos">Mis referidos</Item>
+                          <Item href="/referidos">Mis referidos y saldo</Item>
 
                           <Title>Organizar sorteos</Title>
                           <Item href="/admin/crear-sorteo">Crear sorteo</Item>
@@ -1058,6 +1058,7 @@ export default function Header() {
                               <Item href="/admin">Panel de admin</Item>
                               <Item href="/admin/publicaciones-pendientes" badge={moderationCount}>Publicaciones pendientes</Item>
                               <Item href="/admin/reportes" badge={reportsCount}>Denuncias y soporte</Item>
+                              <Item href="/admin/retiros">Transferencias de saldo</Item>
                             </div>
                           )}
 
