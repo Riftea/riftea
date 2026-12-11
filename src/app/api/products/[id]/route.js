@@ -5,6 +5,7 @@ export const revalidate = 0;
 
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { PUBLIC_USER_SELECT, toPublicUser } from "@/lib/public-user";
 import { productRuleError } from "@/lib/product-rules";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
@@ -43,6 +44,7 @@ export async function GET(_req, { params }) {
         coverUrl: true,
         category: true,
         ageRange: true,
+        seller: { select: PUBLIC_USER_SELECT },
       },
     });
 
@@ -54,6 +56,15 @@ export async function GET(_req, { params }) {
     const session = await getServerSession(authOptions);
     const role = String(session?.user?.role || "").toUpperCase();
     const canSeeFiles = session?.user?.id === product.sellerId || role === "ADMIN" || role === "SUPERADMIN";
+    // Datos para la ficha: formato del archivo, si trae bonus, vendedor público y ventas
+    const ext = (product.filePath || "").split(".").pop()?.toUpperCase() || null;
+    product.fileFormat = product.filePath && ext && ext.length <= 5 ? ext : null;
+    product.hasBonus = !!product.bonusFilePath;
+    product.seller = product.seller ? toPublicUser(product.seller) : null;
+    product.salesCount = await prisma.purchaseItem
+      .count({ where: { productId: id, purchase: { status: { in: ["approved", "paid"] } } } })
+      .catch(() => 0);
+
     if (!canSeeFiles) {
       delete product.filePath;
       delete product.bonusFilePath;

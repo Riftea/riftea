@@ -80,10 +80,11 @@ export default function MisComprasPage() {
     };
   }, [hasPending, reconcile]);
 
-  async function download(p) {
-    setDownloading((m) => ({ ...m, [p.id]: true }));
+  async function download(p, productId) {
+    const key = `${p.id}:${productId}`;
+    setDownloading((m) => ({ ...m, [key]: true }));
     try {
-      const res = await fetch(`/api/me/purchases/${p.id}/delivery`, { cache: "no-store" });
+      const res = await fetch(`/api/me/purchases/${p.id}/delivery?productId=${encodeURIComponent(productId)}`, { cache: "no-store" });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j?.error || "No se pudo generar la descarga");
       if (j?.delivery?.mainUrl) window.open(j.delivery.mainUrl, "_blank");
@@ -91,7 +92,7 @@ export default function MisComprasPage() {
     } catch (e) {
       alert(e.message);
     } finally {
-      setDownloading((m) => ({ ...m, [p.id]: false }));
+      setDownloading((m) => ({ ...m, [key]: false }));
     }
   }
 
@@ -128,43 +129,44 @@ export default function MisComprasPage() {
           {(items || []).map((p) => {
             const st = STATUS[p.status] || STATUS.pending;
             return (
-              <div key={p.id} className="flex gap-4 rounded-2xl border border-white/10 bg-white/5 p-3">
-                <div className="w-20 shrink-0">
-                  {p.product ? <ProductCover product={p.product} showBadge={false} /> : null}
-                </div>
-                <div className="flex-1 min-w-0 space-y-1">
-                  <div className="font-bold leading-snug">{p.product?.title || "Compra"}</div>
-                  <div className="text-xs text-white/60">
-                    {fmtDate(p.createdAt)} · {formatARS(p.amountCents)}
-                    {p.quantity > 1 ? ` · ${p.quantity} unidades` : ""}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${st.cls}`}>{st.text}</span>
-                    {p.tickets > 0 && (
-                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-200">
-                        🎟 {p.tickets} {p.tickets === 1 ? "ticket" : "tickets"}
-                      </span>
-                    )}
-                  </div>
-                  {p.status === "pending" && (
-                    <p className="text-xs text-white/60">
-                      Si ya pagaste, en unos segundos se actualiza solo.
-                    </p>
+              <div key={p.id} className="rounded-2xl border border-white/10 bg-white/5 p-3 space-y-3">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="text-white/60">{fmtDate(p.createdAt)} · {formatARS(p.amountCents)}</span>
+                  <span className={`px-2 py-0.5 rounded-full font-semibold ${st.cls}`}>{st.text}</span>
+                  {p.tickets > 0 && (
+                    <span className="px-2 py-0.5 rounded-full font-semibold bg-amber-400/20 text-amber-200">
+                      🎟 {p.tickets} {p.tickets === 1 ? "ticket" : "tickets"}
+                    </span>
                   )}
                 </div>
-                <div className="self-center">
-                  {p.status === "approved" && p.product?.hasFile ? (
-                    <button
-                      onClick={() => download(p)}
-                      disabled={!!downloading[p.id]}
-                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-semibold text-sm disabled:opacity-50"
-                    >
-                      {downloading[p.id] ? "Generando…" : "⬇ Descargar"}
-                    </button>
-                  ) : p.status === "approved" ? (
-                    <span className="text-xs text-white/50">Sin archivo</span>
-                  ) : null}
-                </div>
+                {p.status === "pending" && (
+                  <p className="text-xs text-white/60">Si ya pagaste, en unos segundos se actualiza solo.</p>
+                )}
+                {p.lines.map((l) => {
+                  const key = `${p.id}:${l.product.id}`;
+                  return (
+                    <div key={key} className="flex items-center gap-4">
+                      <div className="w-16 shrink-0">
+                        <ProductCover product={l.product} showBadge={false} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="font-bold leading-snug">{l.product.title}</div>
+                        {l.quantity > 1 && <div className="text-xs text-white/60">{l.quantity} unidades</div>}
+                      </div>
+                      {p.status === "approved" && l.product.hasFile ? (
+                        <button
+                          onClick={() => download(p, l.product.id)}
+                          disabled={!!downloading[key]}
+                          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-semibold text-sm disabled:opacity-50"
+                        >
+                          {downloading[key] ? "Generando…" : "⬇ Descargar"}
+                        </button>
+                      ) : p.status === "approved" ? (
+                        <span className="text-xs text-white/50">Sin archivo</span>
+                      ) : null}
+                    </div>
+                  );
+                })}
               </div>
             );
           })}

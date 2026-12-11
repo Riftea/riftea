@@ -8,6 +8,8 @@ import { formatARS } from "@/lib/commerce";
 import useRaffleConfig from "@/hooks/useRaffleConfig";
 import ProductCover from "@/components/products/ProductCover";
 import useOwnedProducts from "@/hooks/useOwnedProducts";
+import CartBar from "@/components/products/CartBar";
+import { useCart, clearCart, setQty, addToCart as addToCartLib } from "@/lib/cart";
 import { CATEGORIES, typeInfo } from "@/lib/product-catalog";
 
 /**
@@ -52,22 +54,11 @@ function MarketplaceContent() {
   const ticketsFor = (cents) => (ticketCents ? Math.floor(cents / ticketCents) : null);
   const [reloadKey, setReloadKey] = useState(0);
 
-  // Carrito (se guarda en el navegador para que "Agregar" desde el detalle también sume)
-  const [cart, setCart] = useState([]); // { id, title, unitPrice(cents), quantity }
-  const [cartReady, setCartReady] = useState(false);
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("cart") || "[]");
-      if (Array.isArray(saved)) setCart(saved.slice(0, 1));
-    } catch {}
-    setCartReady(true);
-  }, []);
-  useEffect(() => {
-    if (!cartReady) return;
-    try {
-      localStorage.setItem("cart", JSON.stringify(cart));
-    } catch {}
-  }, [cart, cartReady]);
+  // Carrito compartido (lib/cart): la barra inferior lo muestra en todas las páginas de productos
+  const { lines: cart } = useCart();
+  const setCart = (v) => {
+    if (Array.isArray(v) && v.length === 0) clearCart();
+  };
 
   // Vuelta de Mercado Pago: verificamos el pago con MP y acreditamos los tickets
   const payParam = searchParams.get("pay") || "";
@@ -145,7 +136,7 @@ function MarketplaceContent() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || "No se pudo eliminar");
       if (data?.archived) alert("Tenía compras: quedó retirado del marketplace y se conserva el historial.");
-      setCart((prev) => prev.filter((x) => x.id !== p.id));
+      setQty(p.id, 0);
       setReloadKey((k) => k + 1);
     } catch (e) {
       alert(e.message);
@@ -205,83 +196,9 @@ function MarketplaceContent() {
     router.push(`${url.pathname}?${sp.toString()}`);
   }
 
-  // Carrito helpers
-  // Por ahora el pago acepta un solo producto por compra (con la cantidad que quieras).
   function addToCart(p) {
-    setCart((prev) => {
-      const same = prev.find((x) => x.id === p.id);
-      if (same) return [{ ...same, quantity: Math.min(50, same.quantity + 1) }];
-      if (prev.length > 0 && !window.confirm("Por ahora se compra un producto por vez. ¿Reemplazar el del carrito?")) {
-        return prev;
-      }
-      return [{ id: p.id, title: p.title, unitPrice: p.priceCents, quantity: 1 }];
-    });
-  }
-  function updateQty(id, q) {
-    const n = Math.min(50, Math.max(1, Number.isFinite(q) ? q : 1));
-    setCart((prev) => prev.map((x) => (x.id === id ? { ...x, quantity: n } : x)));
-  }
-  function removeFromCart(id) {
-    setCart((prev) => prev.filter((x) => x.id !== id));
-  }
-
-  const totalCents = useMemo(
-    () => cart.reduce((acc, it) => acc + it.unitPrice * it.quantity, 0),
-    [cart]
-  );
-  const ticketsPreview = ticketsFor(totalCents) ?? 0;
-
-  // Checkout: redirige al flujo de MP Wallet / Checkout Pro
-  async function checkout() {
-    try {
-      if (!isAuthed) {
-        alert("Iniciá sesión para comprar");
-        return;
-      }
-      if (cart.length === 0) {
-        alert("Tu carrito está vacío.");
-        return;
-      }
-
-      // Por compatibilidad con el backend actual: un solo ítem
-      const first = cart[0];
-
-      // 🚨 OJO: la ruta correcta es /api/checkout/preference (con “ck”)
-      const res = await fetch("/api/checkout/preference", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          productId: first.id,
-          quantity: first.quantity,
-          buyer: { email: session?.user?.email || undefined },
-        }),
-      });
-
-      // Parse defensivo
-      const text = await res.text();
-      let data = {};
-      try {
-        data = JSON.parse(text);
-      } catch {
-        throw new Error(`Respuesta inválida del servidor al iniciar pago (${res.status}).`);
-      }
-      if (!res.ok) throw new Error(data?.error || "No se pudo iniciar el pago");
-
-      if (data.init_point) {
-        window.location.href = data.init_point;
-        return;
-      }
-      if (data.preferenceId) {
-        window.location.href =
-          `https://www.mercadopago.com/checkout/v1/redirect?pref_id=` +
-          encodeURIComponent(data.preferenceId);
-        return;
-      }
-      throw new Error("El servidor no devolvió datos de redirección de pago.");
-    } catch (e) {
-      console.error(e);
-      alert(e?.message || "Error en el checkout");
-    }
+    const r = addToCartLib(p);
+    if (!r.ok) alert(r.error);
   }
 
   return (
@@ -407,7 +324,7 @@ function MarketplaceContent() {
                             : "bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100"
                         }`}
                       >
-                        {cart.some((c) => c.id === p.id) ? "✓ En el carrito (+1)" : "Agregar"}
+                        {cart.some((c) => c.id === p.id) ? "✓ En el carrito (+1)" : "Agregar al carrito"}
                       </button>
                     )}
                     {isSuper && (
@@ -455,53 +372,7 @@ function MarketplaceContent() {
         {cart.length > 0 && <div className="h-24" aria-hidden />}
       </div>
 
-      {/* Barra del carrito: siempre visible abajo mientras haya algo */}
-      {cart.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-slate-950/95 backdrop-blur shadow-[0_-8px_24px_rgba(0,0,0,0.35)]">
-          <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
-            {cart.map((it) => (
-              <div key={it.id} className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="min-w-0">
-                  <div className="font-semibold text-sm truncate">{it.title}</div>
-                  <div className="text-xs opacity-70">
-                    🎟 {ticketsPreview} {ticketsPreview === 1 ? "ticket" : "tickets"} de regalo
-                  </div>
-                </div>
-                <div className="flex items-center rounded-lg bg-white/10 overflow-hidden shrink-0">
-                  <button
-                    onClick={() => (it.quantity <= 1 ? removeFromCart(it.id) : updateQty(it.id, it.quantity - 1))}
-                    aria-label={it.quantity <= 1 ? "Quitar del carrito" : "Restar uno"}
-                    className="w-9 h-9 text-lg font-bold hover:bg-white/20"
-                  >
-                    {it.quantity <= 1 ? "🗑" : "−"}
-                  </button>
-                  <span className="w-8 text-center font-semibold tabular-nums">{it.quantity}</span>
-                  <button
-                    onClick={() => updateQty(it.id, it.quantity + 1)}
-                    disabled={it.quantity >= 50}
-                    aria-label="Sumar uno"
-                    className="w-9 h-9 text-lg font-bold hover:bg-white/20 disabled:opacity-40"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-            ))}
-            <div className="flex items-center gap-3 ml-auto">
-              <div className="text-right">
-                <div className="text-[11px] opacity-70 leading-none">Total</div>
-                <div className="text-lg font-extrabold font-mono">{formatARS(totalCents)}</div>
-              </div>
-              <button
-                onClick={checkout}
-                className="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold shadow"
-              >
-                Ir a pagar →
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CartBar />
     </div>
   );
 }

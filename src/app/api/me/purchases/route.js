@@ -33,27 +33,26 @@ export async function GET() {
 
   return Response.json({
     ok: true,
-    items: rows.map((p) => {
-      const it = p.items[0];
-      return {
-        id: p.id,
-        amountCents: p.amount,
-        status: p.status === "paid" ? "approved" : p.status,
-        createdAt: p.createdAt,
-        tickets: p._count.tickets,
-        quantity: it?.quantity || 1,
-        product: it?.product
-          ? {
-              id: it.product.id,
-              title: it.product.title,
-              type: it.product.type,
-              coverUrl: it.product.coverUrl,
-              category: it.product.category,
-              hasFile: !!it.product.filePath,
-              hasBonus: !!it.product.bonusFilePath,
-            }
-          : null,
-      };
-    }),
+    items: rows.map((p) => ({
+      id: p.id,
+      amountCents: p.amount,
+      status: p.status === "paid" ? "approved" : p.status,
+      createdAt: p.createdAt,
+      tickets: p._count.tickets,
+      lines: p.items
+        .filter((it) => it.product)
+        .map((it) => ({
+          quantity: it.quantity || 1,
+          product: {
+            id: it.product.id,
+            title: it.product.title,
+            type: it.product.type,
+            coverUrl: it.product.coverUrl,
+            category: it.product.category,
+            hasFile: !!it.product.filePath,
+            hasBonus: !!it.product.bonusFilePath,
+          },
+        })),
+    })),
   });
 }

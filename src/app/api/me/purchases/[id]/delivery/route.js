@@ -22,7 +22,7 @@ async function signIfPath(path, title = "") {
  * - Genera/actualiza DeliveryDigital con URLs firmadas
  * - Respeta límite de descargas (downloads < maxDownloads)
  */
-export async function GET(_req, { params }) {
+export async function GET(req, { params }) {
   try {
     const session = await getServerSession(authOptions);
     const userId = session?.user?.id || null;
@@ -54,8 +54,13 @@ export async function GET(_req, { params }) {
     }
 
     // Elegimos el primer item con filePath válido como entrega principal
-    const firstWithFile = purchase.items.find((it) => it?.product?.filePath);
-    const firstWithBonus = purchase.items.find((it) => it?.product?.bonusFilePath);
+    // ?productId= elige qué producto de la compra descargar (si hay varios)
+    const wantedProductId = new URL(req.url).searchParams.get("productId");
+    const pool = wantedProductId
+      ? purchase.items.filter((it) => it?.product?.id === wantedProductId)
+      : purchase.items;
+    const firstWithFile = pool.find((it) => it?.product?.filePath);
+    const firstWithBonus = pool.find((it) => it?.product?.bonusFilePath);
 
     if (!firstWithFile) {
       return NextResponse.json({ error: "Esta compra no tiene archivos asociados" }, { status: 400 });
@@ -71,7 +76,7 @@ export async function GET(_req, { params }) {
         data: {
           purchaseId: purchase.id,
           downloads: 0,
-          maxDownloads: 5,
+          maxDownloads: 20, // por compra (puede tener varios productos)
         },
       });
     }
