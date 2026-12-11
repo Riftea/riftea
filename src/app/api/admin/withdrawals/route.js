@@ -24,18 +24,22 @@ export async function GET(req) {
   });
   const byId = Object.fromEntries(users.map((u) => [u.id, u]));
   const totals = await totalLiabilities();
+  const isSuper = role === "SUPERADMIN";
   return Response.json({
     ok: true,
+    isSuper,
     totals,
     dualApprovalFromCents: walletConfig().dualApprovalFromCents,
     me: session.user.id,
     items: moves.map((m) => ({
       ...m,
+      // La cuenta completa solo la ve el superadmin (quien transfiere)
+      payoutAccount: isSuper ? m.payoutAccount : null,
       // El admin ve la cuenta completa para transferir; el DNI enmascarado para validar titularidad
       user: byId[m.userId]
         ? {
             name: byId[m.userId].name,
-            email: byId[m.userId].email,
+            email: isSuper ? byId[m.userId].email : null,
             dniMasked: byId[m.userId].dni ? `***${String(byId[m.userId].dni).slice(-3)}` : null,
             holder: byId[m.userId].payoutHolder,
             accountType: byId[m.userId].payoutAccountType,

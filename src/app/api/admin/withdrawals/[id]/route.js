@@ -10,7 +10,8 @@ import { resolveWithdraw } from "@/services/wallet.service";
 const ERR = {
   NOT_OPEN: [409, "Ese pedido ya estaba resuelto."],
   SELF_APPROVAL: [403, "No podés aprobar tu propio retiro."],
-  SECOND_ADMIN_REQUIRED: [403, "Este monto necesita la firma de OTRO admin."],
+  SECOND_ADMIN_REQUIRED: [403, "Este monto necesita antes la aprobación de OTRO admin."],
+  SUPERADMIN_REQUIRED: [403, "Ya tiene tu aprobación: el pago lo confirma el superadmin."],
 };
 
 export async function PATCH(req, { params }) {
@@ -21,7 +22,7 @@ export async function PATCH(req, { params }) {
   const b = await req.json().catch(() => ({}));
   const action = b?.action === "REJECT" || b?.status === "REJECTED" ? "REJECT" : "PAY";
   try {
-    const r = await resolveWithdraw({ moveId: id, adminId: session.user.id, action, note: b?.note ? String(b.note).slice(0, 300) : null });
+    const r = await resolveWithdraw({ moveId: id, adminId: session.user.id, adminRole: role, action, note: b?.note ? String(b.note).slice(0, 300) : null });
     await prisma.auditLog
       .create({
         data: {

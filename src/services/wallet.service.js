@@ -76,9 +76,11 @@ async function serial(fn) {
 /** Acredita una sola vez por (kind, sourceId, userId). Devuelve el movimiento o null si ya existía. */
 export async function credit({ userId, kind, amountCents, sourceId, note, db = prisma, now = new Date() }) {
   if (!userId || !CREDIT_KINDS.includes(kind) || !(amountCents > 0) || !sourceId) return null;
-  try {
-    return await db.walletMove.create({
-      data: {
+  // skipDuplicates = ON CONFLICT DO NOTHING: si ya estaba acreditado no falla
+  // (un error acá invalidaría el resto de la transacción en Postgres)
+  const r = await db.walletMove.createMany({
+    data: [
+      {
         userId,
         kind,
         amountCents: Math.floor(amountCents),
@@ -87,11 +89,10 @@ export async function credit({ userId, kind, amountCents, sourceId, note, db = p
         availableAt: addDays(now, walletConfig().holdDays),
         note: note || null,
       },
-    });
-  } catch (e) {
-    if (e?.code === "P2002") return null; // ya acreditado
-    throw e;
-  }
+    ],
+    skipDuplicates: true,
+  });
+  return r.count === 1 ? { amountCents: Math.floor(amountCents) } : null;
 }
 
 /** Al aprobarse una compra: la parte de cada vendedor (salvo cuando el vendedor es Riftea). */
@@ -137,11 +138,45 @@ export async function creditSalesForPurchase(purchaseId) {
 
 /** Reembolso / contracargo: anula los créditos que salieron de esa compra. */
 export async function reverseCreditsForPurchase(purchaseId, reason = "Reembolso o contracargo") {
+  const credits = await prisma.walletMove.findMany({
+    where: { sourceId: purchaseId, kind: { in: ["REFERRAL", "SALE"] }, status: "DONE" },
+    select: { userId: true },
+  });
   const r = await prisma.walletMove.updateMany({
     where: { sourceId: purchaseId, kind: { in: ["REFERRAL", "SALE"] }, status: "DONE" },
     data: { status: "REVERSED", note: reason },
   });
-  if (r.count) console.warn(`[wallet] ${r.count} crédito(s) revertidos por compra ${purchaseId}`);
+
+  // Tickets de regalo de esa compra que todavía no se usaron: se anulan
+  const gift = await prisma.ticket.updateMany({
+    where: { purchaseId, status: "AVAILABLE", raffleId: null },
+    data: { status: "DELETED" },
+  });
+
+  // A quien le quedó el saldo negativo, se le anulan tickets canjeados sin usar hasta cubrirlo
+  const price = ticketPriceCents();
+  for (const uid of [...new Set(credits.map((c) => c.userId))]) {
+    let { balanceCents } = await walletBalances(uid);
+    if (balanceCents >= 0) continue;
+    const redeemed = await prisma.walletMove.findMany({
+      where: { userId: uid, kind: "REDEEM_TICKET", status: "DONE" },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, ticketId: true, amountCents: true },
+    });
+    for (const m of redeemed) {
+      if (balanceCents >= 0) break;
+      if (!m.ticketId) continue;
+      const t = await prisma.ticket.updateMany({
+        where: { id: m.ticketId, status: "AVAILABLE", raffleId: null },
+        data: { status: "DELETED" },
+      });
+      if (t.count === 1) {
+        await prisma.walletMove.update({ where: { id: m.id }, data: { status: "REVERSED", note: "Ticket anulado por contracargo" } });
+        balanceCents += m.amountCents || price;
+      }
+    }
+  }
+  if (r.count || gift.count) console.warn(`[wallet] compra ${purchaseId}: ${r.count} crédito(s) y ${gift.count} ticket(s) anulados`);
   return r.count;
 }
 
@@ -234,8 +269,9 @@ export async function requestWithdraw(userId, now = new Date()) {
  * Admin resuelve un retiro. Montos grandes necesitan dos admins distintos:
  * el primero lo deja APPROVED y el segundo lo marca PAID.
  */
-export async function resolveWithdraw({ moveId, adminId, action, note, now = new Date() }) {
+export async function resolveWithdraw({ moveId, adminId, adminRole, action, note, now = new Date() }) {
   const cfg = walletConfig();
+  const isSuper = String(adminRole || "").toUpperCase() === "SUPERADMIN";
   return serial(async (tx) => {
     const m = await tx.walletMove.findUnique({ where: { id: moveId } });
     if (!m || m.kind !== "WITHDRAW" || !["PENDING", "APPROVED"].includes(m.status)) throw new Error("NOT_OPEN");
@@ -250,11 +286,14 @@ export async function resolveWithdraw({ moveId, adminId, action, note, now = new
     }
 
     const needsTwo = m.amountCents >= cfg.dualApprovalFromCents;
-    if (needsTwo && m.status === "PENDING") {
+    // Un admin (no superadmin) solo puede dar la primera firma
+    if (!isSuper) {
+      if (m.status !== "PENDING") throw new Error("SUPERADMIN_REQUIRED");
       await tx.walletMove.update({ where: { id: moveId }, data: { status: "APPROVED", approvedById: adminId, approvedAt: now } });
       return { status: "APPROVED", move: m };
     }
-    if (needsTwo && m.approvedById === adminId) throw new Error("SECOND_ADMIN_REQUIRED");
+    // Superadmin: montos grandes necesitan antes la firma de OTRA persona
+    if (needsTwo && (m.status !== "APPROVED" || m.approvedById === adminId)) throw new Error("SECOND_ADMIN_REQUIRED");
 
     await tx.walletMove.update({ where: { id: moveId }, data: { status: "PAID", resolvedById: adminId, resolvedAt: now } });
     return { status: "PAID", move: m };

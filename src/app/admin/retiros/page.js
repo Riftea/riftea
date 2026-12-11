@@ -12,7 +12,7 @@ export default function RetirosPage() {
   const [items, setItems] = useState([]);
   const [busy, setBusy] = useState({});
   const [copied, setCopied] = useState("");
-  const [meta, setMeta] = useState({ totals: null, me: null, dual: 0 });
+  const [meta, setMeta] = useState({ totals: null, me: null, dual: 0, isSuper: false });
   const [err, setErr] = useState("");
 
   const load = useCallback(async () => {
@@ -20,7 +20,7 @@ export default function RetirosPage() {
     const j = await r.json().catch(() => ({}));
     if (r.ok) {
       setItems(j.items || []);
-      setMeta({ totals: j.totals, me: j.me, dual: j.dualApprovalFromCents || 0 });
+      setMeta({ totals: j.totals, me: j.me, dual: j.dualApprovalFromCents || 0, isSuper: !!j.isSuper });
     }
   }, [tab]);
   useEffect(() => {
@@ -90,7 +90,8 @@ export default function RetirosPage() {
                 <span className="ml-auto text-xs text-white/50">{new Date(it.createdAt).toLocaleString("es-AR")}</span>
               </div>
               <div className="flex flex-wrap items-center gap-3 text-sm">
-                <span>Cuenta: <code className="rounded bg-white/10 px-2 py-0.5">{it.payoutAccount}</code></span>
+                <span>Cuenta: <code className="rounded bg-white/10 px-2 py-0.5">{it.payoutAccount || it.payoutAccountMasked}</code></span>
+                {it.payoutAccount && (
                 <button
                   onClick={() => {
                     navigator.clipboard?.writeText(it.payoutAccount || "");
@@ -101,6 +102,7 @@ export default function RetirosPage() {
                 >
                   {copied === it.id ? "¡Copiada!" : "Copiar"}
                 </button>
+                )}
                 <span className="text-white/60">Titular: {it.user?.holder || "—"} · DNI {it.user?.dniMasked || "—"}</span>
               </div>
               {it.note && <p className="text-xs text-white/60">Nota: {it.note}</p>}
@@ -112,7 +114,7 @@ export default function RetirosPage() {
               {tab === "PENDING" && (
                 <div className="flex gap-2 pt-1">
                   <button onClick={() => resolve(it, "PAID")} disabled={busy[it.id]} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold disabled:opacity-50">
-                    {it.amountCents >= meta.dual && it.status === "PENDING" ? "✓ Aprobar (1ª firma)" : "✓ Ya transferí"}
+                    {!meta.isSuper || (it.amountCents >= meta.dual && it.status === "PENDING") ? "✓ Aprobar (1ª firma)" : "✓ Ya transferí"}
                   </button>
                   <button onClick={() => resolve(it, "REJECTED")} disabled={busy[it.id]} className="rounded-lg bg-white/10 px-3 py-1.5 text-sm disabled:opacity-50">
                     Rechazar (devuelve el saldo)
