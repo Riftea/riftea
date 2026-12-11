@@ -1,6 +1,7 @@
 // src/app/admin/raffles/[id]/page.js
 "use client";
 
+import { stripAutoLines } from "@/lib/description";
 import { normalizeImageFile } from "@/components/ui/ImagePasteDrop";
 import ImageFramer from "@/components/ui/ImageFramer";
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -295,7 +296,7 @@ export default function AdminRaffleEditPage() {
           : null;
 
         setTitle(r.title || "");
-        setDescription(parsed.cleanDescription);
+        setDescription(stripAutoLines(parsed.cleanDescription));
         setCategory(r.prizeCategory || "");
         setIsPrivate(!!r.isPrivate);
 

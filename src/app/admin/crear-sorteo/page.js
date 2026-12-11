@@ -167,7 +167,28 @@ function TermsModal({ open, onClose }) {
 }
 
 export default function CrearSorteoAdminPage() {
-  const { potContributionPerTicket: POT_CONTRIBUTION_CLIENT } = useRaffleConfig();
+  const { potContributionPerTicket: configPot } = useRaffleConfig();
+  // Código amigo: si se aplica, cambia cuánto de cada ticket va al premio
+  const [promoInput, setPromoInput] = useState("");
+  const [promo, setPromo] = useState(null); // { code, potPerTicket, text }
+  const [promoMsg, setPromoMsg] = useState("");
+  const [promoBusy, setPromoBusy] = useState(false);
+  const POT_CONTRIBUTION_CLIENT = promo?.potPerTicket ?? configPot;
+  async function applyPromo() {
+    setPromoBusy(true);
+    setPromoMsg("");
+    try {
+      const res = await fetch(`/api/promo-codes/check?code=${encodeURIComponent(promoInput)}`, { cache: "no-store" });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j?.error || "Código inválido");
+      setPromo(j.promo);
+    } catch (e) {
+      setPromo(null);
+      setPromoMsg(e.message);
+    } finally {
+      setPromoBusy(false);
+    }
+  }
   const router = useRouter();
   const { data: session, status } = useSession();
 
@@ -490,6 +511,7 @@ export default function CrearSorteoAdminPage() {
         ...(startsAtUtcISO != null ? { startsAt: startsAtUtcISO } : {}), // solo si hay fecha futura
         ...(endsAtUtcISO && { endsAt: endsAtUtcISO }),
         ...(category && { prizeCategory: category }), // ✅ categoría como metadato
+        ...(promo ? { promoCode: promo.code } : {}),
         ...(youtubeUrl.trim() && { youtubeUrl: youtubeUrl.trim() }),
         isPrivate,
         termsAccepted: true,
@@ -907,6 +929,38 @@ export default function CrearSorteoAdminPage() {
                     hasta llegar a la cantidad elegida. Cada vuelta tiene su ganador y su entrega por separado.
                   </p>
                 </div>
+              </div>
+
+              {/* Código amigo */}
+              <div className="rounded-xl border border-amber-400/30 bg-amber-400/5 p-4 space-y-2">
+                <label className="block text-sm font-medium text-gray-200">¿Tenés un código amigo?</label>
+                {promo ? (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="rounded-lg bg-emerald-600/20 border border-emerald-400/40 px-3 py-1.5 text-emerald-200 text-sm font-semibold">
+                      ✓ {promo.code}
+                    </span>
+                    <span className="text-sm text-amber-100">{promo.text}</span>
+                    <button type="button" onClick={() => setPromo(null)} className="text-xs text-gray-400 underline">Quitar</button>
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <input
+                      value={promoInput}
+                      onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                      placeholder="Ej. LANZAMIENTO"
+                      className="flex-1 rounded-lg bg-gray-700/60 border border-gray-600 px-3 py-2 text-white uppercase"
+                    />
+                    <button
+                      type="button"
+                      onClick={applyPromo}
+                      disabled={!promoInput.trim() || promoBusy}
+                      className="rounded-lg bg-amber-500 hover:bg-amber-600 px-4 py-2 font-semibold text-slate-900 disabled:opacity-50"
+                    >
+                      {promoBusy ? "…" : "Aplicar"}
+                    </button>
+                  </div>
+                )}
+                {promoMsg && <p className="text-xs text-red-300">{promoMsg}</p>}
               </div>
 
               {/* INICIO: ahora o programado */}

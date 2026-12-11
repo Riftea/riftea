@@ -1,10 +1,11 @@
 export const runtime = 'nodejs';
 // src/app/api/admin/raffles/[id]/route.js
+import { stripAutoLines } from "@/lib/description";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { POT_CONTRIBUTION_PER_TICKET, TICKET_PRICE } from "@/lib/ticket.server";
+import { POT_CONTRIBUTION_PER_TICKET, TICKET_PRICE, potForRaffle } from "@/lib/ticket.server";
 
 /**
  * Validación de fechas mejorada con mensajes claros
@@ -125,9 +126,9 @@ export async function GET(_request, { params }) {
     }
 
     // Precio unitario derivado desde el servidor (no persistido)
-    const unitPrice = POT_CONTRIBUTION_PER_TICKET;
+    const unitPrice = potForRaffle(raffle);
 
-    return NextResponse.json({ success: true, raffle, unitPrice, potContributionPerTicket: POT_CONTRIBUTION_PER_TICKET, ticketPrice: TICKET_PRICE });
+    return NextResponse.json({ success: true, raffle, unitPrice, potContributionPerTicket: potForRaffle(raffle), ticketPrice: TICKET_PRICE });
   } catch (error) {
     console.error("GET /api/admin/raffles/[id] error:", error);
     return NextResponse.json(
@@ -200,7 +201,7 @@ export async function PUT(request, { params }) {
     }
 
     if (body.description !== undefined) {
-      const description = String(body.description).trim();
+      const description = stripAutoLines(String(body.description));
       if (!description)
         return NextResponse.json(
           { error: "La descripción no puede estar vacía" },
@@ -410,7 +411,7 @@ export async function PUT(request, { params }) {
 
     if (finalPrizeValue !== null && finalMaxTickets !== null) {
       const minParticipants = Math.ceil(
-        finalPrizeValue / POT_CONTRIBUTION_PER_TICKET
+        finalPrizeValue / potForRaffle(currentRaffle)
       );
 
       // Regla financiera base: la capacidad no puede ser menor.
@@ -423,7 +424,7 @@ export async function PUT(request, { params }) {
               maxTickets: finalMaxTickets,
               minParticipants,
               prizeValue: finalPrizeValue,
-              contributionPerTicket: POT_CONTRIBUTION_PER_TICKET,
+              contributionPerTicket: potForRaffle(currentRaffle),
             },
           },
           { status: 400 }
@@ -450,7 +451,7 @@ export async function PUT(request, { params }) {
       success: true,
       message: "Sorteo actualizado exitosamente",
       raffle: updatedRaffle,
-      unitPrice: POT_CONTRIBUTION_PER_TICKET,
+      unitPrice: potForRaffle(currentRaffle),
     });
   } catch (error) {
     console.error("PUT /api/admin/raffles/[id] error:", error);

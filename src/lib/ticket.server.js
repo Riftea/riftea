@@ -107,3 +107,9 @@ const { issuedAt, nonce, hmac } = generateTicketIssuance({ uuid, userId });
 // Verificar ticket:
 const valido = verifyTicketHMAC(ticket);
 */
+
+/** Aporte al premio por ticket de un sorteo: el propio (código amigo) o el general. */
+export function potForRaffle(raffle) {
+  const v = Number(raffle?.potContributionPerTicket);
+  return Number.isInteger(v) && v > 0 ? v : POT_CONTRIBUTION_PER_TICKET;
+}

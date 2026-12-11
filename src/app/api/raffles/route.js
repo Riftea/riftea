@@ -3,6 +3,7 @@ export const runtime = 'nodejs';
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { checkPromo, consumePromo, describePromo } from "@/services/promo.service";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { PUBLIC_USER_SELECT, toPublicUser } from "@/lib/public-user";
@@ -11,6 +12,7 @@ import { authOptions } from "@/lib/auth";
 import {
   TICKET_PRICE,
   POT_CONTRIBUTION_PER_TICKET,
+  potForRaffle,
 } from "@/lib/ticket.server";
 
 /* =======================
@@ -168,6 +170,9 @@ export async function POST(request) {
       // Visibilidad actual (checkbox): true = NO LISTADO (por link), false = LISTADO (público, requiere aprobación)
       isPrivate,
 
+      // Código amigo (opcional)
+      promoCode,
+
       // UX (afectan el mínimo requerido)
       minTicketsPerParticipant,
       minTicketsIsMandatory,
@@ -220,8 +225,19 @@ export async function POST(request) {
       processedEndDate = dateValidation.endDate;
     }
 
+    // === Código amigo: cambia cuánto de cada ticket va al premio ===
+    let promo = null;
+    if (promoCode && String(promoCode).trim()) {
+      const chk = await checkPromo(promoCode, session.user.id);
+      if (!chk.ok) {
+        return NextResponse.json({ error: chk.error, code: "PROMO_INVALID" }, { status: 400 });
+      }
+      promo = chk.promo;
+    }
+    const potPerTicket = promo ? promo.potPerTicket : POT_CONTRIBUTION_PER_TICKET;
+
     // === Mínimo requerido considerando "mínimo de tickets por participación (obligatorio)" ===
-    const baseTicketsNeeded = Math.ceil(prizeValueInt / POT_CONTRIBUTION_PER_TICKET);
+    const baseTicketsNeeded = Math.ceil(prizeValueInt / potPerTicket);
 
     const minTicketsPP =
       Number.isFinite(Number(minTicketsPerParticipant)) && Number(minTicketsPerParticipant) > 0
@@ -284,8 +300,11 @@ export async function POST(request) {
 
     let raffle;
     try {
-      raffle = await prisma.raffle.create({
+      raffle = await prisma.$transaction(async (tx) => {
+      if (promo) await consumePromo(tx, promo);
+      return tx.raffle.create({
         data: {
+          ...(promo ? { potContributionPerTicket: promo.potPerTicket, promoCodeId: promo.id } : {}),
           title: title.trim(),
           description: description.trim(),
           prizeValue: prizeValueInt,
@@ -314,7 +333,11 @@ export async function POST(request) {
           _count: { select: { tickets: true, participations: true } },
         },
       });
+      });
     } catch (createError) {
+      if (createError?.message === "PROMO_EXHAUSTED") {
+        return NextResponse.json({ error: "Ese código se terminó justo ahora.", code: "PROMO_INVALID" }, { status: 409 });
+      }
       console.error("Error en creación de rifa:", createError);
       throw createError;
     }
@@ -371,7 +394,8 @@ export async function POST(request) {
         raffle,
         meta: {
           ticketPrice: TICKET_PRICE,
-          potContributionPerTicket: POT_CONTRIBUTION_PER_TICKET,
+          potContributionPerTicket: potPerTicket,
+          promo: promo ? describePromo(promo) : null,
           baseTicketsNeeded,
           minTicketsPerParticipant: minTicketsPP,
           minTicketsIsMandatory: isMandatory,
@@ -953,7 +977,7 @@ export async function PUT(request) {
 
           if (!superRole) {
             // mismo cálculo que en POST (aplica divisor por regla)
-            const baseNeeded = Math.ceil(pv / POT_CONTRIBUTION_PER_TICKET);
+            const baseNeeded = Math.ceil(pv / potForRaffle(existingRaffle));
             const minRequired = Math.ceil(baseNeeded / divisorFromRule);
 
             const targetMax =
@@ -991,7 +1015,7 @@ export async function PUT(request) {
 
           if (!superRole) {
             const basePrize = updateObject.prizeValue ?? (existingRaffle.prizeValue ?? 0);
-            const baseNeeded = Math.ceil(basePrize / POT_CONTRIBUTION_PER_TICKET);
+            const baseNeeded = Math.ceil(basePrize / potForRaffle(existingRaffle));
             const minRequired = Math.ceil(baseNeeded / divisorFromRule);
 
             if (mp < minRequired) {

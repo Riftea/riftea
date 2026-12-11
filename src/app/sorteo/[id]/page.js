@@ -1,6 +1,7 @@
 // src/app/sorteo/[id]/page.js
 "use client";
 
+import { stripAutoLines } from "@/lib/description";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useSession, signIn } from "next-auth/react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -1050,8 +1051,8 @@ export default function SorteoPage() {
                     </h3>
 
                     <div className={`relative ${descOpen ? "" : "max-h-32 overflow-hidden"}`}>
-                      <p className="text-white/85 text-sm leading-relaxed drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
-                        {raffle?.description}
+                      <p className="text-white/85 text-sm leading-relaxed whitespace-pre-line drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
+                        {stripAutoLines(raffle?.description)}
                       </p>
                     </div>
 

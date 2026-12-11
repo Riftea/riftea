@@ -4,7 +4,7 @@
 // - Nombre: el que el usuario eligió en su perfil (único). Si nunca lo cambió,
 //   el nombre viene de Google (nombre real), así que se muestra un alias
 //   automático y estable: "Jugador 3F9A".
-// - Foto: nunca la de Google (es su cara). Solo una foto subida en Riftea.
+// - Foto: la de su cuenta (la del login de Google o la que suba en Riftea).
 // - Nunca email ni teléfono.
 
 import crypto from "node:crypto";
@@ -23,8 +23,7 @@ export function publicName(user) {
 }
 
 export function publicImage(image) {
-  if (!image) return null;
-  return /googleusercontent\.com|ggpht\.com/i.test(String(image)) ? null : image;
+  return image ? String(image) : null;
 }
 
 export function toPublicUser(user) {

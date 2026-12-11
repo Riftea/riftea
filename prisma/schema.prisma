@@ -148,6 +148,9 @@ model Raffle {
   drawnAt     DateTime?    @map("drawn_at")
 
   // ✅ Campos mínimos para sorteo seguro (commit—reveal + schedule)
+  // Código amigo: aporte por ticket propio de este sorteo (null = el general)
+  potContributionPerTicket Int?    @map("pot_contribution_per_ticket")
+  promoCodeId              String? @map("promo_code_id")
   drawAt         DateTime? @map("draw_at")
   drawSeedHash   String?   @map("draw_seed_hash")
   drawSeedReveal String?   @map("draw_seed_reveal")
@@ -530,4 +533,23 @@ model Report {
   @@index([status, createdAt])
   @@index([raffleId])
   @@map("reports")
+}
+
+
+/// Códigos amigo: beneficio al crear un sorteo (ej. 100% del ticket al premio en el lanzamiento).
+model PromoCode {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  description String?
+  /// Aporte al premio por ticket mientras dure el código (pesos). Ej. 10000 = todo el ticket al premio.
+  potPerTicket Int      @map("pot_per_ticket")
+  maxUses     Int?      @map("max_uses")
+  uses        Int       @default(0)
+  maxPerUser  Int       @default(1) @map("max_per_user")
+  expiresAt   DateTime? @map("expires_at")
+  active      Boolean   @default(true)
+  createdById String?   @map("created_by_id")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@map("promo_codes")
 }

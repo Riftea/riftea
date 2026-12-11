@@ -7,7 +7,7 @@ import { getServerSession } from "next-auth/next";
 import prisma from "@/lib/prisma";
 import { getOrganizerReputation } from "@/services/reputation.service";
 import { authOptions } from "@/lib/auth";
-import { TICKET_PRICE, POT_CONTRIBUTION_PER_TICKET } from "@/lib/ticket.server";
+import { TICKET_PRICE, POT_CONTRIBUTION_PER_TICKET, potForRaffle } from "@/lib/ticket.server";
 
 /** Valida formatos típicos de YouTube */
 function isValidYouTubeUrl(u = "") {
@@ -344,7 +344,7 @@ export async function PUT(req, ctx) {
         const divisor = (data.minTicketsIsMandatory ?? existing.minTicketsIsMandatory)
           ? Math.max(1, data.minTicketsPerParticipant ?? existing.minTicketsPerParticipant ?? 1)
           : 1;
-        const baseNeeded = Math.ceil(pv / POT_CONTRIBUTION_PER_TICKET);
+        const baseNeeded = Math.ceil(pv / potForRaffle(existing));
         const minRequired = Math.ceil(baseNeeded / divisor);
         const targetLimit = (data.maxParticipants ?? existing.maxParticipants) || 0;
 
@@ -415,7 +415,7 @@ export async function PUT(req, ctx) {
       const divisor = (data.minTicketsIsMandatory ?? existing.minTicketsIsMandatory)
         ? Math.max(1, data.minTicketsPerParticipant ?? existing.minTicketsPerParticipant ?? 1)
         : 1;
-      const baseNeeded = Math.ceil(effectivePrize / POT_CONTRIBUTION_PER_TICKET);
+      const baseNeeded = Math.ceil(effectivePrize / potForRaffle(existing));
       const minNeeded = Math.ceil(baseNeeded / divisor);
       if (mp < minNeeded) {
         return NextResponse.json(

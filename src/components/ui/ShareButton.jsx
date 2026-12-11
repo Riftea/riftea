@@ -188,9 +188,10 @@ export default function ShareButton({ raffle, className = "", size = "sm", varia
 
   const enc = encodeURIComponent;
   const links = [
-    { name: "WhatsApp", href: `https://wa.me/?text=${enc(`${text} ${shareUrl}`)}` },
-    { name: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${enc(shareUrl)}` },
-    { name: "X", href: `https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(shareUrl)}` },
+    { name: "WhatsApp", icon: <NetIcon bg="#25D366">✆</NetIcon>, href: `https://wa.me/?text=${enc(`${text} ${shareUrl}`)}` },
+    { name: "Facebook", icon: <NetIcon bg="#1877F2" bold>f</NetIcon>, href: `https://www.facebook.com/sharer/sharer.php?u=${enc(shareUrl)}` },
+    { name: "X", icon: <NetIcon bg="#000000" bold>X</NetIcon>, href: `https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(shareUrl)}` },
+    { name: "Telegram", icon: <NetIcon bg="#229ED9">➤</NetIcon>, href: `https://t.me/share/url?url=${enc(shareUrl)}&text=${enc(text)}` },
   ];
 
   const baseClasses =
@@ -213,8 +214,8 @@ export default function ShareButton({ raffle, className = "", size = "sm", varia
       {open && (
         <div className="absolute right-0 z-50 mt-2 w-60 rounded-xl bg-white text-gray-800 shadow-xl border p-2 text-sm">
           {canNativeShare && (
-            <button onClick={nativeShare} className="w-full text-left px-3 py-2 rounded-lg hover:bg-gray-100 font-medium">
-              Compartir en el celular…
+            <button onClick={nativeShare} className="w-full flex items-center gap-3 text-left px-3 py-2 rounded-lg hover:bg-gray-100 font-medium">
+              <NetIcon bg="#f97316">↗</NetIcon> Más apps (Instagram, TikTok…)
             </button>
           )}
           {links.map((l) => (
@@ -223,24 +224,40 @@ export default function ShareButton({ raffle, className = "", size = "sm", varia
               href={l.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="block px-3 py-2 rounded-lg hover:bg-gray-100"
+              className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100"
             >
+              {l.icon}
               {l.name}
             </a>
           ))}
-          <button onClick={copy} className="w-full text-left px-3 py-2 rounded-lg hover:bg-gray-100">
+          <button onClick={copy} className="w-full flex items-center gap-3 text-left px-3 py-2 rounded-lg hover:bg-gray-100">
+            <NetIcon bg="#64748b">🔗</NetIcon>
             {copied ? "¡Link copiado!" : "Copiar link"}
           </button>
           <button
             onClick={storyImage}
             disabled={busy}
-            className="w-full text-left px-3 py-2 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+            className="w-full flex items-center gap-3 text-left px-3 py-2 rounded-lg hover:bg-gray-100 disabled:opacity-50"
           >
+            <NetIcon bg="linear-gradient(45deg,#f58529,#dd2a7b,#8134af)">◎</NetIcon>
             {busy ? "Generando…" : "Imagen para historia (Instagram/TikTok)"}
           </button>
           {session?.user && <p className="px-3 pt-1 text-[11px] text-gray-500">El link incluye tu código de referido.</p>}
         </div>
       )}
     </div>
+  );
+}
+
+/** Circulito de color de cada red (sin logos oficiales) */
+function NetIcon({ bg, bold = false, children }) {
+  return (
+    <span
+      className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white text-sm leading-none ${bold ? "font-extrabold" : ""}`}
+      style={{ background: bg }}
+      aria-hidden
+    >
+      {children}
+    </span>
   );
 }

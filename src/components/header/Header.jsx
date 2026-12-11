@@ -1003,7 +1003,7 @@ export default function Header() {
               {/* Dropdown menú usuario */}
               {menuOpen && (
                 <div
-                  className="fixed inset-x-4 bg-white text-gray-800 rounded-lg shadow-lg overflow-y-auto overscroll-contain no-scrollbar ring-1 ring-black ring-opacity-5 z-[9999] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-56"
+                  className="fixed inset-x-4 bg-white text-gray-800 rounded-lg shadow-lg overflow-y-auto overscroll-contain no-scrollbar ring-1 ring-black ring-opacity-5 z-[9999] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-64"
                   style={{
                     top:
                       typeof window !== "undefined" && window.innerWidth < 640
@@ -1016,152 +1016,64 @@ export default function Header() {
                   }}
                 >
                   <div className="p-2">
-                    <Link
-                      href="/perfil"
-                      className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      Perfil
-                    </Link>
-
-                    <Link
-                      href="/sorteos"
-                      className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      Explorar
-                    </Link>
-                    <Link
-                      href="/marketplace"
-                      className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors font-semibold"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      📚 Contenido digital
-                    </Link>
-                    <Link
-                      href="/mis-compras"
-                      className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      Mis compras (descargas)
-                    </Link>
-                    <Link
-                      href="/ventas/publicar"
-                      className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      Publicar contenido
-                    </Link>
-                    <Link
-                      href="/sorteos?filter=favorites"
-                      className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      Favoritos 🤍
-                    </Link>
-
-                    {(isAdmin || isSuper) && (
-                      <Link
-                        href="/admin/crear-sorteo"
-                        className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
-                        onClick={() => setMenuOpen(false)}
-                      >
-                        Crear Sorteo
-                      </Link>
-                    )}
-
-                    <Link
-                      href="/mis-sorteos"
-                      className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      Mis Sorteos
-                    </Link>
-                    <Link
-                      href="/mis-tickets"
-                      className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      Mis Tickets
-                    </Link>
-                    <Link
-                      href="/premios"
-                      className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      Mis Premios
-                    </Link>
-                    <Link
-                      href="/referidos"
-                      className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      Mis Referidos
-                    </Link>
-                    <Link
-                      href="/ventas"
-                      className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      Ventas
-                    </Link>
-                    {isSuper && (
-                      <Link
-                        href="/estadisticas"
-                        className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
-                        onClick={() => setMenuOpen(false)}
-                      >
-                        Estadísticas
-                      </Link>
-                    )}
-
-                    {(isAdmin || isSuper) && (
-                      <>
-                        <Link
-                          href="/admin"
-                          className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
-                          onClick={() => setMenuOpen(false)}
-                        >
-                          Panel Admin
+                    {(() => {
+                      const close = () => setMenuOpen(false);
+                      const Item = ({ href, children, badge }) => (
+                        <Link href={href} onClick={close} className="flex items-center justify-between gap-2 px-3 py-1.5 rounded hover:bg-gray-100 transition-colors text-sm">
+                          <span>{children}</span>
+                          {badge > 0 && (
+                            <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">
+                              {Math.min(badge, 99)}
+                            </span>
+                          )}
                         </Link>
-                        <Link
-                          href="/admin/publicaciones-pendientes"
-                          className="relative block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
-                          onClick={() => setMenuOpen(false)}
-                        >
-                          <span className="inline-flex items-center gap-2">
-                            <span>Publicaciones pendientes</span>
-                            {showModerationBadge && (
-                              <span className="inline-flex items-center justify-center h-5 min-w-[1.25rem] px-1.5 text-[11px] font-bold leading-none bg-red-600 text-white rounded-full">
-                                {Math.min(moderationCount, 99)}
-                              </span>
-                            )}
-                          </span>
-                        </Link>
-                        <Link
-                          href="/admin/reportes"
-                          className="relative block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
-                          onClick={() => setMenuOpen(false)}
-                        >
-                          <span className="inline-flex items-center gap-2">
-                            <span>Denuncias y soporte</span>
-                            {reportsCount > 0 && (
-                              <span className="inline-flex items-center justify-center h-5 min-w-[1.25rem] px-1.5 text-[11px] font-bold leading-none bg-red-600 text-white rounded-full">
-                                {Math.min(reportsCount, 99)}
-                              </span>
-                            )}
-                          </span>
-                        </Link>
-                      </>
-                    )}
+                      );
+                      const Title = ({ children }) => (
+                        <div className="px-3 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-gray-400">{children}</div>
+                      );
+                      return (
+                        <>
+                          <Item href="/perfil">👤 Mi perfil</Item>
 
-                    <Link
-                      href="/soporte"
-                      className="block px-3 py-2 rounded hover:bg-gray-50 transition-colors"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      Soporte
-                    </Link>
+                          <Title>Comprar y participar</Title>
+                          <Item href="/sorteos">Explorar sorteos</Item>
+                          <Item href="/marketplace">📚 Contenido digital</Item>
+                          <Item href="/mis-tickets">Mis tickets</Item>
+                          <Item href="/mis-compras">Mis compras (descargas)</Item>
+                          <Item href="/premios">Mis premios</Item>
+                          <Item href="/sorteos?filter=favorites">Favoritos</Item>
+
+                          <Title>Central de vendedores</Title>
+                          <Item href="/ventas/publicar">Publicar contenido</Item>
+                          <Item href="/ventas">Mis ventas</Item>
+                          <Item href="/referidos">Mis referidos</Item>
+
+                          <Title>Organizar sorteos</Title>
+                          <Item href="/admin/crear-sorteo">Crear sorteo</Item>
+                          <Item href="/mis-sorteos">Mis sorteos</Item>
+
+                          {(isAdmin || isSuper) && (
+                            <div className="mt-3 rounded-lg bg-sky-50 ring-1 ring-sky-200 p-1">
+                              <div className="px-2 pt-1 pb-1 text-[11px] font-bold uppercase tracking-wider text-sky-700">🛡️ Administración</div>
+                              <Item href="/admin">Panel de admin</Item>
+                              <Item href="/admin/publicaciones-pendientes" badge={moderationCount}>Publicaciones pendientes</Item>
+                              <Item href="/admin/reportes" badge={reportsCount}>Denuncias y soporte</Item>
+                            </div>
+                          )}
+
+                          {isSuper && (
+                            <div className="mt-2 rounded-lg bg-violet-50 ring-1 ring-violet-200 p-1">
+                              <div className="px-2 pt-1 pb-1 text-[11px] font-bold uppercase tracking-wider text-violet-700">👑 Superadmin</div>
+                              <Item href="/estadisticas">Estadísticas</Item>
+                              <Item href="/admin/codigos">Códigos amigo</Item>
+                            </div>
+                          )}
+
+                          <div className="mt-2" />
+                          <Item href="/soporte">Soporte</Item>
+                        </>
+                      );
+                    })()}
                     <hr className="my-1 border-gray-200" />
                     <button
                       onClick={handleSignOut}
