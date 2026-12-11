@@ -401,9 +401,13 @@ function MarketplaceContent() {
                     ) : (
                       <button
                         onClick={() => addToCart(p)}
-                        className="flex-1 px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 text-sm font-semibold"
+                        className={`flex-1 px-3 py-1.5 rounded-lg text-sm font-semibold ${
+                          cart.some((c) => c.id === p.id)
+                            ? "bg-orange-500/25 text-orange-100"
+                            : "bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100"
+                        }`}
                       >
-                        Agregar
+                        {cart.some((c) => c.id === p.id) ? "✓ En el carrito (+1)" : "Agregar"}
                       </button>
                     )}
                     {isSuper && (
@@ -445,68 +449,59 @@ function MarketplaceContent() {
           )}
         </section>
 
-        {/* Carrito */}
-        <section className="rounded-2xl border border-white/10 bg-white/5 p-4">
-          <h2 className="text-xl font-bold mb-3">Carrito</h2>
-          {cart.length === 0 ? (
-            <p className="opacity-80">Tu carrito está vacío.</p>
-          ) : (
-            <div className="space-y-3">
-              {cart.map((it) => (
-                <div key={it.id} className="flex items-center justify-between gap-4">
-                  <div className="flex-1">
-                    <div className="font-semibold">{it.title}</div>
-                    <div className="text-sm opacity-80">{formatARS(it.unitPrice)} c/u</div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center rounded-lg bg-white/10 overflow-hidden">
-                      <button
-                        onClick={() =>
-                          it.quantity <= 1 ? removeFromCart(it.id) : updateQty(it.id, it.quantity - 1)
-                        }
-                        aria-label={it.quantity <= 1 ? "Quitar del carrito" : "Restar uno"}
-                        className="w-9 h-9 text-lg font-bold hover:bg-white/20"
-                      >
-                        {it.quantity <= 1 ? "🗑" : "−"}
-                      </button>
-                      <span className="w-10 text-center font-semibold tabular-nums">{it.quantity}</span>
-                      <button
-                        onClick={() => updateQty(it.id, it.quantity + 1)}
-                        disabled={it.quantity >= 50}
-                        aria-label="Sumar uno"
-                        className="w-9 h-9 text-lg font-bold hover:bg-white/20 disabled:opacity-40"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                  <div className="w-28 text-right font-mono">{formatARS(it.unitPrice * it.quantity)}</div>
-                </div>
-              ))}
-              <hr className="border-white/10" />
-              <div className="flex items-center justify-between">
-                <div className="text-sm opacity-90">
-                  Con esta compra vas a recibir <b>{ticketsPreview}</b>{" "}
-                  {ticketsPreview === 1 ? "ticket" : "tickets"} para usar en sorteos.
-                </div>
-                <div className="text-lg font-extrabold">Total: {formatARS(totalCents)}</div>
-              </div>
-              <div className="flex items-center justify-end gap-3">
-                <button
-                  onClick={checkout}
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 font-bold"
-                >
-                  Comprar ahora
-                </button>
-              </div>
-            </div>
-          )}
-        </section>
-
         <p className="text-sm opacity-80">
           Cada compra regala tickets para usar en cualquier sorteo: 1 ticket cada {ticketPrice ? formatARS(ticketPrice * 100) : "…"}.
         </p>
+        {cart.length > 0 && <div className="h-24" aria-hidden />}
       </div>
+
+      {/* Barra del carrito: siempre visible abajo mientras haya algo */}
+      {cart.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-slate-950/95 backdrop-blur shadow-[0_-8px_24px_rgba(0,0,0,0.35)]">
+          <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
+            {cart.map((it) => (
+              <div key={it.id} className="flex items-center gap-3 min-w-0 flex-1">
+                <div className="min-w-0">
+                  <div className="font-semibold text-sm truncate">{it.title}</div>
+                  <div className="text-xs opacity-70">
+                    🎟 {ticketsPreview} {ticketsPreview === 1 ? "ticket" : "tickets"} de regalo
+                  </div>
+                </div>
+                <div className="flex items-center rounded-lg bg-white/10 overflow-hidden shrink-0">
+                  <button
+                    onClick={() => (it.quantity <= 1 ? removeFromCart(it.id) : updateQty(it.id, it.quantity - 1))}
+                    aria-label={it.quantity <= 1 ? "Quitar del carrito" : "Restar uno"}
+                    className="w-9 h-9 text-lg font-bold hover:bg-white/20"
+                  >
+                    {it.quantity <= 1 ? "🗑" : "−"}
+                  </button>
+                  <span className="w-8 text-center font-semibold tabular-nums">{it.quantity}</span>
+                  <button
+                    onClick={() => updateQty(it.id, it.quantity + 1)}
+                    disabled={it.quantity >= 50}
+                    aria-label="Sumar uno"
+                    className="w-9 h-9 text-lg font-bold hover:bg-white/20 disabled:opacity-40"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            ))}
+            <div className="flex items-center gap-3 ml-auto">
+              <div className="text-right">
+                <div className="text-[11px] opacity-70 leading-none">Total</div>
+                <div className="text-lg font-extrabold font-mono">{formatARS(totalCents)}</div>
+              </div>
+              <button
+                onClick={checkout}
+                className="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold shadow"
+              >
+                Ir a pagar →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

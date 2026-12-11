@@ -604,7 +604,11 @@ export default function Header() {
   };
 
   /* Contadores y roles */
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  // En la campana solo el "hola de nuevo" más reciente (el historial completo queda en /notificaciones)
+  const isLoginNotif = (n) => n?.subtype === "LOGIN" || n?.title === "¡Hola de nuevo!";
+  const latestLoginId = notifications.find(isLoginNotif)?.id;
+  const bellNotifications = notifications.filter((n) => !isLoginNotif(n) || n.id === latestLoginId);
+  const unreadCount = bellNotifications.filter((n) => !n.read).length;
   const unreadActionableCount = useMemo(
     () =>
       notifications.filter(
@@ -928,7 +932,7 @@ export default function Header() {
                         No hay notificaciones
                       </div>
                     ) : (
-                      notifications.map((n) => (
+                      bellNotifications.map((n) => (
                         <NotificationItem
                           key={n.id}
                           notification={n}
@@ -999,7 +1003,7 @@ export default function Header() {
               {/* Dropdown menú usuario */}
               {menuOpen && (
                 <div
-                  className="fixed inset-x-4 bg-white text-gray-800 rounded-lg shadow-lg overflow-hidden ring-1 ring-black ring-opacity-5 z-[9999] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-56"
+                  className="fixed inset-x-4 bg-white text-gray-800 rounded-lg shadow-lg overflow-y-auto overscroll-contain no-scrollbar ring-1 ring-black ring-opacity-5 z-[9999] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-56"
                   style={{
                     top:
                       typeof window !== "undefined" && window.innerWidth < 640
@@ -1008,7 +1012,7 @@ export default function Header() {
                     maxHeight:
                       typeof window !== "undefined" && window.innerWidth < 640
                         ? `calc(100vh - ${dropdownTop + 20}px)`
-                        : "auto",
+                        : "calc(100vh - 96px)",
                   }}
                 >
                   <div className="p-2">

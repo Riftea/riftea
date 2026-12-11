@@ -269,6 +269,9 @@ export const authOptions = {
               title: notificationTitle,
               message: notificationMessage,
               type: "SYSTEM_ALERT",
+              subtype: isNewUser ? "WELCOME" : "LOGIN",
+              // El "hola de nuevo" no suma al contador de la campana
+              ...(isNewUser ? {} : { read: true, readAt: new Date() }),
             },
           });
 
