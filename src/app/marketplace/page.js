@@ -7,6 +7,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { formatARS } from "@/lib/commerce";
 import useRaffleConfig from "@/hooks/useRaffleConfig";
 import ProductCover from "@/components/products/ProductCover";
+import useOwnedProducts from "@/hooks/useOwnedProducts";
 import { CATEGORIES, typeInfo } from "@/lib/product-catalog";
 
 /**
@@ -46,6 +47,7 @@ function MarketplaceContent() {
 
   const isSuper = String(session?.user?.role || "").toUpperCase() === "SUPERADMIN";
   const { ticketPrice } = useRaffleConfig();
+  const owned = useOwnedProducts();
   const ticketCents = ticketPrice ? ticketPrice * 100 : null;
   const ticketsFor = (cents) => (ticketCents ? Math.floor(cents / ticketCents) : null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -359,8 +361,13 @@ function MarketplaceContent() {
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-4 gap-y-6">
               {items.map((p) => (
                 <div key={p.id} className="group flex flex-col">
-                  <Link href={`/marketplace/${p.id}`} className="block transition-transform duration-200 group-hover:-translate-y-1">
+                  <Link href={`/marketplace/${p.id}`} className="relative block transition-transform duration-200 group-hover:-translate-y-1">
                     <ProductCover product={p} />
+                    {owned.has(p.id) && (
+                      <span className="absolute top-2 left-2 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white shadow">
+                        ✓ Ya lo tenés
+                      </span>
+                    )}
                   </Link>
                   <Link href={`/marketplace/${p.id}`} className="mt-2">
                     <h3 className="text-sm font-bold leading-snug line-clamp-2 group-hover:underline">{p.title}</h3>
@@ -375,12 +382,30 @@ function MarketplaceContent() {
                     )}
                   </div>
                   <div className="mt-2 flex items-center gap-2">
-                    <button
-                      onClick={() => addToCart(p)}
-                      className="flex-1 px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 text-sm font-semibold"
-                    >
-                      Agregar
-                    </button>
+                    {owned.has(p.id) ? (
+                      <>
+                        <Link
+                          href="/mis-compras"
+                          className="flex-1 text-center px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold"
+                        >
+                          ⬇ Descargar
+                        </Link>
+                        <button
+                          onClick={() => addToCart(p)}
+                          title="Comprar otra vez (más tickets)"
+                          className="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs"
+                        >
+                          + 🎟
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        onClick={() => addToCart(p)}
+                        className="flex-1 px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 text-sm font-semibold"
+                      >
+                        Agregar
+                      </button>
+                    )}
                     {isSuper && (
                       <button
                         onClick={() => superDeleteProduct(p)}

@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import useRaffleConfig from "@/hooks/useRaffleConfig";
 import ProductCover from "@/components/products/ProductCover";
+import useOwnedProducts from "@/hooks/useOwnedProducts";
 import { typeInfo, categoryLabel } from "@/lib/product-catalog";
 
 function formatARS(cents = 0) {
@@ -23,6 +24,7 @@ export default function MarketplaceProductDetailPage() {
   const [err, setErr] = useState("");
   const [p, setP] = useState(null);
   const { ticketPrice } = useRaffleConfig();
+  const owned = useOwnedProducts();
 
   useEffect(() => {
     let abort = false;
@@ -87,13 +89,27 @@ export default function MarketplaceProductDetailPage() {
 
           <div className="flex items-center justify-between pt-2">
             <div className="text-xl font-mono">{formatARS(p.priceCents)}</div>
-            <button
-              onClick={addToCart}
-              className="px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100"
-            >
-              Agregar
-            </button>
+            {owned.has(p.id) ? (
+              <div className="flex items-center gap-2">
+                <Link href="/mis-compras" className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">
+                  ⬇ Descargar
+                </Link>
+                <button onClick={addToCart} className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-sm">
+                  Comprar otra vez
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={addToCart}
+                className="px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100"
+              >
+                Agregar
+              </button>
+            )}
           </div>
+          {owned.has(p.id) && (
+            <p className="text-sm text-emerald-200">✓ Ya lo compraste. Comprarlo otra vez solo te suma tickets.</p>
+          )}
 
           {ticketPrice && p.priceCents >= ticketPrice * 100 && (
             <div className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 text-amber-200 text-sm font-semibold px-3 py-1">

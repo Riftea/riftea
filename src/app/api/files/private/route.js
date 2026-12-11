@@ -22,10 +22,11 @@ const MIME = {
 export async function GET(req) {
   if (storageMode() !== "disk") return new Response("No disponible", { status: 404 });
   const sp = new URL(req.url).searchParams;
-  const file = await readDiskSigned({ p: sp.get("p"), e: sp.get("e"), s: sp.get("s") });
+  const n = sp.get("n") || "";
+  const file = await readDiskSigned({ p: sp.get("p"), e: sp.get("e"), s: sp.get("s"), n });
   if (!file) return new Response("Link vencido o inválido", { status: 403 });
-  const name = path.posix.basename(sp.get("p"));
-  const ext = path.extname(name).toLowerCase();
+  const name = n || path.posix.basename(sp.get("p"));
+  const ext = path.extname(sp.get("p") || "").toLowerCase();
   return new Response(file.buffer, {
     headers: {
       "Content-Type": MIME[ext] || "application/octet-stream",

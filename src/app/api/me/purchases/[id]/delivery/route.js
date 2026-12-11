@@ -6,13 +6,13 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { signedUrl } from "@/lib/private-storage";
+import { signedUrl, downloadName } from "@/lib/private-storage";
 
 const EXPIRES = Math.max(60, parseInt(process.env.DELIVERY_URL_EXPIRES || "3600", 10)); // >= 60s
 
-async function signIfPath(path) {
+async function signIfPath(path, title = "") {
   if (!path) return null;
-  return signedUrl(path, EXPIRES);
+  return signedUrl(path, EXPIRES, { name: title ? downloadName(title, path) : "" });
 }
 
 /**
@@ -81,8 +81,8 @@ export async function GET(_req, { params }) {
     }
 
     // Firmamos URLs
-    const mainSignedUrl = await signIfPath(firstWithFile.product.filePath);
-    const bonusSignedUrl = firstWithBonus ? await signIfPath(firstWithBonus.product.bonusFilePath) : null;
+    const mainSignedUrl = await signIfPath(firstWithFile.product.filePath, firstWithFile.product.title);
+    const bonusSignedUrl = firstWithBonus ? await signIfPath(firstWithBonus.product.bonusFilePath, `${firstWithBonus.product.title} - Bonus`) : null;
 
     // Actualizamos delivery (guardamos la última generación)
     const updated = await prisma.deliveryDigital.update({

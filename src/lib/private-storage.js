@@ -58,31 +58,46 @@ function secret() {
   return process.env.NEXTAUTH_SECRET || process.env.CRON_SECRET || "dev-only-secret";
 }
 
-export function signDisk(rel, exp) {
-  return crypto.createHmac("sha256", secret()).update(`${rel}|${exp}`).digest("hex");
+export function signDisk(rel, exp, name = "") {
+  return crypto.createHmac("sha256", secret()).update(`${rel}|${exp}|${name}`).digest("hex");
+}
+
+/** Nombre de descarga legible a partir del título: "Mis primeras palabras - Animales.pdf" */
+export function downloadName(title, storedPath) {
+  const ext = path.posix.extname(String(storedPath || "")).toLowerCase().slice(0, 8);
+  const base = String(title || "descarga")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9 ._-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80) || "descarga";
+  return `${base}${ext}`;
 }
 
 /** URL de descarga que vence en `expiresIn` segundos. */
-export async function signedUrl(relPath, expiresIn = 3600) {
+export async function signedUrl(relPath, expiresIn = 3600, { name = "" } = {}) {
   const rel = safeRelPath(relPath);
   if (!rel) return null;
   if (storageMode() === "disk") {
     const exp = Math.floor(Date.now() / 1000) + expiresIn;
-    const qs = new URLSearchParams({ p: rel, e: String(exp), s: signDisk(rel, exp) });
+    const qs = new URLSearchParams({ p: rel, e: String(exp), n: name, s: signDisk(rel, exp, name) });
     return `/api/files/private?${qs.toString()}`;
   }
   const sb = await supabase();
-  const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(rel, expiresIn);
+  const { data, error } = await sb.storage
+    .from(BUCKET)
+    .createSignedUrl(rel, expiresIn, name ? { download: name } : undefined);
   if (error) throw new Error("No se pudo firmar la URL");
   return data?.signedUrl || null;
 }
 
 /** Solo modo disco: valida firma y devuelve { buffer, size } o null. */
-export async function readDiskSigned({ p, e, s }) {
+export async function readDiskSigned({ p, e, s, n = "" }) {
   const rel = safeRelPath(p);
   const exp = parseInt(e || "0", 10);
   if (!rel || !exp || exp < Math.floor(Date.now() / 1000)) return null;
-  const expected = signDisk(rel, exp);
+  const expected = signDisk(rel, exp, n || "");
   const given = String(s || "");
   if (given.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected))) return null;
   const full = path.join(DISK_ROOT, rel);
