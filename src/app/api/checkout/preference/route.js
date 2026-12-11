@@ -112,24 +112,29 @@ export async function POST(req) {
         failure: failureUrl,
         pending: pendingUrl,
       },
-      ...(isLocal ? {} : { auto_return: "approved" }),
+      auto_return: "approved",
       notification_url: notificationUrl,
       statement_descriptor: "RIFTEA",
     };
 
-    const resPref = await fetch(
-      "https://api.mercadopago.com/checkout/preferences",
-      {
+    const postPref = (payload) =>
+      fetch("https://api.mercadopago.com/checkout/preferences", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${process.env.MP_ACCESS_TOKEN}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(prefPayload),
-      }
-    );
+        body: JSON.stringify(payload),
+      });
 
-    const pref = await resPref.json().catch(() => ({}));
+    let resPref = await postPref(prefPayload);
+    let pref = await resPref.json().catch(() => ({}));
+    // Algunas cuentas rechazan auto_return con URLs locales: reintentar sin vuelta automática
+    if (!resPref.ok && /auto_return|back_url/i.test(JSON.stringify(pref))) {
+      const { auto_return: _omit, ...withoutAuto } = prefPayload;
+      resPref = await postPref(withoutAuto);
+      pref = await resPref.json().catch(() => ({}));
+    }
     if (!resPref.ok) {
       console.error("MP preference error:", pref);
       await prisma.purchase.update({

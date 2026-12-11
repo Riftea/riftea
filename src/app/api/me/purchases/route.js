@@ -1,0 +1,59 @@
+// GET /api/me/purchases → mis compras de productos (con estado y tickets)
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
+import prisma from "@/lib/prisma";
+
+export async function GET() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) return Response.json({ ok: false, error: "No autenticado" }, { status: 401 });
+
+  const rows = await prisma.purchase.findMany({
+    where: { userId: session.user.id, items: { some: {} }, status: { in: ["pending", "approved", "paid"] } },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+    select: {
+      id: true,
+      amount: true,
+      status: true,
+      createdAt: true,
+      _count: { select: { tickets: true } },
+      items: {
+        select: {
+          quantity: true,
+          product: {
+            select: { id: true, title: true, type: true, coverUrl: true, category: true, filePath: true, bonusFilePath: true },
+          },
+        },
+      },
+    },
+  });
+
+  return Response.json({
+    ok: true,
+    items: rows.map((p) => {
+      const it = p.items[0];
+      return {
+        id: p.id,
+        amountCents: p.amount,
+        status: p.status === "paid" ? "approved" : p.status,
+        createdAt: p.createdAt,
+        tickets: p._count.tickets,
+        quantity: it?.quantity || 1,
+        product: it?.product
+          ? {
+              id: it.product.id,
+              title: it.product.title,
+              type: it.product.type,
+              coverUrl: it.product.coverUrl,
+              category: it.product.category,
+              hasFile: !!it.product.filePath,
+              hasBonus: !!it.product.bonusFilePath,
+            }
+          : null,
+      };
+    }),
+  });
+}

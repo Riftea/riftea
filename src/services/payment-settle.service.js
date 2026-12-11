@@ -123,3 +123,45 @@ export function isMpTestMode() {
   const tok = String(process.env.MP_ACCESS_TOKEN || "");
   return tok.startsWith("TEST-") || process.env.MP_TEST_ACCOUNT_CONFIRMED === "1";
 }
+
+/**
+ * Busca en MP los pagos de una compra por external_reference y la acredita.
+ * Sirve cuando no llegó el webhook ni el comprador volvió desde MP (ej. en local).
+ */
+export async function reconcilePurchase(purchaseId) {
+  const ref = `riftea_${purchaseId}`;
+  const data = await mpGet(
+    `/v1/payments/search?external_reference=${encodeURIComponent(ref)}&sort=date_created&criteria=desc&limit=10`
+  );
+  const results = Array.isArray(data?.results) ? data.results : [];
+  if (!results.length) return { status: "pending", justApproved: false, found: false };
+  const best =
+    results.find((r) => mapPaymentStatusToPurchaseStatus(r?.status) === "approved") || results[0];
+  const res = await settlePurchase({
+    purchaseId,
+    statusMapped: mapPaymentStatusToPurchaseStatus(best?.status),
+    meta: { paymentMethod: best?.payment_method_id ?? null, paymentId: String(best?.id || "") },
+  });
+  return { ...res, found: true };
+}
+
+/** Revisa en MP las compras pendientes recientes de un usuario. */
+export async function reconcileUserPending(userId, { days = 7, max = 10 } = {}) {
+  const since = new Date(Date.now() - days * 24 * 3600 * 1000);
+  const pending = await prisma.purchase.findMany({
+    where: { userId, status: "pending", createdAt: { gte: since } },
+    select: { id: true },
+    orderBy: { createdAt: "desc" },
+    take: max,
+  });
+  let approved = 0;
+  for (const p of pending) {
+    try {
+      const r = await reconcilePurchase(p.id);
+      if (r.justApproved) approved++;
+    } catch (e) {
+      console.error("reconcile error:", p.id, e?.message);
+    }
+  }
+  return { checked: pending.length, approved };
+}

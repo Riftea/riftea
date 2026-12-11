@@ -114,6 +114,28 @@ function MarketplaceContent() {
     };
   }, [payParam, paymentIdParam, status]);
 
+  // Si salió a pagar y volvió por su cuenta (sin "Volver al sitio"), preguntamos a MP
+  useEffect(() => {
+    if (status !== "authenticated" || payParam) return;
+    let alive = true;
+    const check = async () => {
+      try {
+        const res = await fetch("/api/me/purchases/reconcile", { method: "POST" });
+        const j = await res.json().catch(() => ({}));
+        if (alive && res.ok && j.approved > 0) {
+          setCart([]);
+          setPayBanner({ type: "ok", text: "¡Tu pago se acreditó! Ya podés descargar tu compra y usar tus tickets." });
+        }
+      } catch {}
+    };
+    check();
+    window.addEventListener("focus", check);
+    return () => {
+      alive = false;
+      window.removeEventListener("focus", check);
+    };
+  }, [status, payParam]);
+
   async function superDeleteProduct(p) {
     if (!window.confirm(`¿Eliminar "${p.title}" del marketplace?`)) return;
     try {
@@ -283,7 +305,10 @@ function MarketplaceContent() {
           >
             {payBanner.text}
             {payBanner.type === "ok" && (
-              <Link href="/mis-tickets" className="ml-3 underline font-normal">Ver mis tickets</Link>
+              <>
+                <Link href="/mis-compras" className="ml-3 underline font-normal">Descargar mi compra</Link>
+                <Link href="/mis-tickets" className="ml-3 underline font-normal">Ver mis tickets</Link>
+              </>
             )}
           </div>
         )}

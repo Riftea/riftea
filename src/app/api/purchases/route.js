@@ -209,6 +209,17 @@ export async function GET(request) {
 
     const where = {};
 
+    // Siempre con sesión. Solo admins pueden ver compras de otros.
+    const sessionGet = await getServerSession(authOptions);
+    if (!sessionGet?.user?.id) {
+      return NextResponse.json({ error: 'No autorizado. Debes iniciar sesión.', code: 'UNAUTHORIZED' }, { status: 401 });
+    }
+    const roleGet = String(sessionGet.user.role || '').toUpperCase();
+    const isAdminGet = roleGet === 'ADMIN' || roleGet === 'SUPERADMIN';
+    if (!isAdminGet && (mine !== '1' && buyerId !== sessionGet.user.id)) {
+      where.userId = sessionGet.user.id;
+    }
+
     if (mine === '1') {
       const session = await getServerSession(authOptions);
       if (!session?.user?.email) {
@@ -231,7 +242,7 @@ export async function GET(request) {
       }
 
       where.userId = dbUser.id;
-    } else if (buyerId) {
+    } else if (buyerId && isAdminGet) {
       where.userId = buyerId;
     }
 

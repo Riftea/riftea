@@ -128,20 +128,27 @@ export async function POST(req) {
       external_reference,
       back_urls,
       notification_url,
-      ...(isLocal ? {} : { auto_return: "approved" }),
+      auto_return: "approved",
       statement_descriptor: "RIFTEA",
     };
 
-    const resPref = await fetch("https://api.mercadopago.com/checkout/preferences", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${ACCESS_TOKEN}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(prefPayload),
-    });
+    const postPref = (payload) =>
+      fetch("https://api.mercadopago.com/checkout/preferences", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${ACCESS_TOKEN}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
 
-    const pref = await resPref.json().catch(() => ({}));
+    let resPref = await postPref(prefPayload);
+    let pref = await resPref.json().catch(() => ({}));
+    if (!resPref.ok && /auto_return|back_url/i.test(JSON.stringify(pref))) {
+      const { auto_return: _omit, ...withoutAuto } = prefPayload;
+      resPref = await postPref(withoutAuto);
+      pref = await resPref.json().catch(() => ({}));
+    }
     if (!resPref.ok) {
       console.error("MP preference error:", pref);
       await prisma.purchase.update({

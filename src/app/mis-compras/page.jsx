@@ -1,147 +1,175 @@
 "use client";
-
-import { useEffect, useMemo, useState } from "react";
+// /mis-compras → lo que compré: estado del pago, tickets recibidos y descarga.
+// Si hay pagos pendientes, le pregunta a Mercado Pago (sirve aunque no haya vuelto desde MP).
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSession, signIn } from "next-auth/react";
+import ProductCover from "@/components/products/ProductCover";
+import { formatARS } from "@/lib/commerce";
 
-/**
- * Normaliza una fecha ISO a algo legible (AR).
- */
 function fmtDate(d) {
   try {
-    const date = new Date(d);
-    if (Number.isNaN(date.getTime())) return "—";
-    return new Intl.DateTimeFormat("es-AR", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(date);
+    return new Date(d).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" });
   } catch {
-    return "—";
+    return "";
   }
 }
 
-/**
- * Página de "Mis compras"
- * - Carga compras del usuario autenticado desde /api/purchases (ajustá si tu endpoint es otro).
- * - Muestra botón "Descargar" que golpea /api/me/purchases/:id/delivery y abre las URLs devueltas.
- */
-export default function Page() {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [purchases, setPurchases] = useState([]);
-  const [downloading, setDownloading] = useState({}); // { [purchaseId]: boolean }
+const STATUS = {
+  approved: { text: "Pagado", cls: "bg-emerald-500/20 text-emerald-200" },
+  pending: { text: "Esperando el pago", cls: "bg-amber-400/20 text-amber-200" },
+};
 
-  useEffect(() => {
-    let abort = false;
-    async function load() {
-      setLoading(true);
+export default function MisComprasPage() {
+  const { status } = useSession();
+  const [items, setItems] = useState(null);
+  const [error, setError] = useState("");
+  const [banner, setBanner] = useState("");
+  const [downloading, setDownloading] = useState({});
+  const checkingRef = useRef(false);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch("/api/me/purchases", { cache: "no-store" });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j?.error || "No se pudieron cargar tus compras");
+      setItems(j.items || []);
       setError("");
-      try {
-        // Si tu endpoint correcto es /api/me/purchases, cambiá acá:
-        const res = await fetch("/api/purchases", { cache: "no-store" });
-        if (!res.ok) {
-          let msg = "No se pudieron cargar las compras";
-          try {
-            const err = await res.json();
-            if (err?.error) msg = err.error;
-          } catch {}
-          throw new Error(msg);
-        }
-        const data = await res.json();
-        if (!abort) setPurchases(Array.isArray(data?.items) ? data.items : data || []);
-      } catch (e) {
-        if (!abort) setError(e?.message || "Error al cargar tus compras");
-      } finally {
-        if (!abort) setLoading(false);
-      }
+      return j.items || [];
+    } catch (e) {
+      setError(e.message);
+      return [];
     }
-    load();
-    return () => {
-      abort = true;
-    };
   }, []);
 
-  async function handleDownload(p) {
+  const reconcile = useCallback(async () => {
+    if (checkingRef.current) return;
+    checkingRef.current = true;
     try {
-      setDownloading((m) => ({ ...m, [p.id]: true }));
-      const res = await fetch(`/api/me/purchases/${p.id}/delivery`, { cache: "no-store" });
-      const data = await res.json();
-      if (!res.ok) {
-        alert(data?.error || "No se pudo generar la entrega");
-        return;
+      const res = await fetch("/api/me/purchases/reconcile", { method: "POST" });
+      const j = await res.json().catch(() => ({}));
+      if (res.ok && j.approved > 0) {
+        setBanner(`🎉 ¡Pago acreditado! Ya podés descargar tu compra y usar tus tickets.`);
+        await load();
       }
-      // Abre los enlaces de entrega
-      if (data?.delivery?.mainUrl) window.open(data.delivery.mainUrl, "_blank");
-      if (data?.delivery?.bonusUrl) window.open(data.delivery.bonusUrl, "_blank");
+    } finally {
+      checkingRef.current = false;
+    }
+  }, [load]);
+
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    (async () => {
+      const list = await load();
+      if (list.some((p) => p.status === "pending")) await reconcile();
+    })();
+  }, [status, load, reconcile]);
+
+  // Mientras haya algo pendiente: revisar cada 6 s y al volver a la pestaña
+  const hasPending = (items || []).some((p) => p.status === "pending");
+  useEffect(() => {
+    if (!hasPending) return;
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") reconcile();
+    }, 6000);
+    const onFocus = () => reconcile();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [hasPending, reconcile]);
+
+  async function download(p) {
+    setDownloading((m) => ({ ...m, [p.id]: true }));
+    try {
+      const res = await fetch(`/api/me/purchases/${p.id}/delivery`, { cache: "no-store" });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j?.error || "No se pudo generar la descarga");
+      if (j?.delivery?.mainUrl) window.open(j.delivery.mainUrl, "_blank");
+      if (j?.delivery?.bonusUrl) window.open(j.delivery.bonusUrl, "_blank");
     } catch (e) {
-      alert("Error al generar la entrega");
+      alert(e.message);
     } finally {
       setDownloading((m) => ({ ...m, [p.id]: false }));
     }
   }
 
-  const hasPurchases = useMemo(() => purchases && purchases.length > 0, [purchases]);
+  if (status === "loading") return <div className="min-h-screen pt-24 text-center text-white/70">Cargando…</div>;
+  if (status !== "authenticated") {
+    return (
+      <div className="min-h-screen pt-24 text-center text-white space-y-4">
+        <p>Entrá para ver tus compras.</p>
+        <button onClick={() => signIn("google", { callbackUrl: "/mis-compras" })} className="px-5 py-2 rounded-xl bg-emerald-600 font-semibold">
+          Entrar con Google
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Mis compras</h1>
-        <Link href="/marketplace" className="text-sm underline">
-          ← Volver al marketplace
-        </Link>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 pt-24 pb-16 text-white">
+      <div className="max-w-3xl mx-auto px-4 space-y-5">
+        <div className="flex items-center justify-between">
+          <h1 className="text-3xl font-extrabold">Mis compras</h1>
+          <Link href="/marketplace" className="text-sm text-emerald-300 hover:text-emerald-200">Seguir comprando →</Link>
+        </div>
+
+        {banner && (
+          <div className="rounded-xl p-4 font-semibold bg-emerald-500/20 text-emerald-100 border border-emerald-400/40">
+            {banner} <Link href="/mis-tickets" className="underline font-normal ml-1">Ver mis tickets</Link>
+          </div>
+        )}
+        {error && <div className="rounded-xl p-3 bg-red-500/20 text-red-100">{error}</div>}
+        {items === null && !error && <p className="text-white/70">Cargando tus compras…</p>}
+        {items && items.length === 0 && <p className="text-white/70">Todavía no compraste nada.</p>}
+
+        <div className="space-y-3">
+          {(items || []).map((p) => {
+            const st = STATUS[p.status] || STATUS.pending;
+            return (
+              <div key={p.id} className="flex gap-4 rounded-2xl border border-white/10 bg-white/5 p-3">
+                <div className="w-20 shrink-0">
+                  {p.product ? <ProductCover product={p.product} showBadge={false} /> : null}
+                </div>
+                <div className="flex-1 min-w-0 space-y-1">
+                  <div className="font-bold leading-snug">{p.product?.title || "Compra"}</div>
+                  <div className="text-xs text-white/60">
+                    {fmtDate(p.createdAt)} · {formatARS(p.amountCents)}
+                    {p.quantity > 1 ? ` · ${p.quantity} unidades` : ""}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${st.cls}`}>{st.text}</span>
+                    {p.tickets > 0 && (
+                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-200">
+                        🎟 {p.tickets} {p.tickets === 1 ? "ticket" : "tickets"}
+                      </span>
+                    )}
+                  </div>
+                  {p.status === "pending" && (
+                    <p className="text-xs text-white/60">
+                      Si ya pagaste, en unos segundos se actualiza solo.
+                    </p>
+                  )}
+                </div>
+                <div className="self-center">
+                  {p.status === "approved" && p.product?.hasFile ? (
+                    <button
+                      onClick={() => download(p)}
+                      disabled={!!downloading[p.id]}
+                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-semibold text-sm disabled:opacity-50"
+                    >
+                      {downloading[p.id] ? "Generando…" : "⬇ Descargar"}
+                    </button>
+                  ) : p.status === "approved" ? (
+                    <span className="text-xs text-white/50">Sin archivo</span>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
-
-      {loading && <div className="rounded-lg border p-4">Cargando tus compras…</div>}
-
-      {!loading && error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-red-700">
-          {error}
-        </div>
-      )}
-
-      {!loading && !error && !hasPurchases && (
-        <div className="rounded-lg border p-4">
-          <p className="text-gray-700">Todavía no tenés compras.</p>
-        </div>
-      )}
-
-      {!loading && !error && hasPurchases && (
-        <div className="grid gap-4">
-          {purchases.map((p) => (
-            <div key={p.id} className="rounded-lg border p-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-              <div className="space-y-1">
-                <div className="font-medium">
-                  {p.product?.title || p.title || `Compra #${p.id}`}
-                </div>
-                <div className="text-sm text-gray-500">
-                  {fmtDate(p.createdAt)} · {p.product?.type || p.type || "—"}
-                </div>
-                {p.product?.seller?.name && (
-                  <div className="text-sm text-gray-500">Vendedor: {p.product.seller.name}</div>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2">
-                {/* Monto (si viene en centavos) */}
-                {"priceCents" in p ? (
-                  <span className="text-sm text-gray-600">
-                    {new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" })
-                      .format((Number(p.priceCents || 0)) / 100)}
-                  </span>
-                ) : null}
-
-                <button
-                  onClick={() => handleDownload(p)}
-                  disabled={!!downloading[p.id]}
-                  className="px-3 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-900 disabled:opacity-60"
-                  title="Descargar entrega"
-                >
-                  {downloading[p.id] ? "Generando..." : "Descargar"}
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
