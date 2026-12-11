@@ -5,6 +5,7 @@
 import prisma from "@/lib/prisma";
 import { TicketsService } from "@/services/tickets.service";
 import { creditReferralForPurchase } from "@/services/referral.service";
+import { creditSalesForPurchase, reverseCreditsForPurchase } from "@/services/wallet.service";
 
 function accessToken() {
   const tok = process.env.MP_ACCESS_TOKEN;
@@ -79,7 +80,18 @@ export async function settlePurchase({ purchaseId, statusMapped, meta = {} }) {
       force: true,
     });
     await creditReferralForPurchase(purchase.id);
+    await creditSalesForPurchase(purchase.id);
     return { status: "approved", justApproved: true };
+  }
+
+  // Reembolso o contracargo de una compra ya aprobada: se anulan comisiones y ventas
+  if (["refunded", "charged_back"].includes(String(statusMapped))) {
+    const prev = await prisma.purchase.findUnique({ where: { id: purchaseId }, select: { status: true } });
+    if (prev?.status === "approved") {
+      await prisma.purchase.update({ where: { id: purchaseId }, data: { ...data, status: statusMapped } });
+      await reverseCreditsForPurchase(purchaseId, statusMapped === "charged_back" ? "Contracargo" : "Reembolso");
+      return { status: statusMapped, justApproved: false };
+    }
   }
 
   // Nunca se "desaprueba" una compra ya acreditada desde acá

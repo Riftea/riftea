@@ -90,6 +90,22 @@ export async function PATCH(req) {
     data.payoutAccount = acc.account;
     data.payoutAccountType = acc.type;
     data.payoutHolder = holder;
+    // Seguridad: si cambia la cuenta, 72 h sin retiros (y aviso)
+    if (current?.payoutAccount && current.payoutAccount !== acc.account) {
+      data.payoutUpdatedAt = new Date();
+      await prisma.notification
+        .create({
+          data: {
+            userId,
+            type: "SYSTEM_ALERT",
+            subtype: "PAYOUT_CHANGED",
+            title: "🔒 Cambiaste tu cuenta de cobro",
+            message: "Por seguridad, los retiros quedan pausados 72 h. Si no fuiste vos, escribinos a Soporte ya.",
+            actionUrl: "/soporte",
+          },
+        })
+        .catch(() => {});
+    }
   }
 
   if (Object.keys(data).length === 0) return Response.json({ ok: true, ...current });

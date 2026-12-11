@@ -7,6 +7,7 @@
 // - Al aprobarse el pago se calcula la comisión (REFERRAL_PERCENT, por defecto 10%)
 //   y se avisa al referidor. La transferencia de esa plata hoy es manual.
 
+import { credit } from "@/services/wallet.service";
 import crypto from "node:crypto";
 import prisma from "@/lib/prisma";
 
@@ -93,6 +94,7 @@ export async function creditReferralForPurchase(purchaseId) {
       data: { referralAmount: amount, referralStatus: "EARNED" },
     });
     if (res.count !== 1) return null;
+    await credit({ userId: p.referrerId, kind: "REFERRAL", amountCents: amount, sourceId: purchaseId, note: "Comisión por referido" });
 
     const pesos = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" }).format(amount / 100);
     await prisma.notification
@@ -103,7 +105,7 @@ export async function creditReferralForPurchase(purchaseId) {
           subtype: "REFERRAL_EARNED",
           title: "💸 Ganaste por tu link",
           message: `Alguien compró con tu link de referido. Te corresponden ${pesos}.`,
-          actionUrl: "/referidos",
+          actionUrl: "/billetera",
           isActionable: true,
         },
       })

@@ -8,6 +8,7 @@
 // 4. Si no reclama a tiempo → EXPIRED y pasa al siguiente del ranking (suplente),
 //    salteando a quien ya haya perdido su turno.
 
+import { credit } from "@/services/wallet.service";
 import crypto from "node:crypto";
 import prisma from "@/lib/prisma";
 
@@ -189,7 +190,9 @@ export async function claimPrize(claimId, userId, { now = new Date() } = {}) {
 export async function deliverPrize(claimId, { actorId, isAdmin = false, keyword, now = new Date() }) {
   const claim = await prisma.prizeClaim.findUnique({
     where: { id: claimId },
-    include: { raffle: { select: { id: true, title: true, ownerId: true } } },
+    include: {
+      raffle: { select: { id: true, title: true, ownerId: true, prizeValue: true, owner: { select: { role: true } } } },
+    },
   });
   if (!claim) throw new Error("CLAIM_NOT_FOUND");
   if (claim.raffle.ownerId !== actorId && !isAdmin) throw new Error("NOT_ORGANIZER");
@@ -224,6 +227,18 @@ export async function deliverPrize(claimId, { actorId, isAdmin = false, keyword,
       where: { id: claim.raffleId },
       data: { payoutStatus: "RELEASED", payoutReleasedAt: now },
     });
+    // Lo recaudado para el premio pasa a la billetera del organizador (salvo sorteos de Riftea)
+    if (String(claim.raffle.owner?.role || "").toUpperCase() !== "SUPERADMIN" && claim.raffle.prizeValue > 0) {
+      await credit({
+        db: tx,
+        userId: claim.raffle.ownerId,
+        kind: "PRIZE",
+        amountCents: claim.raffle.prizeValue * 100,
+        sourceId: claim.raffleId,
+        note: `Premio entregado: ${claim.raffle.title}`,
+        now,
+      });
+    }
     await notify(tx, {
       userId: claim.userId,
       type: "SYSTEM_ALERT",
@@ -237,7 +252,7 @@ export async function deliverPrize(claimId, { actorId, isAdmin = false, keyword,
       type: "SYSTEM_ALERT",
       subtype: "PAYOUT_RELEASED",
       title: "💰 Cobro liberado",
-      message: `La palabra clave de "${claim.raffle.title}" es correcta. Lo recaudado quedó liberado para vos.`,
+      message: `La palabra clave de "${claim.raffle.title}" es correcta. Lo recaudado quedó en tu billetera.`,
       raffleId: claim.raffleId,
     });
     return { delivered: true };

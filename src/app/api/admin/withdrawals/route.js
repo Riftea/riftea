@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { maskAccount } from "@/lib/ar-ids";
+import { totalLiabilities, walletConfig } from "@/services/wallet.service";
 
 export async function GET(req) {
   const session = await getServerSession(authOptions);
@@ -13,7 +14,7 @@ export async function GET(req) {
   const st = new URL(req.url).searchParams.get("status") || "PENDING";
   const status = ["PENDING", "PAID", "REJECTED"].includes(st) ? st : "PENDING";
   const moves = await prisma.walletMove.findMany({
-    where: { kind: "WITHDRAW", status },
+    where: { kind: "WITHDRAW", status: status === "PENDING" ? { in: ["PENDING", "APPROVED"] } : status },
     orderBy: { createdAt: status === "PENDING" ? "asc" : "desc" },
     take: 200,
   });
@@ -22,8 +23,12 @@ export async function GET(req) {
     select: { id: true, name: true, email: true, dni: true, payoutHolder: true, payoutAccountType: true },
   });
   const byId = Object.fromEntries(users.map((u) => [u.id, u]));
+  const totals = await totalLiabilities();
   return Response.json({
     ok: true,
+    totals,
+    dualApprovalFromCents: walletConfig().dualApprovalFromCents,
+    me: session.user.id,
     items: moves.map((m) => ({
       ...m,
       // El admin ve la cuenta completa para transferir; el DNI enmascarado para validar titularidad

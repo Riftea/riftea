@@ -59,16 +59,22 @@ export default function WalletCard() {
   if (!w) return <div className="h-40 rounded-2xl bg-white/5 animate-pulse" />;
 
   const price = w.ticketPriceCents || 1000000;
-  const can = Math.floor(w.balanceCents / price);
-  const pct = Math.min(100, Math.round(((w.balanceCents % price) / price) * 100));
-  const toNext = price - (w.balanceCents % price);
+  const bal = Math.max(0, w.balanceCents);
+  const can = Math.floor(bal / price);
+  const pct = Math.min(100, Math.round(((bal % price) / price) * 100));
+  const toNext = price - (bal % price);
 
   return (
     <div className="rounded-2xl p-5 bg-gradient-to-br from-violet-600/30 via-fuchsia-600/20 to-amber-500/20 ring-1 ring-violet-300/30 text-white space-y-4">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <div className="text-xs uppercase tracking-widest text-white/70">Tu saldo de referidos</div>
-          <div className="text-4xl font-extrabold tabular-nums">{formatARS(w.balanceCents)}</div>
+          <div className="text-xs uppercase tracking-widest text-white/70">Tu billetera Riftea</div>
+          <div className={`text-4xl font-extrabold tabular-nums ${w.balanceCents < 0 ? "text-red-300" : ""}`}>{formatARS(w.balanceCents)}</div>
+          {w.onHoldCents > 0 && (
+            <div className="text-xs text-white/60">
+              {formatARS(w.withdrawableCents)} para transferir · {formatARS(w.onHoldCents)} se libera en hasta {w.holdDays} días
+            </div>
+          )}
         </div>
         {can > 0 && (
           <div className="rounded-full bg-amber-300 px-3 py-1 text-sm font-extrabold text-amber-950">
@@ -109,10 +115,10 @@ export default function WalletCard() {
         <span>Cada ticket vale {formatARS(price)} de saldo y sirve para cualquier sorteo.</span>
         {w.pendingWithdraw ? (
           <span className="text-amber-200">Transferencia en curso: {formatARS(w.pendingWithdraw.amountCents)}</span>
-        ) : w.balanceCents >= w.minWithdrawCents ? (
+        ) : w.withdrawableCents >= w.minWithdrawCents ? (
           confirmWithdraw ? (
             <span className="flex items-center gap-2">
-              ¿Transferir {formatARS(w.balanceCents)} a tu cuenta?
+              ¿Transferir {formatARS(w.withdrawableCents)} a tu cuenta?
               <button onClick={withdraw} className="rounded bg-white/20 px-2 py-0.5 font-semibold">Sí</button>
               <button onClick={() => setConfirmWithdraw(false)} className="underline">No</button>
             </span>
@@ -122,7 +128,7 @@ export default function WalletCard() {
             </button>
           )
         ) : (
-          <span>Transferencia desde {formatARS(w.minWithdrawCents)}</span>
+          <span>Transferencia desde {formatARS(w.minWithdrawCents)} liberados</span>
         )}
       </div>
 

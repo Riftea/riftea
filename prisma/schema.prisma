@@ -89,6 +89,7 @@ model User {
   payoutAccount     String? @map("payout_account")
   payoutAccountType String? @map("payout_account_type") // CBU | CVU | ALIAS
   payoutHolder      String? @map("payout_holder") // titular de la cuenta
+  payoutUpdatedAt   DateTime? @map("payout_updated_at") // cambio de cuenta → 72 h sin retiros
 
   // Relaciones
   tickets       Ticket[]
@@ -559,9 +560,17 @@ model PromoCode {
 model WalletMove {
   id           String    @id @default(cuid())
   userId       String    @map("user_id")
-  kind         String    // REDEEM_TICKET | WITHDRAW
-  amountCents  Int       @map("amount_cents") // siempre positivo: lo que se descuenta del saldo
-  status       String    @default("DONE") // DONE | PENDING | PAID | REJECTED
+  /// Créditos: REFERRAL | SALE | PRIZE · Débitos: REDEEM_TICKET | WITHDRAW
+  kind         String
+  amountCents  Int       @map("amount_cents") // siempre positivo; el signo lo da el kind
+  /// DONE | PENDING (retiro esperando) | APPROVED (1ª firma de 2) | PAID | REJECTED | REVERSED (contracargo)
+  status       String    @default("DONE")
+  /// Créditos: desde cuándo se puede retirar (espera anti-contracargo)
+  availableAt  DateTime? @map("available_at")
+  /// Origen (compra, sorteo) para no acreditar dos veces lo mismo
+  sourceId     String?   @map("source_id")
+  approvedById String?   @map("approved_by_id")
+  approvedAt   DateTime? @map("approved_at")
   ticketId     String?   @map("ticket_id")
   payoutAccount String?  @map("payout_account")
   note         String?
@@ -569,6 +578,7 @@ model WalletMove {
   resolvedAt   DateTime? @map("resolved_at")
   createdAt    DateTime  @default(now()) @map("created_at")
 
+  @@unique([kind, sourceId, userId])
   @@index([userId, createdAt])
   @@index([kind, status])
   @@map("wallet_moves")

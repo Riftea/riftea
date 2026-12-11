@@ -1,25 +1,60 @@
 // src/services/wallet.service.js
-// Saldo de referidos: se gana con comisiones y se usa canjeando tickets (lo principal)
-// o pidiendo una transferencia (la hace un admin a mano).
+// Billetera interna de Riftea. Un libro de movimientos que NO se edita: el saldo siempre se calcula.
+//
+// Créditos (entran):  REFERRAL (comisión por link) · SALE (venta de contenido) · PRIZE (premio entregado)
+// Débitos (salen):    REDEEM_TICKET (canje por ticket) · WITHDRAW (transferencia a su cuenta)
+//
+// Reglas de seguridad:
+//  - Cada crédito tiene un origen único (kind + sourceId): no se puede acreditar dos veces lo mismo.
+//  - Espera anti-contracargo: los créditos se pueden CANJEAR al instante pero RETIRAR recién a los N días.
+//  - Retiros: solo a la cuenta de cobro propia, con 72 h de bloqueo si la cambió, tope diario,
+//    un retiro a la vez, y doble firma de admins para montos grandes.
+//  - Contracargo / reembolso: los créditos de esa compra pasan a REVERSED. Si ya se habían usado,
+//    el saldo queda negativo y se bloquean los retiros hasta cubrirlo.
+//  - Todo débito se hace en transacción serializable: no hay doble gasto.
 import prisma from "@/lib/prisma";
 import { generateTicketData } from "@/lib/crypto.server";
 import { ticketPriceCents } from "@/lib/commerce";
 
-export const MIN_WITHDRAW_CENTS = () => ticketPriceCents(); // $10.000
+const envInt = (name, def) => {
+  const v = parseInt(String(process.env[name] ?? "").replace(/[_\s]/g, ""), 10);
+  return Number.isFinite(v) && v >= 0 ? v : def;
+};
 
-/** Saldo disponible en centavos (dentro de una transacción si se pasa `db`). */
-export async function walletBalance(userId, db = prisma) {
-  const [earned, spent] = await Promise.all([
-    db.purchase.aggregate({
-      where: { referrerId: userId, referralStatus: { in: ["EARNED", "PAID"] } },
-      _sum: { referralAmount: true },
-    }),
+export const CREDIT_KINDS = ["REFERRAL", "SALE", "PRIZE"];
+export const DEBIT_KINDS = ["REDEEM_TICKET", "WITHDRAW"];
+const LIVE = { notIn: ["REJECTED", "REVERSED"] };
+
+export const walletConfig = () => ({
+  holdDays: envInt("WALLET_HOLD_DAYS", 15),
+  sellerSharePercent: envInt("SELLER_SHARE_PERCENT", 30), // $3.000 de cada $10.000
+  minWithdrawCents: ticketPriceCents(), // $10.000
+  dailyWithdrawLimitCents: envInt("WALLET_DAILY_WITHDRAW_LIMIT", 300000) * 100,
+  dualApprovalFromCents: envInt("WALLET_DUAL_APPROVAL_FROM", 100000) * 100,
+  payoutChangeCooldownHours: envInt("WALLET_PAYOUT_COOLDOWN_HOURS", 72),
+});
+
+const addDays = (d, n) => new Date(d.getTime() + n * 24 * 3600 * 1000);
+
+/* ============================ Saldos ============================ */
+
+export async function walletBalances(userId, db = prisma, now = new Date()) {
+  const [creditsAll, creditsReady, debits] = await Promise.all([
+    db.walletMove.aggregate({ where: { userId, kind: { in: CREDIT_KINDS }, status: LIVE }, _sum: { amountCents: true } }),
     db.walletMove.aggregate({
-      where: { userId, status: { not: "REJECTED" } },
+      where: { userId, kind: { in: CREDIT_KINDS }, status: LIVE, OR: [{ availableAt: null }, { availableAt: { lte: now } }] },
       _sum: { amountCents: true },
     }),
+    db.walletMove.aggregate({ where: { userId, kind: { in: DEBIT_KINDS }, status: LIVE }, _sum: { amountCents: true } }),
   ]);
-  return Math.max(0, (earned._sum.referralAmount || 0) - (spent._sum.amountCents || 0));
+  const total = (creditsAll._sum.amountCents || 0) - (debits._sum.amountCents || 0);
+  // Lo retirable sale de lo ya liberado, descontando TODO lo gastado (criterio conservador)
+  const withdrawable = (creditsReady._sum.amountCents || 0) - (debits._sum.amountCents || 0);
+  return {
+    balanceCents: total, // puede ser negativo si hubo un contracargo después de usar el saldo
+    withdrawableCents: Math.max(0, withdrawable),
+    onHoldCents: Math.max(0, total - Math.max(0, withdrawable)),
+  };
 }
 
 async function serial(fn) {
@@ -36,13 +71,89 @@ async function serial(fn) {
   }
 }
 
-/** Canjea saldo por tickets (cada uno vale lo mismo que un ticket). */
+/* ============================ Créditos ============================ */
+
+/** Acredita una sola vez por (kind, sourceId, userId). Devuelve el movimiento o null si ya existía. */
+export async function credit({ userId, kind, amountCents, sourceId, note, db = prisma, now = new Date() }) {
+  if (!userId || !CREDIT_KINDS.includes(kind) || !(amountCents > 0) || !sourceId) return null;
+  try {
+    return await db.walletMove.create({
+      data: {
+        userId,
+        kind,
+        amountCents: Math.floor(amountCents),
+        status: "DONE",
+        sourceId: String(sourceId),
+        availableAt: addDays(now, walletConfig().holdDays),
+        note: note || null,
+      },
+    });
+  } catch (e) {
+    if (e?.code === "P2002") return null; // ya acreditado
+    throw e;
+  }
+}
+
+/** Al aprobarse una compra: la parte de cada vendedor (salvo cuando el vendedor es Riftea). */
+export async function creditSalesForPurchase(purchaseId) {
+  try {
+    const items = await prisma.purchaseItem.findMany({
+      where: { purchaseId },
+      select: {
+        quantity: true,
+        unitPrice: true,
+        product: { select: { title: true, seller: { select: { id: true, role: true } } } },
+      },
+    });
+    const pct = walletConfig().sellerSharePercent;
+    const perSeller = {};
+    for (const it of items) {
+      const s = it.product?.seller;
+      if (!s?.id || String(s.role).toUpperCase() === "SUPERADMIN") continue; // contenido propio de Riftea
+      perSeller[s.id] = (perSeller[s.id] || 0) + Math.floor((it.unitPrice * it.quantity * pct) / 100);
+    }
+    for (const [sellerId, amount] of Object.entries(perSeller)) {
+      const m = await credit({ userId: sellerId, kind: "SALE", amountCents: amount, sourceId: purchaseId, note: "Venta de contenido" });
+      if (m) {
+        const pesos = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" }).format(amount / 100);
+        await prisma.notification
+          .create({
+            data: {
+              userId: sellerId,
+              type: "SYSTEM_ALERT",
+              subtype: "SALE_EARNED",
+              title: "🛍️ ¡Vendiste contenido!",
+              message: `Te corresponden ${pesos}. Ya podés canjearlos por tickets; para transferir, en ${walletConfig().holdDays} días.`,
+              actionUrl: "/billetera",
+            },
+          })
+          .catch(() => {});
+      }
+    }
+  } catch (e) {
+    console.error(`[wallet] ventas de compra ${purchaseId}:`, e?.message || e);
+  }
+}
+
+/** Reembolso / contracargo: anula los créditos que salieron de esa compra. */
+export async function reverseCreditsForPurchase(purchaseId, reason = "Reembolso o contracargo") {
+  const r = await prisma.walletMove.updateMany({
+    where: { sourceId: purchaseId, kind: { in: ["REFERRAL", "SALE"] }, status: "DONE" },
+    data: { status: "REVERSED", note: reason },
+  });
+  if (r.count) console.warn(`[wallet] ${r.count} crédito(s) revertidos por compra ${purchaseId}`);
+  return r.count;
+}
+
+/* ============================ Débitos ============================ */
+
+/** Canjea saldo por tickets (al instante; puede usar saldo en espera). */
 export async function redeemTickets(userId, quantity = 1) {
   const qty = Math.max(1, Math.min(50, Math.trunc(quantity) || 1));
   const price = ticketPriceCents();
   return serial(async (tx) => {
-    const balance = await walletBalance(userId, tx);
-    if (balance < price * qty) throw new Error("INSUFFICIENT_BALANCE");
+    const { balanceCents } = await walletBalances(userId, tx);
+    if (balanceCents < price * qty) throw new Error("INSUFFICIENT_BALANCE");
     const created = [];
     for (let i = 0; i < qty; i++) {
       const t = generateTicketData(userId);
@@ -55,13 +166,11 @@ export async function redeemTickets(userId, quantity = 1) {
           userId,
           raffleId: null,
           status: "AVAILABLE",
-          metodoPago: "REFERRAL_CREDIT",
+          metodoPago: "WALLET",
         },
         select: { id: true, code: true },
       });
-      await tx.walletMove.create({
-        data: { userId, kind: "REDEEM_TICKET", amountCents: price, status: "DONE", ticketId: ticket.id },
-      });
+      await tx.walletMove.create({ data: { userId, kind: "REDEEM_TICKET", amountCents: price, status: "DONE", ticketId: ticket.id } });
       created.push(ticket);
     }
     await tx.notification.create({
@@ -74,37 +183,120 @@ export async function redeemTickets(userId, quantity = 1) {
         actionUrl: "/mis-tickets",
       },
     });
-    return { tickets: created, balance: balance - price * qty };
+    return { tickets: created, balance: balanceCents - price * qty };
   });
 }
 
-/** Pide transferir todo el saldo (mínimo $10.000) a la cuenta de cobro cargada. */
-export async function requestWithdraw(userId) {
-  const min = MIN_WITHDRAW_CENTS();
+/** Pide transferir todo lo retirable a su cuenta de cobro. */
+export async function requestWithdraw(userId, now = new Date()) {
+  const cfg = walletConfig();
   return serial(async (tx) => {
-    const user = await tx.user.findUnique({ where: { id: userId }, select: { payoutAccount: true } });
-    if (!user?.payoutAccount) throw new Error("PAYOUT_REQUIRED");
-    const pending = await tx.walletMove.count({ where: { userId, kind: "WITHDRAW", status: "PENDING" } });
-    if (pending > 0) throw new Error("WITHDRAW_PENDING");
-    const balance = await walletBalance(userId, tx);
-    if (balance < min) throw new Error("INSUFFICIENT_BALANCE");
-    const move = await tx.walletMove.create({
-      data: { userId, kind: "WITHDRAW", amountCents: balance, status: "PENDING", payoutAccount: user.payoutAccount },
+    const user = await tx.user.findUnique({
+      where: { id: userId },
+      select: { payoutAccount: true, payoutHolder: true, dni: true, payoutUpdatedAt: true },
     });
-    return { move, balance: 0 };
+    if (!user?.payoutAccount) throw new Error("PAYOUT_REQUIRED");
+    if (!user.dni) throw new Error("DNI_REQUIRED");
+    if (user.payoutUpdatedAt && now - user.payoutUpdatedAt < cfg.payoutChangeCooldownHours * 3600 * 1000) {
+      throw new Error("PAYOUT_COOLDOWN");
+    }
+    const open = await tx.walletMove.count({ where: { userId, kind: "WITHDRAW", status: { in: ["PENDING", "APPROVED"] } } });
+    if (open > 0) throw new Error("WITHDRAW_PENDING");
+
+    const { balanceCents, withdrawableCents } = await walletBalances(userId, tx, now);
+    if (balanceCents < 0) throw new Error("NEGATIVE_BALANCE");
+    if (withdrawableCents < cfg.minWithdrawCents) throw new Error("INSUFFICIENT_BALANCE");
+
+    const since = new Date(now.getTime() - 24 * 3600 * 1000);
+    const today = await tx.walletMove.aggregate({
+      where: { userId, kind: "WITHDRAW", status: LIVE, createdAt: { gte: since } },
+      _sum: { amountCents: true },
+    });
+    const room = cfg.dailyWithdrawLimitCents - (today._sum.amountCents || 0);
+    const amount = Math.min(withdrawableCents, room);
+    if (amount < cfg.minWithdrawCents) throw new Error("DAILY_LIMIT");
+
+    const move = await tx.walletMove.create({
+      data: {
+        userId,
+        kind: "WITHDRAW",
+        amountCents: amount,
+        status: "PENDING",
+        payoutAccount: user.payoutAccount,
+        note: user.payoutHolder ? `Titular: ${user.payoutHolder}` : null,
+      },
+    });
+    return { move };
   });
 }
+
+/**
+ * Admin resuelve un retiro. Montos grandes necesitan dos admins distintos:
+ * el primero lo deja APPROVED y el segundo lo marca PAID.
+ */
+export async function resolveWithdraw({ moveId, adminId, action, note, now = new Date() }) {
+  const cfg = walletConfig();
+  return serial(async (tx) => {
+    const m = await tx.walletMove.findUnique({ where: { id: moveId } });
+    if (!m || m.kind !== "WITHDRAW" || !["PENDING", "APPROVED"].includes(m.status)) throw new Error("NOT_OPEN");
+    if (m.userId === adminId) throw new Error("SELF_APPROVAL"); // nadie aprueba su propio retiro
+
+    if (action === "REJECT") {
+      await tx.walletMove.update({
+        where: { id: moveId },
+        data: { status: "REJECTED", note: note || "Rechazado", resolvedById: adminId, resolvedAt: now },
+      });
+      return { status: "REJECTED", move: m };
+    }
+
+    const needsTwo = m.amountCents >= cfg.dualApprovalFromCents;
+    if (needsTwo && m.status === "PENDING") {
+      await tx.walletMove.update({ where: { id: moveId }, data: { status: "APPROVED", approvedById: adminId, approvedAt: now } });
+      return { status: "APPROVED", move: m };
+    }
+    if (needsTwo && m.approvedById === adminId) throw new Error("SECOND_ADMIN_REQUIRED");
+
+    await tx.walletMove.update({ where: { id: moveId }, data: { status: "PAID", resolvedById: adminId, resolvedAt: now } });
+    return { status: "PAID", move: m };
+  });
+}
+
+/* ============================ Resumen ============================ */
 
 export async function walletSummary(userId) {
-  const [balance, moves] = await Promise.all([
-    walletBalance(userId),
-    prisma.walletMove.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 30 }),
+  const cfg = walletConfig();
+  const [bal, moves] = await Promise.all([
+    walletBalances(userId),
+    prisma.walletMove.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 50 }),
   ]);
   return {
-    balanceCents: balance,
+    ...bal,
     ticketPriceCents: ticketPriceCents(),
-    minWithdrawCents: MIN_WITHDRAW_CENTS(),
-    pendingWithdraw: moves.find((m) => m.kind === "WITHDRAW" && m.status === "PENDING") || null,
-    moves: moves.map((m) => ({ id: m.id, kind: m.kind, amountCents: m.amountCents, status: m.status, createdAt: m.createdAt })),
+    minWithdrawCents: cfg.minWithdrawCents,
+    holdDays: cfg.holdDays,
+    pendingWithdraw: moves.find((m) => m.kind === "WITHDRAW" && ["PENDING", "APPROVED"].includes(m.status)) || null,
+    moves: moves.map((m) => ({
+      id: m.id,
+      kind: m.kind,
+      credit: CREDIT_KINDS.includes(m.kind),
+      amountCents: m.amountCents,
+      status: m.status,
+      availableAt: m.availableAt,
+      note: m.note,
+      createdAt: m.createdAt,
+    })),
+  };
+}
+
+/** Para el control diario: lo que Riftea le debe a todos los usuarios. */
+export async function totalLiabilities() {
+  const [c, d, pending] = await Promise.all([
+    prisma.walletMove.aggregate({ where: { kind: { in: CREDIT_KINDS }, status: LIVE }, _sum: { amountCents: true } }),
+    prisma.walletMove.aggregate({ where: { kind: { in: DEBIT_KINDS }, status: LIVE }, _sum: { amountCents: true } }),
+    prisma.walletMove.aggregate({ where: { kind: "WITHDRAW", status: { in: ["PENDING", "APPROVED"] } }, _sum: { amountCents: true } }),
+  ]);
+  return {
+    owedCents: (c._sum.amountCents || 0) - (d._sum.amountCents || 0),
+    pendingWithdrawCents: pending._sum.amountCents || 0,
   };
 }

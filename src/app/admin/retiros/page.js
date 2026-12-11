@@ -12,11 +12,16 @@ export default function RetirosPage() {
   const [items, setItems] = useState([]);
   const [busy, setBusy] = useState({});
   const [copied, setCopied] = useState("");
+  const [meta, setMeta] = useState({ totals: null, me: null, dual: 0 });
+  const [err, setErr] = useState("");
 
   const load = useCallback(async () => {
     const r = await fetch(`/api/admin/withdrawals?status=${tab}`, { cache: "no-store" });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) setItems(j.items || []);
+    if (r.ok) {
+      setItems(j.items || []);
+      setMeta({ totals: j.totals, me: j.me, dual: j.dualApprovalFromCents || 0 });
+    }
   }, [tab]);
   useEffect(() => {
     if (allowed) load();
@@ -26,11 +31,14 @@ export default function RetirosPage() {
     const note = st === "REJECTED" ? window.prompt("Motivo (lo ve el usuario):", "El titular de la cuenta no coincide con el DNI") : null;
     if (st === "REJECTED" && note === null) return;
     setBusy((b) => ({ ...b, [it.id]: true }));
-    await fetch(`/api/admin/withdrawals/${it.id}`, {
+    setErr("");
+    const r = await fetch(`/api/admin/withdrawals/${it.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: st, note }),
+      body: JSON.stringify({ action: st === "REJECTED" ? "REJECT" : "PAY", note }),
     });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) setErr(j?.error || "No se pudo");
     setBusy((b) => ({ ...b, [it.id]: false }));
     load();
   }
@@ -41,10 +49,26 @@ export default function RetirosPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-gray-900 to-zinc-900 pt-24 pb-16 text-white">
       <div className="max-w-4xl mx-auto px-4 space-y-6">
-        <h1 className="text-3xl font-bold">💸 Transferencias de saldo</h1>
+        <h1 className="text-3xl font-bold">💸 Transferencias de billetera</h1>
         <p className="text-sm text-white/60">
           Antes de transferir, verificá que el titular de la cuenta coincida con el DNI del usuario. Después marcá como pagado.
         </p>
+        {meta.totals && (
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div className="rounded-xl bg-white/5 ring-1 ring-white/10 p-4">
+              <div className="text-xs text-white/60">Riftea le debe a usuarios (todas las billeteras)</div>
+              <div className="text-2xl font-extrabold font-mono">{formatARS(meta.totals.owedCents)}</div>
+              <div className="text-[11px] text-white/50">Tiene que haber al menos esto en tu cuenta real. Si no, frená los retiros.</div>
+            </div>
+            <div className="rounded-xl bg-white/5 ring-1 ring-white/10 p-4">
+              <div className="text-xs text-white/60">Transferencias pendientes</div>
+              <div className="text-2xl font-extrabold font-mono">{formatARS(meta.totals.pendingWithdrawCents)}</div>
+              <div className="text-[11px] text-white/50">Desde {formatARS(meta.dual)} hacen falta dos admins.</div>
+            </div>
+          </div>
+        )}
+        {err && <div className="rounded-lg bg-red-500/20 p-3 text-red-100 text-sm">{err}</div>}
+
         <div className="flex gap-2">
           {[
             ["PENDING", "Pendientes"],
@@ -80,10 +104,15 @@ export default function RetirosPage() {
                 <span className="text-white/60">Titular: {it.user?.holder || "—"} · DNI {it.user?.dniMasked || "—"}</span>
               </div>
               {it.note && <p className="text-xs text-white/60">Nota: {it.note}</p>}
+              {it.status === "APPROVED" && (
+                <p className="text-xs text-amber-200">
+                  Primera firma hecha{it.approvedById === meta.me ? " por vos: falta la de otro admin" : ". Falta la segunda"}.
+                </p>
+              )}
               {tab === "PENDING" && (
                 <div className="flex gap-2 pt-1">
                   <button onClick={() => resolve(it, "PAID")} disabled={busy[it.id]} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold disabled:opacity-50">
-                    ✓ Ya transferí
+                    {it.amountCents >= meta.dual && it.status === "PENDING" ? "✓ Aprobar (1ª firma)" : "✓ Ya transferí"}
                   </button>
                   <button onClick={() => resolve(it, "REJECTED")} disabled={busy[it.id]} className="rounded-lg bg-white/10 px-3 py-1.5 text-sm disabled:opacity-50">
                     Rechazar (devuelve el saldo)

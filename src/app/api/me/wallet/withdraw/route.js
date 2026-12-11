@@ -8,8 +8,12 @@ import { requestWithdraw } from "@/services/wallet.service";
 
 const ERR = {
   PAYOUT_REQUIRED: "Cargá tu CBU/CVU o alias en Mi perfil para poder retirar.",
+  DNI_REQUIRED: "Cargá tu DNI en Mi perfil para poder retirar.",
+  PAYOUT_COOLDOWN: "Cambiaste tu cuenta de cobro hace poco: por seguridad los retiros se habilitan 72 h después.",
   WITHDRAW_PENDING: "Ya tenés una transferencia en curso.",
-  INSUFFICIENT_BALANCE: "El mínimo para retirar es $10.000.",
+  NEGATIVE_BALANCE: "Tu saldo quedó negativo por un reembolso o contracargo. Se regulariza con tus próximas ganancias.",
+  INSUFFICIENT_BALANCE: "Todavía no tenés $10.000 liberados para retirar (lo ganado se libera a los 15 días).",
+  DAILY_LIMIT: "Llegaste al tope diario de retiros. Probá mañana.",
 };
 
 export async function POST() {
