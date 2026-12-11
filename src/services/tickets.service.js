@@ -310,9 +310,33 @@ export const TicketsService = {
       });
     });
 
-    // Notificación al usuario (una sola, no una por ticket)
+    // Notificación al usuario: una sola por compra, y si en los últimos 10 min ya hay
+    // un aviso de tickets sin leer, se suma ahí ("Recibiste 3 tickets") en vez de crear otro.
     if (notify) {
       try {
+        const recent = await prisma.notification.findFirst({
+          where: {
+            userId,
+            subtype: "TICKET_GIFT_RECEIVED",
+            read: false,
+            createdAt: { gte: new Date(Date.now() - 10 * 60 * 1000) },
+          },
+          orderBy: { createdAt: "desc" },
+          select: { id: true, meta: true },
+        });
+        if (recent) {
+          const prev = Number(recent.meta?.quantity) || 0;
+          const total = prev + numTickets;
+          await prisma.notification.update({
+            where: { id: recent.id },
+            data: {
+              message: `Recibiste ${total} ${total === 1 ? "ticket" : "tickets"} por tus compras.`,
+              meta: { ...(recent.meta || {}), quantity: total },
+              createdAt: new Date(),
+            },
+          });
+          return { created: true, ticketCount: createdTickets.length };
+        }
         await prisma.notification.create({
           data: {
             userId,
