@@ -1,7 +1,8 @@
 // src/app/admin/raffles/[id]/page.js
 "use client";
 
-import ImagePasteDrop, { normalizeImageFile } from "@/components/ui/ImagePasteDrop";
+import { normalizeImageFile } from "@/components/ui/ImagePasteDrop";
+import ImageFramer from "@/components/ui/ImageFramer";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import NextImage from "next/image";
@@ -988,64 +989,22 @@ export default function AdminRaffleEditPage() {
                 </div>
               </div>
 
-              {/* Imagen (actual + subir/tomar + RECORTAR) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-200 mb-2">Imagen actual / Preview</label>
-                  <div className="relative w-full h-56 overflow-hidden rounded-lg border border-gray-700 bg-gray-800">
-                    <NextImage
-                      src={preview || currentImageUrl || "/avatar-default.png"}
-                      alt="Imagen del sorteo"
-                      fill
-                      className="object-cover"
-                      sizes="(max-width: 768px) 100vw, 700px"
-                      // Para previews blob: evita optimización obligatoria
-                      unoptimized={Boolean(preview)}
-                    />
-                  </div>
-                  <div className="flex gap-3 mt-2">
-                    {currentImageUrl && !preview && (
-                      <button
-                        type="button"
-                        onClick={() => setCurrentImageUrl("")}
-                        className="px-3 py-2 rounded-lg border border-gray-600 bg-gray-700/40 hover:bg-gray-700/60 transition text-sm"
-                      >
-                        Quitar imagen
-                      </button>
-                    )}
-                    {(currentImageUrl || preview) && (
-                      <button
-                        type="button"
-                        onClick={openCropWithCurrent}
-                        className="px-3 py-2 rounded-lg border border-orange-600 bg-orange-600/10 hover:bg-orange-600/20 text-orange-200 transition text-sm"
-                        title="Recortar imagen actual"
-                      >
-                        Recortar imagen actual
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <label className="block text-sm font-medium text-gray-200">Nueva imagen</label>
-                  <ImagePasteDrop onFile={(f) => openCropWithFile(f)} disabled={uploading} />
-                  <label className="block text-xs text-gray-400">o elegí un archivo / sacá una foto</label>
-                  <input
-                    type="file"
-                    accept={ALLOWED_TYPES.join(",")}
-                    capture="environment"
-                    onChange={(e) => openCropWithFile(e.target.files?.[0] || null)}
-                    className="block w-full text-sm text-gray-300
-                      file:mr-4 file:py-2.5 file:px-4
-                      file:rounded-lg file:border-0
-                      file:text-sm file:font-semibold
-                      file:bg-orange-600 file:text-white
-                      hover:file:bg-orange-700"
-                    title="Formatos permitidos: JPG, PNG, WebP, AVIF (máx. 10MB)"
-                  />
-                  {imageError && <p className="mt-2 text-sm text-red-300">{imageError}</p>}
-                  {uploading && <p className="mt-2 text-xs text-gray-400">Subiendo y optimizando imagen…</p>}
-                </div>
+              {/* Imagen: un solo cuadro (clic, soltar, pegar) y encuadre arrastrando */}
+              <div>
+                <ImageFramer
+                  initialUrl={currentImageUrl}
+                  disabled={uploading}
+                  onChange={(f) => {
+                    if (f) {
+                      setFile(f);
+                    } else {
+                      setFile(null);
+                      setCurrentImageUrl("");
+                    }
+                  }}
+                />
+                {imageError && <p className="mt-2 text-sm text-red-300">{imageError}</p>}
+                {uploading && <p className="mt-2 text-xs text-gray-400">Subiendo y optimizando imagen…</p>}
               </div>
 
               {/* Botones */}

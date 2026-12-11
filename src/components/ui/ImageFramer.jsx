@@ -1,0 +1,308 @@
+"use client";
+// Un solo cuadro para la imagen del premio:
+// - clic → elegir archivo · soltar una imagen → se carga · 📋 → pegar lo copiado (o Ctrl+V)
+// - después se encuadra arrastrando la imagen dentro del cuadrado y con zoom (ruedita o barra)
+// - el resultado se exporta solo como WebP cuadrado
+import { useCallback, useEffect, useRef, useState } from "react";
+import { normalizeImageFile } from "@/components/ui/ImagePasteDrop";
+
+const OUT_SIZE = 1080;
+const MAX_ZOOM = 4;
+
+export default function ImageFramer({ initialUrl = "", onChange, disabled = false, label = "Imagen del premio" }) {
+  const boxRef = useRef(null);
+  const inputRef = useRef(null);
+  const imgRef = useRef(null);
+  const drag = useRef(null);
+  const exportTimer = useRef(null);
+
+  const [src, setSrc] = useState(""); // imagen nueva (blob URL) en edición
+  const [nat, setNat] = useState({ w: 0, h: 0 });
+  const [box, setBox] = useState(0);
+  const [zoom, setZoom] = useState(1);
+  const [off, setOff] = useState({ x: 0, y: 0 });
+  const [over, setOver] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [removed, setRemoved] = useState(false);
+
+  // Tamaño del cuadro
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBox(el.clientWidth));
+    ro.observe(el);
+    setBox(el.clientWidth);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => () => src && URL.revokeObjectURL(src), [src]);
+
+  // Geometría: la imagen siempre cubre el cuadrado
+  const base = nat.w && box ? Math.max(box / nat.w, box / nat.h) : 1;
+  const w = nat.w * base * zoom;
+  const h = nat.h * base * zoom;
+  const clamp = useCallback(
+    (o, z = zoom) => {
+      const ww = nat.w * base * z;
+      const hh = nat.h * base * z;
+      const mx = Math.max(0, (ww - box) / 2);
+      const my = Math.max(0, (hh - box) / 2);
+      return { x: Math.max(-mx, Math.min(mx, o.x)), y: Math.max(-my, Math.min(my, o.y)) };
+    },
+    [nat, base, box, zoom]
+  );
+
+  // Exporta el encuadre (con pausa, para no generar un archivo por cada pixel movido)
+  const scheduleExport = useCallback(
+    (z, o, n = nat) => {
+      clearTimeout(exportTimer.current);
+      exportTimer.current = setTimeout(async () => {
+        const img = imgRef.current;
+        if (!img || !box || !n.w) return;
+        const b = Math.max(box / n.w, box / n.h);
+        const k = OUT_SIZE / box;
+        const ww = n.w * b * z * k;
+        const hh = n.h * b * z * k;
+        const canvas = document.createElement("canvas");
+        canvas.width = OUT_SIZE;
+        canvas.height = OUT_SIZE;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, OUT_SIZE, OUT_SIZE);
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, (OUT_SIZE - ww) / 2 + o.x * k, (OUT_SIZE - hh) / 2 + o.y * k, ww, hh);
+        const blob = await new Promise((r) => canvas.toBlob(r, "image/webp", 0.9));
+        if (blob) onChange?.(new File([blob], "premio.webp", { type: "image/webp" }));
+      }, 350);
+    },
+    [box, nat, onChange]
+  );
+
+  async function load(raw) {
+    const f = await normalizeImageFile(raw);
+    if (!f) {
+      setMsg("No pude leer esa imagen. Probá con JPG o PNG.");
+      return;
+    }
+    if (f.size > 15 * 1024 * 1024) {
+      setMsg("La imagen pesa más de 15 MB.");
+      return;
+    }
+    setMsg("");
+    setRemoved(false);
+    setZoom(1);
+    setOff({ x: 0, y: 0 });
+    setNat({ w: 0, h: 0 });
+    setSrc(URL.createObjectURL(f));
+  }
+
+  // Ctrl+V en cualquier lugar de la página (solo si lo copiado es una imagen)
+  useEffect(() => {
+    if (disabled) return;
+    const onPaste = (e) => {
+      const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
+      if (!item) return;
+      e.preventDefault();
+      load(item.getAsFile());
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [disabled]);
+
+  async function pasteFromClipboard(e) {
+    e.stopPropagation();
+    try {
+      if (!navigator.clipboard?.read) throw new Error("Usá Ctrl+V para pegar.");
+      const items = await navigator.clipboard.read();
+      for (const it of items) {
+        const type = it.types.find((t) => t.startsWith("image/"));
+        if (type) return load(new File([await it.getType(type)], "imagen", { type }));
+      }
+      setMsg("No hay ninguna imagen copiada (clic derecho sobre una imagen → Copiar imagen).");
+    } catch (err) {
+      setMsg(err?.name === "NotAllowedError" ? "Permití el portapapeles o usá Ctrl+V." : err.message);
+    }
+  }
+
+  async function onDrop(e) {
+    e.preventDefault();
+    setOver(false);
+    const dt = e.dataTransfer;
+    const f = [...(dt.files || [])].find((x) => x.type.startsWith("image/"));
+    if (f) return load(f);
+    const url = (dt.getData("text/uri-list") || dt.getData("text/plain") || "").trim();
+    if (/^https?:\/\//i.test(url)) {
+      try {
+        const blob = await (await fetch(url)).blob();
+        if (blob.type.startsWith("image/")) return load(new File([blob], "imagen", { type: blob.type }));
+      } catch {}
+      setMsg("Esa página no deja copiar la imagen. Usá clic derecho → Copiar imagen y Ctrl+V.");
+    }
+  }
+
+  // Arrastrar para encuadrar; un clic sin moverse abre el selector de archivos
+  function onPointerDown(e) {
+    if (disabled) return;
+    drag.current = { x: e.clientX, y: e.clientY, o: off, moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function onPointerMove(e) {
+    const d = drag.current;
+    if (!d || !src) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true;
+    if (d.moved) setOff(clamp({ x: d.o.x + dx, y: d.o.y + dy }));
+  }
+  function onPointerUp() {
+    const d = drag.current;
+    drag.current = null;
+    if (!d) return;
+    if (!d.moved) inputRef.current?.click();
+    else scheduleExport(zoom, off);
+  }
+
+  function changeZoom(z) {
+    const nz = Math.max(1, Math.min(MAX_ZOOM, z));
+    const no = clamp(off, nz);
+    setZoom(nz);
+    setOff(no);
+    scheduleExport(nz, no);
+  }
+
+  // Ruedita del mouse = zoom (sin mover la página)
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el || !src) return;
+    const onWheel = (e) => {
+      e.preventDefault();
+      changeZoom(zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  });
+
+  const showing = src || (!removed && initialUrl);
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-medium text-gray-200">{label}</span>
+        {src && <span className="text-xs text-gray-400">Arrastrá para encuadrar · ruedita para zoom</span>}
+      </div>
+
+      <div
+        ref={boxRef}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={onDrop}
+        className={`group relative aspect-square w-full max-w-sm overflow-hidden rounded-2xl border-2 select-none touch-none ${
+          over ? "border-orange-400 ring-4 ring-orange-400/30" : showing ? "border-gray-600" : "border-dashed border-gray-600"
+        } ${src ? "cursor-grab active:cursor-grabbing bg-white" : "cursor-pointer bg-gray-800/50"} ${disabled ? "opacity-50 pointer-events-none" : ""}`}
+        title={src ? "Arrastrá para encuadrar" : "Hacé clic para elegir una imagen, o soltala acá"}
+      >
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            ref={imgRef}
+            src={src}
+            alt=""
+            draggable={false}
+            onLoad={(e) => {
+              const n = { w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight };
+              setNat(n);
+              scheduleExport(1, { x: 0, y: 0 }, n);
+            }}
+            className="absolute max-w-none pointer-events-none"
+            style={
+              nat.w
+                ? { width: w, height: h, left: (box - w) / 2 + off.x, top: (box - h) / 2 + off.y }
+                : { opacity: 0 }
+            }
+          />
+        ) : showing ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={initialUrl} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover pointer-events-none" />
+        ) : (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-center text-gray-300 px-6">
+            <span className="text-4xl">🖼️</span>
+            <b>Hacé clic o soltá una imagen</b>
+            <span className="text-xs text-gray-400">También podés pegarla con Ctrl+V</span>
+          </div>
+        )}
+
+        {/* Guía de encuadre */}
+        {src && <div className="pointer-events-none absolute inset-0 opacity-0 group-active:opacity-100 transition bg-[linear-gradient(to_right,transparent_33%,rgba(255,255,255,.35)_33%,rgba(255,255,255,.35)_calc(33%+1px),transparent_calc(33%+1px),transparent_66%,rgba(255,255,255,.35)_66%,rgba(255,255,255,.35)_calc(66%+1px),transparent_calc(66%+1px)),linear-gradient(to_bottom,transparent_33%,rgba(255,255,255,.35)_33%,rgba(255,255,255,.35)_calc(33%+1px),transparent_calc(33%+1px),transparent_66%,rgba(255,255,255,.35)_66%,rgba(255,255,255,.35)_calc(66%+1px),transparent_calc(66%+1px))]" />}
+
+        {/* Botoncitos en la esquina */}
+        <div className="absolute right-2 top-2 flex gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            onClick={pasteFromClipboard}
+            title="Pegar imagen copiada"
+            className="h-8 w-8 rounded-full bg-black/60 text-white text-sm backdrop-blur hover:bg-black/80"
+          >
+            📋
+          </button>
+          {showing && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSrc("");
+                setRemoved(true);
+                onChange?.(null);
+              }}
+              title="Quitar imagen"
+              className="h-8 w-8 rounded-full bg-black/60 text-white text-sm backdrop-blur hover:bg-black/80"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+        {showing && !src && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-2 text-center text-xs text-white opacity-0 transition group-hover:opacity-100">
+            Clic para cambiar · soltá o pegá otra imagen
+          </div>
+        )}
+      </div>
+
+      {src && nat.w > 0 && (
+        <div className="flex max-w-sm items-center gap-3">
+          <span className="text-xs text-gray-400">−</span>
+          <input
+            type="range"
+            min={1}
+            max={MAX_ZOOM}
+            step={0.01}
+            value={zoom}
+            onChange={(e) => changeZoom(parseFloat(e.target.value))}
+            className="flex-1 accent-orange-500"
+            aria-label="Zoom"
+          />
+          <span className="text-xs text-gray-400">+</span>
+        </div>
+      )}
+      {msg && <p className="text-xs text-amber-300">{msg}</p>}
+
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) load(f);
+        }}
+      />
+    </div>
+  );
+}

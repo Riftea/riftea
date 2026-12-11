@@ -1,7 +1,7 @@
 // src/app/admin/crear-sorteo/page.js
 "use client";
 
-import ImagePasteDrop from "@/components/ui/ImagePasteDrop";
+import ImageFramer from "@/components/ui/ImageFramer";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
@@ -1054,82 +1054,17 @@ export default function CrearSorteoAdminPage() {
                 )}
               </div>
 
-              {/* Imagen (archivo + recorte) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-3">
-                  <label className="block text-sm font-medium text-gray-200">Imagen del premio</label>
-                  <ImagePasteDrop
-                    disabled={loading}
-                    onFile={(f) => {
-                      setFile(f);
-                      setCroppedDataUrl("");
-                    }}
-                  />
-                  <label className="block text-xs text-gray-400">o elegí un archivo / sacá una foto</label>
-                  <input
-                    type="file"
-                    accept={ALLOWED_TYPES.join(",")}
-                    capture="environment"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0] || null;
-                      setFile(f);
-                      setCroppedDataUrl("");
-                    }}
-                    disabled={loading}
-                    className="block w-full text-sm text-gray-300
-                      file:mr-4 file:py-2.5 file:px-4
-                      file:rounded-lg file:border-0
-                      file:text-sm file:font-semibold
-                      file:bg-orange-600 file:text-white
-                      hover:file:bg-orange-700"
-                    title="Formatos permitidos: JPG, PNG, WebP, AVIF (máx. 10MB)"
-                  />
-                  {imageError && (
-                    <p className="mt-2 text-sm text-red-300">{imageError}</p>
-                  )}
-                </div>
-
-                {(preview || croppedDataUrl) && (
-                  <div className="mt-6 md:mt-0">
-                    <p className="block text-sm font-medium text-gray-200 mb-2">Previsualización</p>
-                    <div className="relative w-full h-56 overflow-hidden rounded-lg border border-gray-700 bg-gray-800">
-                      <Image
-                        src={croppedDataUrl || preview}
-                        alt="Preview"
-                        fill
-                        className="object-cover"
-                        loader={({ src }) => src}
-                        unoptimized
-                      />
-                    </div>
-
-                    <div className="flex gap-2 mt-3">
-                      <button
-                        type="button"
-                        onClick={() => setCropOpen(true)}
-                        disabled={!file || loading}
-                        className="px-3 py-2 rounded-lg bg-gray-700 border border-gray-600 text-gray-100 hover:bg-gray-600 disabled:opacity-60"
-                        title={!file ? "Primero seleccioná una imagen" : "Abrir recorte"}
-                      >
-                        Recortar imagen
-                      </button>
-                      {croppedDataUrl && (
-                        <button
-                          type="button"
-                          onClick={() => setCroppedDataUrl("")}
-                          className="px-3 py-2 rounded-lg border border-gray-600 text-gray-200 hover:bg-gray-700"
-                          title="Quitar recorte aplicado"
-                        >
-                          Quitar recorte
-                        </button>
-                      )}
-                    </div>
-
-                    {uploading && (
-                      <p className="mt-2 text-xs text-gray-400">Subiendo y optimizando imagen…</p>
-                    )}
-                  </div>
-                )}
+              {/* Imagen: un solo cuadro (clic, soltar, pegar) y encuadre arrastrando */}
+              <div>
+                <ImageFramer
+                  disabled={loading}
+                  onChange={(f) => {
+                    setFile(f || null);
+                    setCroppedDataUrl("");
+                  }}
+                />
+                {imageError && <p className="mt-2 text-sm text-red-300">{imageError}</p>}
+                {uploading && <p className="mt-2 text-xs text-gray-400">Subiendo y optimizando imagen…</p>}
               </div>
 
               {/* Términos */}
