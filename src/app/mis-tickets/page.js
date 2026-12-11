@@ -5,6 +5,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import TicketCard from "@/components/tickets/TicketCard";
 
 /* ===================== helpers de estado ===================== */
 function isRaffleActive(raffle) {
@@ -286,44 +287,28 @@ function MisTicketsContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 pt-20">
-      <style jsx global>{`
-        @keyframes shimmer {
-          0% { background-position: -200% 0; }
-          100% { background-position: 200% 0; }
-        }
-        .ticket-container:hover { transform: translateY(-3px) scale(1.01); transition: transform 0.3s ease; }
-        .ticket-pattern {
-          background-image:
-            radial-gradient(circle at 10% 20%, rgba(255,255,255,.03) 0%, transparent 20%),
-            radial-gradient(circle at 90% 80%, rgba(255,255,255,.03) 0%, transparent 20%);
-        }
-        .ticket-edge {
-          border: 1px solid transparent;
-          background-clip: padding-box, border-box;
-          background-origin: border-box;
-        }
-        .ticket-hole { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.06); }
-      `}</style>
-
+    <div className="min-h-screen bg-[#0b0d1a] bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.12),transparent_60%)] pt-20">
       <div className="max-w-6xl mx-auto px-4 py-10">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-amber-400 to-orange-500">
-              Mis Tickets
+            <h1 className="text-3xl md:text-5xl font-extrabold">
+              <span className="bg-clip-text text-transparent bg-gradient-to-r from-amber-300 to-orange-500">Mis Tickets</span>{" "}
+              <span aria-hidden>🎫</span>
             </h1>
-            <p className="text-white/60 mt-1">
-              {tickets.length} ticket{tickets.length === 1 ? "" : "s"} •{" "}
-              {buckets.participando.length} participando • {buckets.disponibles.length} disponibles •{" "}
-              {buckets.resultados.length} resultados • {buckets.usados.length} usados
+            <p className="text-white/60 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <span>{tickets.length} ticket{tickets.length === 1 ? "" : "s"}</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-400" />{buckets.participando.length} participando</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-400" />{buckets.disponibles.length} disponibles</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-slate-400" />{buckets.resultados.length} resultados</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-slate-600" />{buckets.usados.length} usados</span>
             </p>
           </div>
 
           <div className="flex gap-2">
             <Link
               href="/sorteos"
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 text-white font-bold hover:shadow-lg hover:shadow-indigo-500/25 transition-all"
+              className="px-5 py-3 rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white font-bold shadow-lg shadow-fuchsia-500/25 hover:brightness-110 transition"
             >
               Explorar sorteos públicos →
             </Link>
@@ -358,19 +343,13 @@ function MisTicketsContent() {
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all duration-300 relative overflow-hidden ${
+              className={`px-5 py-2 rounded-full text-sm font-semibold transition-all duration-300 ${
                 tab === t.id
-                  ? "bg-gradient-to-r from-amber-500 to-orange-500 text-amber-900 shadow-lg shadow-amber-500/20"
-                  : "bg-white/5 text-white/70 hover:bg-white/10"
+                  ? "bg-gradient-to-b from-amber-300 to-orange-500 text-amber-950 shadow-lg shadow-orange-500/30"
+                  : "bg-white/5 text-white/80 ring-1 ring-white/15 hover:bg-white/10"
               }`}
               type="button"
             >
-              {tab === t.id && (
-                <span
-                  className="absolute inset-0 bg-gradient-to-r from-amber-400/10 to-orange-500/10 animate-shimmer"
-                  style={{ backgroundSize: "200% auto" }}
-                />
-              )}
               {t.label}
             </button>
           ))}
@@ -423,177 +402,20 @@ function MisTicketsContent() {
 }
 
 /* ===================== grid ===================== */
-function TicketsGrid({ tickets, isSuperAdmin, asUser, onDelete, deletingId }) {
+function TicketsGrid({ tickets, isSuperAdmin, onDelete, deletingId }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      {tickets.map((t) => {
-        const display = computeDisplayStatus(t);
-        const statusLabel = LABEL_BY_DISPLAY[display] || display;
-        const tone = ticketToneByDisplay(display);
-        const code = t.displayCode || t.code || (t.uuid ? t.uuid.slice(-8) : "—");
-        const date = t.generatedAt || t.createdAt;
-
-        const raffle = t.raffle;
-        const inRaffle = !!t.raffleId;
-        const raffleActive = inRaffle && raffle && isRaffleActive(raffle);
-        const raffleFinished = inRaffle && raffle && isRaffleFinished(raffle);
-
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+      {tickets.map((t, i) => {
         const idKey = t.id || t.uuid;
-        const isDeletingThis = deletingId === idKey;
-
         return (
-          <div key={idKey} className="ticket-container relative group">
-            {/* Botón eliminar (solo superadmin) */}
-            {isSuperAdmin && (
-              <div className="absolute top-1 right-1 z-20">
-                <button
-                  type="button"
-                  onClick={() => onDelete(t)}
-                  disabled={isDeletingThis}
-                  className={`text-xs font-bold px-2 py-1 rounded-lg border transition-all ${
-                    isDeletingThis
-                      ? "border-white/20 text-white/60 bg-white/5 cursor-not-allowed"
-                      : "border-rose-500/40 text-rose-200 hover:bg-rose-500/10"
-                  }`}
-                  title={asUser ? `Eliminar ticket como ${asUser}` : "Eliminar ticket"}
-                >
-                  {isDeletingThis ? "Eliminando…" : "🗑️ Eliminar"}
-                </button>
-              </div>
-            )}
-
-            {/* Ticket horizontal compacto (proporción 3:1) */}
-            <div className="relative" style={{ paddingTop: "33.33%" }}>
-              <div
-                className={`rounded-md p-2 absolute inset-0 flex items-center transition-all duration-300 ticket-pattern ticket-edge`}
-                style={{
-                  backgroundImage: `
-                    linear-gradient(135deg, #1e293b, #0f172a),
-                    linear-gradient(to right, rgba(255,255,255,.1), ${tone.edge}, rgba(255,255,255,.1))
-                  `,
-                }}
-              >
-                {/* perforaciones visuales */}
-                <div className="absolute top-1/2 left-2 -translate-y-1/2 flex flex-col gap-1.5">
-                  {[...Array(5)].map((_, i) => (
-                    <div key={i} className="ticket-hole opacity-60" />
-                  ))}
-                </div>
-                <div className="absolute top-1/2 right-2 -translate-y-1/2 flex flex-col gap-1.5">
-                  {[...Array(5)].map((_, i) => (
-                    <div key={i} className="ticket-hole opacity-60" />
-                  ))}
-                </div>
-
-                <div className={`flex w-full h-full ${tone.glass} rounded-md`}>
-                  {/* código + estado */}
-                  <div className="flex-1 min-w-0 pr-2 p-1">
-                    <div className="flex items-center justify-between mb-1">
-                      <span
-                        className={`px-1.5 py-0.5 rounded-full text-xs font-bold ${tone.pill} backdrop-blur-sm border border-white/10`}
-                      >
-                        {statusLabel}
-                      </span>
-                      <span className="text-white/50 text-xs whitespace-nowrap">
-                        {date
-                          ? new Date(date).toLocaleDateString("es-ES", {
-                              day: "2-digit",
-                              month: "2-digit",
-                            })
-                          : "—"}
-                      </span>
-                    </div>
-
-                    <div className="font-mono text-base font-bold text-white tracking-widest relative h-6">
-                      <div className="relative z-10 flex items-center h-full">
-                        {String(code)
-                          .split("")
-                          .map((char, i) => (
-                            <span
-                              key={i}
-                              className="inline-block transition-transform duration-300 group-hover:-translate-y-px"
-                              style={{ transitionDelay: `${i * 10}ms` }}
-                            >
-                              {char}
-                            </span>
-                          ))}
-                      </div>
-                      <div
-                        className={`absolute inset-x-0 bottom-0 h-px bg-gradient-to-r ${`from-transparent via-${tone.grad} to-transparent`.replace(
-                          "via-",
-                          "via-"
-                        )} opacity-40`}
-                      />
-                    </div>
-                  </div>
-
-                  {/* bloque de sorteo / CTA */}
-                  <div className="w-44 flex-shrink-0 pl-2 border-l border-white/10 flex items-stretch">
-                    {inRaffle ? (
-                      <div className="pl-2 py-1 flex flex-col justify-center w-full">
-                        <div className="text-white font-medium text-xs truncate">
-                          <Link
-                            href={`/sorteo/${t.raffleId}`}
-                            className="hover:text-amber-300 transition-colors flex items-center gap-0.5"
-                          >
-                            {raffle?.title || "Sorteo"}
-                            <span className="opacity-0 group-hover:opacity-100 transition-opacity">→</span>
-                          </Link>
-                        </div>
-                        <div className="text-white/50 text-xs mt-0.5 flex items-center justify-between">
-                          <span>
-                            {raffleActive ? "En curso" : raffleFinished ? "Finalizado" : "—"}
-                          </span>
-                          {raffle?.endsAt && (
-                            <span className="bg-amber-500/10 px-0.5 py-0.25 rounded text-amber-200 text-[10px] whitespace-nowrap">
-                              {new Date(raffle.endsAt).toLocaleDateString("es-ES", {
-                                day: "2-digit",
-                                month: "2-digit",
-                              })}
-                            </span>
-                          )}
-                        </div>
-                        {raffleFinished && (
-                          <div className="mt-1 text-[11px]">
-                            {t.status === "WINNER" ? (
-                              <span className="text-amber-300 font-semibold">🏆 Ganador</span>
-                            ) : (
-                              <span className="text-white/60">Resultado disponible</span>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <Link
-                        href={`/sorteos?selectTicket=${encodeURIComponent(idKey)}`}
-                        className={`pl-2 rounded-l border-l border-white/10 h-full w-full flex items-center cursor-pointer hover:bg-white/5 transition-colors bg-gradient-to-br ${`from-${tone.grad}`.replace(
-                          "from-",
-                          "from-"
-                        )} bg-clip-padding`}
-                        title="Elegir un sorteo y usar este ticket"
-                      >
-                        <div className="text-center w-full">
-                          <div className="text-amber-300 text-xs font-bold flex items-center justify-center gap-0.5">
-                            <span className="animate-pulse">✨</span>
-                            Usar en sorteo
-                          </div>
-                          <div className="text-white/60 text-[10px]">Buscar sorteos públicos</div>
-                        </div>
-                      </Link>
-                    )}
-                  </div>
-                </div>
-
-                {/* cinta superior decorativa */}
-                <div
-                  className={`absolute -top-px left-0 right-0 h-1 bg-gradient-to-r ${`from-transparent via-${tone.grad} to-transparent`.replace(
-                    "via-",
-                    "via-"
-                  )} opacity-60`}
-                />
-              </div>
-            </div>
-          </div>
+          <TicketCard
+            key={idKey}
+            ticket={t}
+            display={computeDisplayStatus(t)}
+            index={i}
+            onDelete={isSuperAdmin ? onDelete : null}
+            deleting={deletingId === idKey}
+          />
         );
       })}
     </div>
