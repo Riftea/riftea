@@ -66,6 +66,10 @@ export async function POST(req) {
     const currency = "ARS";
 
     const buyerId = userId ?? (await ensureGuestUser(buyer?.email));
+    const own = lines.find((l) => l.product.sellerId && l.product.sellerId === buyerId);
+    if (own) {
+      return Response.json({ error: `"${own.product.title}" es tuyo: no podés comprártelo.` }, { status: 400 });
+    }
     // Referidos: si llegó por un link ?ref=, se anota quién trajo la compra
     const referrerId = await resolveReferrerId(req, buyerId).catch(() => null);
 

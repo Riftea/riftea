@@ -69,6 +69,7 @@ export default function MarketplaceProductDetailPage() {
 
   const inCart = p && lines.some((x) => x.id === p.id);
   const isOwned = p && owned.has(p.id);
+  const isMine = p && session?.user?.id && p.sellerId === session.user.id;
   const tickets = p && ticketPrice ? Math.floor(p.priceCents / (ticketPrice * 100)) : 0;
 
   function onAdd() {
@@ -157,7 +158,21 @@ export default function MarketplaceProductDetailPage() {
                   )}
                 </div>
 
-                {isOwned ? (
+                {isMine ? (
+                  <div className="space-y-2">
+                    <p className="text-sm text-sky-200">
+                      Es tu producto · {p.salesCount || 0} {p.salesCount === 1 ? "venta" : "ventas"}
+                    </p>
+                    <div className="grid sm:grid-cols-2 gap-2">
+                      <Link href={`/ventas/publicar?id=${p.id}`} className="text-center px-4 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 font-bold">
+                        ✏️ Editar
+                      </Link>
+                      <Link href="/ventas" className="text-center px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 font-semibold">
+                        Ver mis ventas
+                      </Link>
+                    </div>
+                  </div>
+                ) : isOwned ? (
                   <div className="space-y-2">
                     <p className="text-sm text-emerald-200">✓ Ya lo compraste.</p>
                     <div className="grid sm:grid-cols-2 gap-2">

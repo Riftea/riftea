@@ -443,6 +443,22 @@ export default function SorteoPage() {
 
   const [showParticipateModal, setShowParticipateModal] = useState(false);
   const [wantCount, setWantCount] = useState(1);
+  const [myAvailable, setMyAvailable] = useState(null); // tickets libres del usuario
+
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    let alive = true;
+    fetch("/api/tickets/my", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        const list = Array.isArray(d?.tickets) ? d.tickets : Array.isArray(d?.data) ? d.data : Array.isArray(d) ? d : [];
+        if (alive) setMyAvailable(list.filter((t) => t.status === "AVAILABLE" && !t.isUsed && !t.raffleId).length);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [session?.user?.id, showParticipateModal]);
   const [userParticipation, setUserParticipation] = useState(null);
 
   const [descOpen, setDescOpen] = useState(false);
@@ -1174,40 +1190,63 @@ export default function SorteoPage() {
                       </button>
                     </div>
 
-                    {session && (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex items-center rounded-xl ring-1 ring-white/15 bg-white/5">
-                          <button
-                            onClick={() => setWantCount((n) => Math.max(1, n - 1))}
-                            className="h-10 w-10 text-white text-lg hover:bg-white/10 rounded-l-xl"
-                            aria-label="Menos tickets"
-                          >
-                            −
-                          </button>
-                          <span className="w-10 text-center text-white font-bold tabular-nums">{wantCount}</span>
-                          <button
-                            onClick={() => setWantCount((n) => Math.min(50, n + 1))}
-                            className="h-10 w-10 text-white text-lg hover:bg-white/10 rounded-r-xl"
-                            aria-label="Más tickets"
-                          >
-                            +
-                          </button>
-                        </div>
-                        <div className="flex flex-1 items-center gap-1.5 rounded-xl ring-1 ring-white/15 bg-white/5 px-3 py-2 text-sm text-white/80">
-                          <span className="hidden sm:inline">Multiplicá tus chances</span>
-                          {[3, 5, 10].map((n) => (
+                    {session && myAvailable !== null && (
+                      myAvailable === 0 ? (
+                        <Link href="/marketplace" className="block rounded-xl ring-1 ring-amber-300/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100 hover:bg-amber-400/15">
+                          No tenés tickets libres. <b>Conseguí tickets</b> comprando contenido →
+                        </Link>
+                      ) : myAvailable > 1 ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex items-center rounded-xl ring-1 ring-white/15 bg-white/5">
                             <button
-                              key={n}
-                              onClick={() => setWantCount(n)}
-                              className={`rounded-full px-2 py-0.5 text-xs font-bold transition ${
-                                wantCount === n ? "bg-emerald-400 text-slate-900" : "bg-white/10 text-white hover:bg-white/20"
-                              }`}
+                              onClick={() => setWantCount((n) => Math.max(1, n - 1))}
+                              className="h-10 w-10 text-white text-lg hover:bg-white/10 rounded-l-xl disabled:opacity-40"
+                              disabled={wantCount <= 1}
+                              aria-label="Menos tickets"
                             >
-                              x{n}
+                              −
                             </button>
-                          ))}
+                            <span className="w-10 text-center text-white font-bold tabular-nums">{Math.min(wantCount, myAvailable)}</span>
+                            <button
+                              onClick={() => setWantCount((n) => Math.min(myAvailable, n + 1))}
+                              className="h-10 w-10 text-white text-lg hover:bg-white/10 rounded-r-xl disabled:opacity-40"
+                              disabled={wantCount >= myAvailable}
+                              aria-label="Más tickets"
+                            >
+                              +
+                            </button>
+                          </div>
+                          <div className="flex flex-1 items-center gap-1.5 rounded-xl ring-1 ring-white/15 bg-white/5 px-3 py-2 text-sm text-white/80">
+                            <span className="text-xs">Tenés <b className="text-white">{myAvailable}</b> libres</span>
+                            {[3, 5, 10].filter((n) => n <= myAvailable).map((n) => (
+                              <button
+                                key={n}
+                                onClick={() => {
+                                  setWantCount(n);
+                                  setShowParticipateModal(true);
+                                }}
+                                className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold text-white hover:bg-emerald-400 hover:text-slate-900 transition"
+                                title={`Usar ${n} tickets`}
+                              >
+                                x{n}
+                              </button>
+                            ))}
+                            {myAvailable > 1 && (
+                              <button
+                                onClick={() => {
+                                  setWantCount(myAvailable);
+                                  setShowParticipateModal(true);
+                                }}
+                                className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold text-white hover:bg-emerald-400 hover:text-slate-900 transition"
+                              >
+                                Todos
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      </div>
+                      ) : (
+                        <p className="text-xs text-white/60">Tenés 1 ticket libre.</p>
+                      )
                     )}
                     {!showRequiredCount && showSuggestedCount && (
                       <p className="text-xs text-lime-200/90">
@@ -1661,7 +1700,7 @@ export default function SorteoPage() {
         onSuccess={handleParticipationSuccess}
         minTicketsRequired={minTicketsRequired}
         minTicketsIsMandatory={minTicketsIsMandatory}
-        preselectCount={wantCount}
+        preselectCount={myAvailable ? Math.min(wantCount, myAvailable) : wantCount}
       />
     </div>
   );

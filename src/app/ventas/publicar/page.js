@@ -2,9 +2,9 @@
 // Publicar contenido digital: tipo, categoría, tapa, archivo y precio.
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import useRaffleConfig from "@/hooks/useRaffleConfig";
 import ProductCover from "@/components/products/ProductCover";
@@ -17,7 +17,16 @@ const FILE_ACCEPT = ".pdf,.epub,.zip,.html,.mp3,.wav,.mp4,.png,.jpg,.jpeg,.webp,
 const MAX_FILE_MB = 50;
 
 export default function PublicarProductoPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen pt-24 text-center text-white/70">Cargando…</div>}>
+      <PublicarProductoForm />
+    </Suspense>
+  );
+}
+
+function PublicarProductoForm() {
   const router = useRouter();
+  const editId = useSearchParams().get("id");
   const { data: session, status } = useSession();
   const { ticketPrice } = useRaffleConfig();
 
@@ -46,6 +55,34 @@ export default function PublicarProductoPage() {
       .then((j) => setNeedsPayout(j?.ok && !j.hasPayout))
       .catch(() => {});
   }, [status, isAdmin]);
+
+  // Modo edición: /ventas/publicar?id=...
+  const [loadedEdit, setLoadedEdit] = useState(!editId);
+  useEffect(() => {
+    if (!editId || status !== "authenticated") return;
+    (async () => {
+      try {
+        const res = await fetch(`/api/products/${editId}`, { cache: "no-store" });
+        const p = await res.json();
+        if (!res.ok) throw new Error(p?.error || "No se pudo cargar el producto");
+        if (!("filePath" in p)) throw new Error("Solo el autor puede editar este producto.");
+        setType(String(p.type || "FILE").toUpperCase() === "COURSE" ? "PDF_COURSE" : String(p.type || "FILE").toUpperCase());
+        setCategory(p.category || "");
+        setAgeRange(p.ageRange || "");
+        setTitle(p.title || "");
+        setDescription(p.description || "");
+        setPriceARS(String(Math.round((p.priceCents || 0) / 100)));
+        setCoverUrl(p.coverUrl || "");
+        setFilePath(p.filePath || "");
+        setFileName(p.filePath ? "Archivo actual (subí otro para reemplazarlo)" : "");
+        setBonusFilePath(p.bonusFilePath || "");
+      } catch (e) {
+        setMsg({ type: "error", text: e.message });
+      } finally {
+        setLoadedEdit(true);
+      }
+    })();
+  }, [editId, status]);
 
   // Infantil → sugerir categoría
   useEffect(() => {
@@ -114,8 +151,8 @@ export default function PublicarProductoPage() {
     }
     setBusy((b) => ({ ...b, save: true }));
     try {
-      const res = await fetch("/api/products", {
-        method: "POST",
+      const res = await fetch(editId ? `/api/products/${editId}` : "/api/products", {
+        method: editId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type,
@@ -136,14 +173,14 @@ export default function PublicarProductoPage() {
         if (j?.code === "PAYOUT_REQUIRED") setNeedsPayout(true);
         throw new Error(j?.error || "No se pudo publicar");
       }
-      router.push(`/marketplace/${j.id}`);
+      router.push(`/marketplace/${editId || j.id}`);
     } catch (err) {
       setMsg({ type: "error", text: err.message });
       setBusy((b) => ({ ...b, save: false }));
     }
   }
 
-  if (status === "loading") return <div className="min-h-screen pt-24 text-center text-white/70">Cargando…</div>;
+  if (status === "loading" || !loadedEdit) return <div className="min-h-screen pt-24 text-center text-white/70">Cargando…</div>;
   if (status !== "authenticated") {
     return (
       <div className="min-h-screen pt-24 text-center text-white space-y-4">
@@ -161,7 +198,7 @@ export default function PublicarProductoPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 pt-24 pb-16 text-white">
       <div className="max-w-5xl mx-auto px-4">
-        <h1 className="text-3xl font-extrabold mb-1">Publicar contenido digital</h1>
+        <h1 className="text-3xl font-extrabold mb-1">{editId ? "Editar contenido" : "Publicar contenido digital"}</h1>
         <p className="text-white/70 mb-6">Cada compra le regala tickets al comprador para participar en sorteos.</p>
 
         {needsPayout && (
@@ -263,7 +300,7 @@ export default function PublicarProductoPage() {
             )}
 
             <button type="submit" disabled={busy.save || busy.file || busy.cover} className="w-full py-3 rounded-xl font-extrabold bg-gradient-to-r from-lime-400 to-emerald-600 text-slate-900 disabled:opacity-50">
-              {busy.save ? "Publicando…" : "Publicar"}
+              {busy.save ? "Guardando…" : editId ? "Guardar cambios" : "Publicar"}
             </button>
           </div>
 

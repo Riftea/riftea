@@ -2,6 +2,7 @@
 // Ticket con forma de entrada: muescas a los lados, troquel punteado y talón derecho.
 // Dorado = disponible; violeta = participando; verde/dorado = ganador; gris = terminado.
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 const THEMES = {
   AVAILABLE: {
@@ -89,6 +90,7 @@ const IconTicket = () => (
 );
 
 export default function TicketCard({ ticket, display, index = 0, onDelete, deleting }) {
+  const router = useRouter();
   const t = ticket;
   const theme = THEMES[display] || THEMES.USED;
   const code = t.displayCode || t.code || (t.uuid ? t.uuid.slice(-8) : "—");
@@ -110,7 +112,17 @@ export default function TicketCard({ ticket, display, index = 0, onDelete, delet
       style={{ animationDelay: `${Math.min(index, 18) * 55}ms` }}
     >
       <div
-        className={`ticket-shape ticket-edge relative flex min-h-[124px] rounded-xl ${theme.shell} transition-transform duration-300 group-hover:-translate-y-1`}
+        role={raffle && display !== "AVAILABLE" ? "link" : undefined}
+        tabIndex={raffle && display !== "AVAILABLE" ? 0 : undefined}
+        onClick={(e) => {
+          if (!raffle || display === "AVAILABLE") return;
+          if (e.target.closest("a,button")) return; // los links internos mandan
+          router.push(display === "WINNER" ? "/premios" : `/sorteo/${raffle.id}`);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && raffle && display !== "AVAILABLE") router.push(`/sorteo/${raffle.id}`);
+        }}
+        className={`${raffle && display !== "AVAILABLE" ? "cursor-pointer" : ""} ticket-shape ticket-edge relative flex min-h-[124px] rounded-xl ${theme.shell} transition-transform duration-300 group-hover:-translate-y-1`}
         style={{ "--edge": gold ? "rgba(255,248,220,.85)" : display === "IN_RAFFLE" ? "rgba(167,139,250,.75)" : "rgba(148,163,184,.45)" }}
       >
         {gold && <div className="ticket-shine pointer-events-none absolute inset-0 rounded-xl" />}

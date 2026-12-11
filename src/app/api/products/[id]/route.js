@@ -6,6 +6,7 @@ export const revalidate = 0;
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { PUBLIC_USER_SELECT, toPublicUser } from "@/lib/public-user";
+import { isValidType, isValidCategory, AGE_RANGES } from "@/lib/product-catalog";
 import { productRuleError } from "@/lib/product-rules";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
@@ -93,16 +94,35 @@ export async function PATCH(req, { params }) {
       where: { id },
       select: { sellerId: true, type: true, priceCents: true },
     });
-    if (!existing || existing.sellerId !== session.user.id) {
+    const isSuperPatch = String(session.user.role || "").toUpperCase() === "SUPERADMIN";
+    if (!existing || (existing.sellerId !== session.user.id && !isSuperPatch)) {
       return NextResponse.json({ error: "No autorizado" }, { status: 403 });
     }
 
     const body = await req.json().catch(() => ({}));
     const data = {};
+    if (body.coverUrl !== undefined) {
+      const c = str(body.coverUrl, 512) || null;
+      if (c && !/^(\/uploads\/|https:\/\/)/.test(c)) return NextResponse.json({ error: "Tapa inválida." }, { status: 400 });
+      data.coverUrl = c;
+    }
+    if (body.category !== undefined) {
+      const c = str(body.category, 32) || null;
+      if (c && !isValidCategory(c)) return NextResponse.json({ error: "Categoría inválida." }, { status: 400 });
+      data.category = c;
+    }
+    if (body.ageRange !== undefined) {
+      const a = str(body.ageRange, 8) || null;
+      if (a && !AGE_RANGES.includes(a)) return NextResponse.json({ error: "Edad inválida." }, { status: 400 });
+      data.ageRange = a;
+    }
+    if (body.type != null && !isValidType(body.type)) {
+      return NextResponse.json({ error: "Tipo de contenido inválido." }, { status: 400 });
+    }
     if (typeof body.isActive === "boolean") data.isActive = body.isActive;
     if (body.title != null) data.title = str(body.title, 160);
     if (body.description != null) data.description = str(body.description, 4000) || null;
-    if (body.type != null) data.type = str(body.type, 32);
+    if (body.type != null) data.type = str(body.type, 32).toUpperCase();
     if (body.priceCents != null) data.priceCents = toInt(body.priceCents);
     if (body.currency != null) data.currency = str(body.currency, 8) || "ARS";
     if (body.filePath !== undefined) data.filePath = str(body.filePath, 512) || null;

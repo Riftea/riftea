@@ -299,7 +299,14 @@ function MarketplaceContent() {
                     )}
                   </div>
                   <div className="mt-2 flex items-center gap-2">
-                    {owned.has(p.id) ? (
+                    {session?.user?.id && p.sellerId === session.user.id ? (
+                      <Link
+                        href={`/ventas/publicar?id=${p.id}`}
+                        className="flex-1 text-center px-3 py-1.5 rounded-lg bg-sky-600/80 hover:bg-sky-600 text-white text-sm font-semibold"
+                      >
+                        ✏️ Editar
+                      </Link>
+                    ) : owned.has(p.id) ? (
                       <>
                         <Link
                           href="/mis-compras"

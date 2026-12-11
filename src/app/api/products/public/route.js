@@ -48,6 +48,7 @@ export async function GET(req) {
           coverUrl: true,
           category: true,
           ageRange: true,
+          sellerId: true,
         },
       }),
       prisma.product.count({ where }),
