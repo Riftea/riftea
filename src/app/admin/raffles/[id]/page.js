@@ -1,6 +1,7 @@
 // src/app/admin/raffles/[id]/page.js
 "use client";
 
+import ImagePasteDrop, { normalizeImageFile } from "@/components/ui/ImagePasteDrop";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import NextImage from "next/image";
@@ -557,8 +558,13 @@ export default function AdminRaffleEditPage() {
      CROP: helpers UI
      ======================= */
 
-  const openCropWithFile = async (f) => {
-    if (!f) return;
+  const openCropWithFile = async (raw) => {
+    if (!raw) return;
+    const f = await normalizeImageFile(raw);
+    if (!f) {
+      setImageError("No pude leer esa imagen. Probá con JPG o PNG.");
+      return;
+    }
     if (!ALLOWED_TYPES.includes(f.type)) {
       setImageError("Formato de imagen no soportado (usa JPG/PNG/WebP/AVIF)");
       return;
@@ -583,7 +589,7 @@ export default function AdminRaffleEditPage() {
       const f = await fileFromUrl(currentImageUrl, "actual.webp");
       await openCropWithFile(f);
     } catch (e) {
-      setImageError("No se pudo abrir la imagen actual para recortar");
+      setImageError("No se pudo abrir la imagen actual para recortar (puede ser de otra página). Pegá o subí una nueva.");
     }
   };
 
@@ -1020,8 +1026,10 @@ export default function AdminRaffleEditPage() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-200 mb-2">Subir / Tomar nueva imagen (con recorte)</label>
+                <div className="space-y-3">
+                  <label className="block text-sm font-medium text-gray-200">Nueva imagen</label>
+                  <ImagePasteDrop onFile={(f) => openCropWithFile(f)} disabled={uploading} />
+                  <label className="block text-xs text-gray-400">o elegí un archivo / sacá una foto</label>
                   <input
                     type="file"
                     accept={ALLOWED_TYPES.join(",")}

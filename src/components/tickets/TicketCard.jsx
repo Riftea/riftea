@@ -95,7 +95,7 @@ export default function TicketCard({ ticket, display, index = 0, onDelete, delet
   const idKey = t.id || t.uuid;
   const raffle = t.raffle;
   const gold = display === "AVAILABLE" || display === "WINNER";
-  const img = raffle?.prizeImage || raffle?.imageUrl;
+  const img = raffle?.imageUrl || raffle?.prizeImage;
 
   let raffleLine = "";
   if (raffle) {
@@ -110,7 +110,8 @@ export default function TicketCard({ ticket, display, index = 0, onDelete, delet
       style={{ animationDelay: `${Math.min(index, 18) * 55}ms` }}
     >
       <div
-        className={`ticket-shape relative flex min-h-[124px] rounded-xl ring-1 ${theme.border} ${theme.shell} transition-transform duration-300 group-hover:-translate-y-1`}
+        className={`ticket-shape ticket-edge relative flex min-h-[124px] rounded-xl ${theme.shell} transition-transform duration-300 group-hover:-translate-y-1`}
+        style={{ "--edge": gold ? "rgba(255,248,220,.85)" : display === "IN_RAFFLE" ? "rgba(167,139,250,.75)" : "rgba(148,163,184,.45)" }}
       >
         {gold && <div className="ticket-shine pointer-events-none absolute inset-0 rounded-xl" />}
 
@@ -125,8 +126,8 @@ export default function TicketCard({ ticket, display, index = 0, onDelete, delet
               <IconCal /> {fmtDay(t.generatedAt || t.createdAt)}
             </span>
           </div>
-          <div className="flex items-center gap-2 font-mono text-lg sm:text-xl font-extrabold tracking-wide">
-            <span className="truncate">{code}</span>
+          <div className="flex items-center gap-2 font-mono text-[15px] sm:text-base font-extrabold tracking-wide whitespace-nowrap">
+            <span>{code}</span>
             <span className={theme.muted}><IconTicket /></span>
           </div>
           <div className={`flex items-center justify-between ${theme.muted}`}>
@@ -141,7 +142,7 @@ export default function TicketCard({ ticket, display, index = 0, onDelete, delet
         <div className={`my-3 border-l-2 border-dashed ${theme.perforation}`} />
 
         {/* Derecha: talón */}
-        <div className="w-[44%] shrink-0 px-3 py-3 flex flex-col justify-between">
+        <div className="w-[42%] shrink-0 px-3 py-3 flex flex-col justify-between">
           {display === "AVAILABLE" ? (
             <Link
               href={`/sorteos?selectTicket=${encodeURIComponent(idKey)}`}
@@ -158,7 +159,17 @@ export default function TicketCard({ ticket, display, index = 0, onDelete, delet
                 </Link>
                 {img ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={img} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover bg-white ring-1 ring-white/30" />
+                  <img
+                    src={img}
+                    alt=""
+                    className="h-9 w-9 shrink-0 rounded-lg object-cover bg-white ring-1 ring-white/30"
+                    onError={(e) => {
+                      e.currentTarget.replaceWith(Object.assign(document.createElement("span"), {
+                        className: "h-9 w-9 shrink-0 rounded-lg bg-white/90 text-lg flex items-center justify-center",
+                        textContent: "🎁",
+                      }));
+                    }}
+                  />
                 ) : (
                   <span className="h-9 w-9 shrink-0 rounded-lg bg-white/90 text-lg flex items-center justify-center">🎁</span>
                 )}

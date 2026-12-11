@@ -1,6 +1,7 @@
 // src/app/admin/crear-sorteo/page.js
 "use client";
 
+import ImagePasteDrop from "@/components/ui/ImagePasteDrop";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
@@ -1055,8 +1056,16 @@ export default function CrearSorteoAdminPage() {
 
               {/* Imagen (archivo + recorte) */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-200 mb-2">Subir / Sacar foto (opcional)</label>
+                <div className="space-y-3">
+                  <label className="block text-sm font-medium text-gray-200">Imagen del premio</label>
+                  <ImagePasteDrop
+                    disabled={loading}
+                    onFile={(f) => {
+                      setFile(f);
+                      setCroppedDataUrl("");
+                    }}
+                  />
+                  <label className="block text-xs text-gray-400">o elegí un archivo / sacá una foto</label>
                   <input
                     type="file"
                     accept={ALLOWED_TYPES.join(",")}
