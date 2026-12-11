@@ -216,11 +216,12 @@ export async function GET(request) {
     }
     const roleGet = String(sessionGet.user.role || '').toUpperCase();
     const isAdminGet = roleGet === 'ADMIN' || roleGet === 'SUPERADMIN';
-    if (!isAdminGet && (mine !== '1' && buyerId !== sessionGet.user.id)) {
+    // Un usuario común SIEMPRE ve solo sus compras, mande lo que mande en la URL
+    if (!isAdminGet) {
       where.userId = sessionGet.user.id;
     }
 
-    if (mine === '1') {
+    if (mine === '1' && isAdminGet) {
       const session = await getServerSession(authOptions);
       if (!session?.user?.email) {
         return NextResponse.json(
