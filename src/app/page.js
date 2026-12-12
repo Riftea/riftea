@@ -1,374 +1,277 @@
-// src/app/page.js — versión sin emojis, con íconos elegantes y copy breve
+// src/app/page.js — Inicio: propuesta + sorteo destacado (elegido o el más cerca de sortearse)
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { useSession, signIn } from "next-auth/react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import CountdownTimer from "@/components/ui/CountdownTimer";
+import { useSession, signIn } from "next-auth/react";
+import ContentStrip from "@/components/products/ContentStrip";
 
-/**
- * Íconos elegantes (inline SVG) para evitar dependencias externas.
- * Mantiene un trazo uniforme (stroke) y coherencia visual a lo largo del sitio.
- */
-function Icon({ name, className = "w-5 h-5", strokeWidth = 1.75 }) {
-  const common = {
-    xmlns: "http://www.w3.org/2000/svg",
-    fill: "none",
-    viewBox: "0 0 24 24",
-    stroke: "currentColor",
-    className,
-    strokeWidth,
-    strokeLinecap: "round",
-    strokeLinejoin: "round",
-    'aria-hidden': true,
-  };
+const nf = new Intl.NumberFormat("es-AR");
 
-  switch (name) {
-    case "rocket":
-      return (
-        <svg {...common}><path d="M5 15c1.5-1.5 4.5-2.5 7-2 0-2.5.5-5.5 2-7 2-2 6-3 6-3s-1 4-3 6c-1.5 1.5-4.5 2-7 2 .5 2.5-.5 5.5-2 7-2 2-6 3-6 3s1-4 3-6Z"/><path d="M15 9l-6 6"/></svg>
-      );
-    case "search":
-      return (
-        <svg {...common}><circle cx="11" cy="11" r="7"/><path d="M21 21l-3.6-3.6"/></svg>
-      );
-    case "ticket":
-      return (
-        <svg {...common}><path d="M3 9a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v6a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2V9Z"/><path d="M12 6v12" strokeDasharray="2 3"/></svg>
-      );
-    case "sparkles":
-      return (
-        <svg {...common}><path d="M12 3l1.8 3.6L18 8.2l-3.6 1.8L12 14l-1.8-4L6 8.2l4.2-1.6L12 3Z"/><path d="M19 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2Z"/><path d="M5 16l.8 1.6L7 19l-1.2.4L5 21l-.8-1.6L3 19l1.2-.4L5 16Z"/></svg>
-      );
-    case "tools":
-      return (
-        <svg {...common}><path d="M10 10l-7 7 2 2 7-7"/><path d="M15 6l3 3"/><path d="M14 3a4 4 0 0 1 4 4l-7 7a4 4 0 0 1-4-4l7-7Z"/></svg>
-      );
-    case "users":
-      return (
-        <svg {...common}><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      );
-    case "hourglass":
-      return (
-        <svg {...common}><path d="M6 2h12M6 22h12"/><path d="M6 2a6 6 0 0 0 6 6 6 6 0 0 0 6-6"/><path d="M6 22a6 6 0 0 1 6-6 6 6 0 0 1 6 6"/></svg>
-      );
-    case "target":
-      return (
-        <svg {...common}><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
-      );
-    case "user":
-      return (
-        <svg {...common}><circle cx="12" cy="8" r="4"/><path d="M6 20a6 6 0 0 1 12 0"/></svg>
-      );
-    case "cart":
-      return (
-        <svg {...common}><path d="M6 6h15l-1.5 9H8.5L7 6Z"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>
-      );
-    case "eye":
-      return (
-        <svg {...common}><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-      );
-    case "shield":
-      return (
-        <svg {...common}><path d="M12 2l7 4v6c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6l7-4Z"/></svg>
-      );
-    default:
-      return null;
-  }
+function Ico({ d, className = "w-5 h-5" }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      {d}
+    </svg>
+  );
+}
+const I = {
+  ticket: <path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z" />,
+  users: <><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M21 20a5 5 0 0 0-4-4.9" /></>,
+  clock: <><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5M9 2h6" /></>,
+  target: <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" /><circle cx="12" cy="12" r="1" /></>,
+  sparkle: <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />,
+  key: <><circle cx="8" cy="15" r="4" /><path d="M11 12l9-9M17 6l3 3" /></>,
+  shield: <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z" />,
+  dice: <><rect x="4" y="4" width="16" height="16" rx="3" /><circle cx="9" cy="9" r="1" /><circle cx="15" cy="15" r="1" /><circle cx="15" cy="9" r="1" /><circle cx="9" cy="15" r="1" /></>,
+  book: <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM8 7h7" />,
+  trophy: <path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3" />,
+};
+
+function timeLeft(drawAt) {
+  if (!drawAt) return null;
+  const ms = new Date(drawAt).getTime() - Date.now();
+  if (ms <= 0) return "¡Ahora!";
+  const m = Math.floor(ms / 60000);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ${m % 60}m`;
+  return `${Math.floor(h / 24)}d ${h % 24}h`;
 }
 
-export default function HomePage() {
-  const { data: session, status } = useSession();
-  const role = session?.user?.role;
-  const [isAnimated, setIsAnimated] = useState(false);
-
-  // ⏳ Demo de tiempo restante del “sorteo destacado” (48 hs desde ahora)
-  const demoEndsAt = useMemo(() => new Date(Date.now() + 48 * 60 * 60 * 1000), []);
-  const demoStartAt = useMemo(() => new Date(Date.now() - 6 * 60 * 60 * 1000), []); // empezó hace 6 hs
-  const demoProgressPct = 65; // progreso visual de la barrita del panel (solo demo)
-
+function FeaturedCard({ data, loading }) {
+  const r = data?.raffle;
+  const pct = r?.maxParticipants ? Math.min(100, (r.tickets / r.maxParticipants) * 100) : 0;
+  const left = r?.maxParticipants ? Math.max(0, r.maxParticipants - r.tickets) : null;
+  const [, tick] = useState(0);
   useEffect(() => {
-    setIsAnimated(true);
-  }, []);
+    if (!r?.drawAt) return;
+    const t = setInterval(() => tick((n) => n + 1), 30000);
+    return () => clearInterval(t);
+  }, [r?.drawAt]);
 
-  if (status === "loading") {
+  if (loading) return <div className="h-[560px] rounded-3xl bg-white/70 ring-1 ring-slate-200 animate-pulse" />;
+  if (!r) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-purple-50 to-fuchsia-50">
-        <div className="relative w-48 h-48">
-          <div className="absolute inset-0 rounded-full bg-gradient-to-r from-indigo-500 to-fuchsia-500 animate-spin-slow" />
-          <div className="absolute inset-4 rounded-full bg-gray-50 flex items-center justify-center">
-            <div className="w-12 h-12 border-4 border-orange-400 border-t-transparent rounded-full animate-spin" />
-          </div>
-        </div>
+      <div className="rounded-3xl bg-white/80 ring-1 ring-slate-200 p-8 text-center shadow-xl shadow-violet-200/40">
+        <div className="text-5xl">🎁</div>
+        <h3 className="mt-3 text-xl font-bold text-slate-900">Pronto, el primer gran sorteo</h3>
+        <p className="mt-1 text-slate-500 text-sm">Mientras tanto, conseguí tickets con contenido digital.</p>
+        <Link href="/marketplace" className="mt-5 inline-block rounded-xl bg-gradient-to-r from-violet-600 to-orange-500 px-5 py-3 font-semibold text-white">
+          Ver contenido digital
+        </Link>
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-indigo-50 text-gray-900 antialiased overflow-hidden">
-      <style jsx global>{`
-        @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
-        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-        @keyframes gradient-shift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
-        .animate-shimmer { background: linear-gradient(90deg, #4f46e5, #ec4899, #f59e0b, #ec4899, #4f46e5); background-size: 300% auto; -webkit-background-clip: text; background-clip: text; animation: shimmer 8s infinite; }
-        .animate-float { animation: float 6s ease-in-out infinite; }
-        .transparency-board { background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 50%, #fff7ed 100%); background-size: 200% 200%; animation: gradient-shift 15s ease infinite; }
-        .feature-card:hover { transform: translateY(-8px) rotate3d(1, 1, 0, 2deg); box-shadow: 0 25px 50px -12px rgba(79, 70, 229, 0.25), 0 0 0 1px rgba(167, 139, 250, 0.2); }
-        .step-circle { background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%); box-shadow: 0 10px 25px -5px rgba(147, 51, 234, 0.25); }
-        .btn-gradient { background: linear-gradient(90deg, #f97316 0%, #ea580c 100%); background-size: 200% auto; transition: background-position 0.4s ease; }
-        .btn-gradient:hover { background-position: right center; }
-        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-      `}</style>
+  const stats = [
+    { ico: I.ticket, label: "Tickets participando", value: nf.format(r.tickets), tone: "bg-violet-600" },
+    { ico: I.users, label: "Participantes", value: nf.format(r.participants), tone: "bg-fuchsia-500" },
+    r.drawAt
+      ? { ico: I.clock, label: "Se sortea en", value: timeLeft(r.drawAt), tone: "bg-orange-500" }
+      : { ico: I.clock, label: "Faltan", value: left != null ? `${nf.format(left)} tickets` : "—", tone: "bg-orange-500" },
+    { ico: I.target, label: "Objetivo", value: r.maxParticipants ? `${nf.format(r.maxParticipants)} tickets` : "—", tone: "bg-sky-500" },
+  ];
 
-      <main className="max-w-6xl mx-auto px-6 py-12 relative">
-        {/* HERO con efecto de profundidad */}
-        <div className="absolute inset-0 -z-10">
-          <div className="absolute top-1/4 left-1/4 w-72 h-72 bg-fuchsia-200 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob" />
-          <div className="absolute top-1/3 right-1/4 w-80 h-80 bg-indigo-200 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-2000" />
-          <div className="absolute bottom-1/4 left-1/3 w-96 h-96 bg-orange-200 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-4000" />
+  return (
+    <div className="relative">
+      {/* Tickets flotando */}
+      <div className="home-float pointer-events-none absolute -left-10 top-1/2 hidden lg:block h-16 w-11 rotate-[-25deg] rounded-xl bg-white/70 ring-1 ring-violet-200 shadow-lg backdrop-blur" />
+      <div className="home-float-slow pointer-events-none absolute -right-8 top-20 hidden lg:block h-14 w-10 rotate-[30deg] rounded-xl bg-white/70 ring-1 ring-violet-200 shadow-lg backdrop-blur" />
+
+      <div className="relative rounded-3xl bg-white/85 backdrop-blur ring-1 ring-slate-200 p-6 shadow-[0_30px_80px_-30px_rgba(124,58,237,0.45)]">
+        <div className="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-violet-600 to-orange-500 px-4 py-1.5 text-xs font-bold text-white shadow-lg">
+          🏆 {data.reason === "featured" ? "PREMIO DESTACADO" : "A PUNTO DE SORTEARSE"}
         </div>
 
-        <section className="grid md:grid-cols-2 gap-12 items-center pt-8">
-          <div className="relative">
-            <div className="absolute -inset-1 bg-gradient-to-r from-indigo-600 to-fuchsia-600 rounded-2xl opacity-20 blur-lg" />
-            <div className="relative bg-white rounded-2xl p-1 shadow-xl border border-gray-100">
-              <div className="p-8 rounded-2xl bg-gradient-to-br from-white to-indigo-50/50">
-                <h1 className="text-4xl md:text-5xl font-extrabold leading-tight">
-                  Obtené productos digitales. <span className="animate-shimmer bg-clip-text text-transparent">Participa por premios con tus tickets.</span>
-                </h1>
-                <p className="mt-4 text-lg text-gray-700">
-                  Fotos, cursos, beats, juegos y más. Cada compra te da tickets para sorteos transparentes.
-                </p>
+        <Link href={`/sorteo/${r.id}`} className="block">
+          <div className="relative mx-auto mt-3 aspect-[4/3] w-full overflow-hidden rounded-2xl bg-gradient-to-b from-violet-100 to-orange-50">
+            {r.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={r.imageUrl} alt={r.title} className="home-float-slow absolute inset-0 h-full w-full object-contain p-4 drop-shadow-2xl" />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center text-7xl">🎁</div>
+            )}
+          </div>
+          <h3 className="mt-4 text-center text-2xl font-extrabold text-slate-900">{r.title}</h3>
+        </Link>
 
-                <div className="mt-8 flex flex-wrap gap-4">
-                  {!session ? (
-                    <>
-                      <button
-                        onClick={() => signIn("google")}
-                        className="px-6 py-3 btn-gradient text-white font-bold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-[1.03] flex items-center gap-2"
-                      >
-                        <Icon name="rocket" className="w-5 h-5" /> Iniciar sesión con Google
-                      </button>
-                      <Link
-                        href="/sorteos"
-                        className="px-6 py-3 bg-white border-2 border-gray-200 text-gray-800 font-bold rounded-xl hover:border-indigo-300 hover:shadow-md transition-all duration-300 flex items-center gap-2"
-                      >
-                        <Icon name="search" className="w-5 h-5" /> Explorar sorteos
-                      </Link>
-                    </>
-                  ) : (
-                    <>
-                      <Link
-                        href="/mis-tickets"
-                        className="px-6 py-3 btn-gradient text-white font-bold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-[1.03] flex items-center gap-2"
-                      >
-                        <Icon name="ticket" className="w-5 h-5" /> Mis tickets
-                      </Link>
-                      <Link
-                        href="/sorteos"
-                        className="px-6 py-3 bg-white border-2 border-gray-200 text-gray-800 font-bold rounded-xl hover:border-indigo-300 hover:shadow-md transition-all duration-300 flex items-center gap-2"
-                      >
-                        <Icon name="sparkles" className="w-5 h-5" /> Explorar sorteos
-                      </Link>
-                      {(role === "ADMIN" || role === "SUPERADMIN") && (
-                        <Link
-                          href="/admin"
-                          className="px-6 py-3 bg-white border-2 border-gray-200 text-gray-800 font-bold rounded-xl hover:border-indigo-300 hover:shadow-md transition-all duration-300 flex items-center gap-2"
-                        >
-                          <Icon name="tools" className="w-5 h-5" /> Panel Admin
-                        </Link>
-                      )}
-                    </>
-                  )}
-                </div>
-              </div>
+        <div className="mt-4">
+          <div className="flex justify-between text-sm">
+            <span className="text-slate-600">Progreso del sorteo</span>
+            <span className="font-bold text-slate-900">{pct.toFixed(1)}%</span>
+          </div>
+          <div className="mt-1.5 h-2.5 rounded-full bg-slate-200 overflow-hidden">
+            <div className="h-full rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-orange-500 transition-[width] duration-1000" style={{ width: `${pct}%` }} />
+          </div>
+          <div className="mt-1 flex justify-between text-xs text-slate-500">
+            <span>{nf.format(r.tickets)} / {nf.format(r.maxParticipants || 0)} tickets</span>
+            <span>{r.drawAt ? "Cupo completo: se sortea solo" : "Se sortea al completarse"}</span>
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          {stats.map((s) => (
+            <div key={s.label} className="flex items-center gap-3 rounded-2xl ring-1 ring-slate-200 bg-white px-3 py-3">
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${s.tone}`}>
+                <Ico d={s.ico} />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[11px] text-slate-500">{s.label}</span>
+                <span className="block truncate text-base font-bold text-slate-900">{s.value}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <Link
+          href={`/sorteo/${r.id}`}
+          className="mt-5 block rounded-xl bg-gradient-to-r from-violet-600 via-fuchsia-500 to-orange-500 py-3.5 text-center font-bold text-white shadow-lg shadow-fuchsia-500/25 transition hover:brightness-110"
+        >
+          Participar en este sorteo
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+export default function HomePage() {
+  const { data: session } = useSession();
+  const role = String(session?.user?.role || "").toUpperCase();
+  const isAdmin = role === "ADMIN" || role === "SUPERADMIN";
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      fetch("/api/raffles/featured", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((j) => alive && setData(j))
+        .catch(() => {})
+        .finally(() => alive && setLoading(false));
+    load();
+    const t = setInterval(() => document.visibilityState === "visible" && load(), 20000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
+
+  const players = data?.stats?.activePlayers || 0;
+
+  const pillars = [
+    { ico: I.book, title: "Contenido que sirve", text: "Cursos, libros y actividades. Lo que comprás es tuyo, lo descargás cuando quieras." },
+    { ico: I.ticket, title: "Tickets de regalo", text: "Cada $10.000 en compras te da un ticket para usar en el sorteo que elijas." },
+    { ico: I.dice, title: "Azar que se puede verificar", text: "El sorteo usa un número público (drand) y publica el orden completo." },
+    { ico: I.trophy, title: "Premio garantizado", text: "El organizador cobra recién cuando el ganador confirma que recibió el premio." },
+  ];
+
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-[#f7f6fb] text-slate-900">
+      {/* Fondo suave */}
+      <div className="pointer-events-none absolute -top-40 -left-40 h-[520px] w-[520px] rounded-full bg-orange-200/50 blur-3xl" />
+      <div className="pointer-events-none absolute top-0 right-0 h-[600px] w-[600px] rounded-full bg-violet-200/60 blur-3xl" />
+
+      <div className="relative mx-auto max-w-6xl px-4 pt-28 pb-16">
+        <div className="grid items-center gap-12 lg:grid-cols-2">
+          {/* Izquierda */}
+          <div className="home-in">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.05] tracking-tight">
+              Comprá contenido digital.
+              <span className="block bg-gradient-to-r from-violet-600 via-fuchsia-500 to-orange-500 bg-clip-text text-transparent">
+                Ganá premios con tus tickets.
+              </span>
+            </h1>
+            <p className="mt-5 max-w-lg text-lg text-slate-600">
+              Cursos, libros, actividades y más. Cada compra te regala tickets para participar en sorteos transparentes.
+            </p>
+
+            <div className="mt-8 flex flex-wrap gap-3">
+              {session ? (
+                <Link href="/mis-tickets" className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-3 font-semibold text-white shadow-lg shadow-orange-500/30 hover:bg-orange-600">
+                  <Ico d={I.ticket} /> Mis tickets
+                </Link>
+              ) : (
+                <button
+                  onClick={() => signIn("google")}
+                  className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-3 font-semibold text-white shadow-lg shadow-orange-500/30 hover:bg-orange-600"
+                >
+                  <Ico d={I.ticket} /> Empezar gratis
+                </button>
+              )}
+              <Link href="/sorteos" className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-semibold ring-1 ring-slate-300 hover:ring-slate-400">
+                <Ico d={I.sparkle} /> Explorar sorteos
+              </Link>
+              <Link href="/marketplace" className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-semibold ring-1 ring-slate-300 hover:ring-slate-400">
+                <Ico d={I.book} /> Contenido digital
+              </Link>
+              {isAdmin && (
+                <Link href="/admin" className="inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm text-slate-600 ring-1 ring-slate-200 hover:bg-white">
+                  <Ico d={I.key} className="w-4 h-4" /> Panel admin
+                </Link>
+              )}
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500">
+              {players > 0 && (
+                <span className="inline-flex items-center gap-1.5">
+                  🔥 <b className="text-slate-700">{nf.format(players)}</b> {players === 1 ? "persona participando" : "personas participando"} ahora
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1.5 text-emerald-700">
+                <Ico d={I.shield} className="w-4 h-4" /> Sorteos verificables por cualquiera
+              </span>
             </div>
           </div>
 
-          {/* Sorteo destacado (con countdown demo y progreso visual). TODO: enlazar a datos reales. */}
-          <div className="relative group">
-            <div className="absolute -inset-1 bg-gradient-to-r from-indigo-600/20 to-fuchsia-600/20 rounded-2xl blur opacity-0 group-hover:opacity-100 transition duration-500" />
-            <div className="relative bg-white rounded-2xl p-1 shadow-xl border border-gray-100">
-              <div className="p-6 rounded-2xl transparency-board">
-                <div className="h-64 md:h-72 w-full rounded-xl overflow-hidden relative">
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(167,139,250,0.15),transparent_50%)]" />
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_70%,rgba(99,102,241,0.1),transparent_50%)]" />
-
-                  <div className="h-full w-full flex flex-col items-center justify-center text-gray-700 relative z-10">
-                    <div className="text-2xl font-bold bg-gradient-to-r from-indigo-700 to-fuchsia-700 bg-clip-text text-transparent mb-2">
-                       Premio destacado ahora
-                    </div>
-
-                    {/* Barra de progreso (demo visual) */}
-                    <div className="w-full max-w-md px-4">
-                      <div className="h-3 bg-white/60 rounded-full overflow-hidden mb-4 border border-white/70">
-                        <div
-                          className="h-full bg-gradient-to-r from-indigo-500 to-fuchsia-500 transition-all duration-700"
-                          style={{ width: `${demoProgressPct}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Info compacta + countdown en panel translúcido */}
-                    <div className="flex flex-col items-center gap-2">
-                      <p className="text-sm font-medium text-gray-800">
-                        <span className="text-indigo-600 font-bold">iPhone 17 Pro Max</span>
-                      </p>
-                      <div className="mt-1 grid grid-cols-3 gap-4 text-center">
-                        <div>
-                          <div className="flex items-center justify-center gap-1 text-xl font-bold text-indigo-600">
-                            <Icon name="ticket" className="w-5 h-5" /> 368
-                          </div>
-                          <div className="text-xs text-gray-600">Tickets</div>
-                        </div>
-                        <div>
-                          <div className="flex items-center justify-center gap-1 text-xl font-bold text-fuchsia-600">
-                            <Icon name="users" className="w-5 h-5" /> 287
-                          </div>
-                          <div className="text-xs text-gray-600">Participantes</div>
-                        </div>
-                        <div className="flex flex-col items-center">
-                          <div className="flex items-center gap-1">
-                            <CountdownTimer endsAt={demoEndsAt} startAt={demoStartAt} compact />
-                          </div>
-                          <div className="text-xs text-gray-600 -mt-1">Restante</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Stats inferiores */}
-                <div className="mt-5 grid grid-cols-2 gap-4">
-                  {[
-                    { icon: "ticket", title: "Tickets participando", value: "368", color: "from-indigo-500 to-violet-500" },
-                    { icon: "users", title: "Participantes", value: "287", color: "from-fuchsia-500 to-rose-500" },
-                    { icon: "hourglass", title: "Tiempo restante", value: "2d 14h", color: "from-orange-500 to-amber-500" },
-                    { icon: "target", title: "Objetivo", value: "500 tickets", color: "from-blue-500 to-cyan-500" }
-                  ].map((stat, i) => (
-                    <div
-                      key={i}
-                      className="relative group/card p-4 bg-white rounded-xl shadow-sm border border-gray-100 hover:border-gray-200 transition-all duration-300 cursor-pointer"
-                    >
-                      <div className="absolute inset-0 bg-gradient-to-r opacity-0 group-hover/card:opacity-5 transition-opacity duration-300 rounded-xl" />
-                      <div className="flex items-center gap-3">
-                        <div className={`p-2 rounded-lg bg-gradient-to-br ${stat.color} text-white`}> 
-                          <Icon name={stat.icon} className="w-5 h-5" strokeWidth={2} />
-                        </div>
-                        <div>
-                          <p className="text-xs text-gray-500">{stat.title}</p>
-                          <p className="font-bold text-gray-800">{stat.value}</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+          {/* Derecha */}
+          <div className="home-in-late">
+            <FeaturedCard data={data} loading={loading} />
           </div>
-        </section>
+        </div>
 
-        {/* FEATURES */}
-        <section className="mt-20">
-          <h2 className="text-3xl font-bold text-center mb-12 bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-fuchsia-600">
-            Lo que nos hace simples y transparentes
-          </h2>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              { title: "Súper práctico", desc: "Comprás, recibís tickets y los aplicás en 2 clics.", icon: "sparkles", color: "from-amber-500 to-orange-500" },
-              { title: "Transparencia total", desc: "Progreso y ranking visibles para todos.", icon: "search", color: "from-indigo-500 to-violet-500" },
-              { title: "Sin letra chica", desc: "Reglas claras y auditoría disponible en cada sorteo.", icon: "shield", color: "from-fuchsia-500 to-rose-500" },
-              { title: "Rápido y seguro", desc: "Infra estable + autenticación con Google.", icon: "shield", color: "from-blue-500 to-cyan-500" }
-            ].map((f, index) => (
-              <article
-                key={f.title}
-                className={`p-6 bg-white rounded-2xl shadow-sm border border-gray-100 feature-card transition-all duration-500 cursor-pointer ${
-                  isAnimated ? "opacity-0 translate-y-4" : ""
-                }`}
-                style={{ transitionDelay: `${index * 100}ms`, animation: isAnimated ? "fadeInUp 0.5s ease forwards" : "none" }}
-              >
-                <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${f.color} flex items-center justify-center text-white mb-4`}>
-                  <Icon name={f.icon} className="w-6 h-6" strokeWidth={2} />
-                </div>
-                <h3 className="font-bold text-lg">{f.title}</h3>
-                <p className="mt-2 text-sm text-gray-600">{f.desc}</p>
-                <div className="mt-4 h-1 w-12 bg-gradient-to-r rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300" style={{ backgroundImage: `linear-gradient(to right, ${f.color.split(" ")[1]}, ${f.color.split(" ")[3]})` }} />
-              </article>
+        {/* Por qué Riftea */}
+        <section className="mt-24">
+          <h2 className="text-center text-3xl font-extrabold">Simple y transparente</h2>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {pillars.map((p) => (
+              <div key={p.title} className="rounded-2xl bg-white p-5 ring-1 ring-slate-200 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-orange-500 text-white">
+                  <Ico d={p.ico} />
+                </span>
+                <h3 className="mt-3 font-bold">{p.title}</h3>
+                <p className="mt-1 text-sm text-slate-600">{p.text}</p>
+              </div>
             ))}
           </div>
         </section>
 
-        {/* CÓMO FUNCIONA */}
-        <section className="mt-20 relative overflow-hidden rounded-3xl">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,rgba(139,92,246,0.05),transparent)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_70%,rgba(236,72,153,0.05),transparent)]" />
-
-          <div className="relative bg-gradient-to-r from-white to-indigo-50/50 p-8 rounded-3xl border border-gray-100 shadow-inner">
-            <h2 className="text-3xl font-bold text-center mb-10 bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-fuchsia-600">
-              ¿Cómo funciona?
-            </h2>
-            <div className="grid md:grid-cols-3 gap-6">
-              {[
-                { step: "1", title: "Entrás", text: "Iniciás sesión con Google.", icon: "user" },
-                { step: "2", title: "Obtenés tickets", text: "Con tus compras digitales.", icon: "cart" },
-                { step: "3", title: "Participás y ves todo", text: "Aplicás el ticket y seguís el progreso.", icon: "eye" }
-              ].map((s) => (
-                <div key={s.step} className="relative group bg-white rounded-2xl border border-gray-100 p-6 transition-all duration-300 hover:shadow-xl">
-                  <div className="absolute -top-4 -left-4 w-12 h-12 step-circle rounded-full flex items-center justify-center text-white font-bold text-xl transform -rotate-6 group-hover:rotate-0 transition-transform duration-300">
-                    {s.step}
-                  </div>
-                  <div className="pt-6">
-                    <div className="mb-4 group-hover:scale-110 transition-transform duration-300">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-white flex items-center justify-center">
-                        <Icon name={s.icon} className="w-6 h-6" strokeWidth={2} />
-                      </div>
-                    </div>
-                    <h4 className="font-bold text-xl bg-gradient-to-r from-gray-800 to-gray-600 bg-clip-text text-transparent">{s.title}</h4>
-                    <p className="mt-2 text-gray-600">{s.text}</p>
-                  </div>
-                  <div className="mt-4 h-1 w-0 bg-gradient-to-r from-indigo-500 to-fuchsia-500 group-hover:w-full transition-all duration-300" />
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-10 flex flex-wrap justify-center gap-4">
-              {!session ? (
-                <button onClick={() => signIn("google")} className="px-8 py-4 btn-gradient text-white font-bold rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 flex items-center gap-2 group">
-                  <Icon name="rocket" className="w-5 h-5" /> Empezar ahora
-                </button>
-              ) : (
-                <>
-                  <Link href="/mis-tickets" className="px-8 py-4 btn-gradient text-white font-bold rounded-2xl shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:scale-105 flex items-center gap-2">
-                    <Icon name="ticket" className="w-5 h-5" /> Ver mis tickets
-                  </Link>
-                  <Link href="/sorteos" className="px-8 py-4 bg-white border-2 border-gray-200 text-gray-800 font-bold rounded-2xl hover:border-indigo-300 hover:shadow-md transition-all duration-300 flex items-center gap-2">
-                    <Icon name="sparkles" className="w-5 h-5" /> Explorar sorteos
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
+        {/* Cómo funciona */}
+        <section className="mt-20 rounded-3xl bg-white p-8 ring-1 ring-slate-200">
+          <h2 className="text-2xl font-extrabold">Cómo funciona</h2>
+          <ol className="mt-6 grid gap-6 sm:grid-cols-3">
+            {[
+              ["1", "Comprá contenido", "Elegí un curso, libro o actividad. Te llega al instante a Mis compras."],
+              ["2", "Recibí tickets", "Por cada $10.000 te regalamos un ticket."],
+              ["3", "Participá y ganá", "Usalo en el sorteo que quieras. Cuando se completa el cupo, se sortea solo."],
+            ].map(([n, t, d]) => (
+              <li key={n} className="flex gap-4">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-lg font-extrabold text-orange-600">{n}</span>
+                <span>
+                  <span className="block font-bold">{t}</span>
+                  <span className="block text-sm text-slate-600">{d}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
         </section>
 
-        {/* FOOTER */}
-        <footer className="mt-20 text-sm text-gray-600 relative">
-          <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-indigo-200 to-transparent" />
-          <div className="border-t pt-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-gradient-to-r from-indigo-500 to-fuchsia-500 animate-pulse" />
-              <span>© {new Date().getFullYear()} Riftea — Hecho con ❤️.</span>
-            </div>
-            <div className="flex gap-6">
-              {["Privacidad", "Términos", "Contacto"].map((item) => (
-                <Link key={item} href={`/${item.toLowerCase()}`} className="relative group hover:text-gray-900 transition-colors">
-                  {item}
-                  <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-indigo-500 to-fuchsia-500 transition-all group-hover:w-full" />
-                </Link>
-              ))}
-            </div>
-          </div>
-        </footer>
-      </main>
+        {/* Contenido */}
+        <section className="mt-16 rounded-3xl bg-slate-900 p-6">
+          <ContentStrip />
+        </section>
+      </div>
     </div>
   );
 }

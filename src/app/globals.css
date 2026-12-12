@@ -81,3 +81,13 @@ body {
   .participant-card { animation: none; opacity: 1; }
   .raffle-cta::after { animation: none; }
 }
+
+/* ===== Inicio ===== */
+.home-in { animation: ticket-enter .6s cubic-bezier(.2,.8,.2,1) both; }
+.home-in-late { animation: ticket-enter .7s .15s cubic-bezier(.2,.8,.2,1) both; }
+.home-float { animation: home-float 6s ease-in-out infinite; }
+.home-float-slow { animation: home-float 8s ease-in-out infinite; }
+@keyframes home-float { 0%,100% { translate: 0 0; } 50% { translate: 0 -10px; } }
+@media (prefers-reduced-motion: reduce) {
+  .home-in, .home-in-late, .home-float, .home-float-slow { animation: none; }
+}

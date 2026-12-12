@@ -53,6 +53,7 @@ export async function GET(_req, ctx) {
     const raffle = await prisma.raffle.findUnique({
       where: { id },
       select: {
+        featured: true,
         listingStatus: true,
         listingReason: true,
         id: true,

@@ -149,6 +149,9 @@ model Raffle {
   drawnAt     DateTime?    @map("drawn_at")
 
   // ✅ Campos mínimos para sorteo seguro (commit—reveal + schedule)
+  // Sorteo destacado en el inicio (lo elige el superadmin; uno solo)
+  featured Boolean @default(false)
+
   // Código amigo: aporte por ticket propio de este sorteo (null = el general)
   potContributionPerTicket Int?    @map("pot_contribution_per_ticket")
   promoCodeId              String? @map("promo_code_id")

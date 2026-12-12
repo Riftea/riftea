@@ -1021,6 +1021,25 @@ export default function SorteoPage() {
                 </Link>
               )}
               <ShareButton raffle={raffle} variant="soft" size="sm" className="ring-1 ring-white/20 bg-white/5" />
+              {isSuperAdminUser && (
+                <button
+                  onClick={async () => {
+                    const on = !raffle?.featured;
+                    const r = await fetch(`/api/raffles/${id}/feature`, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ featured: on }),
+                    });
+                    if (r.ok) setRaffle((prev) => (prev ? { ...prev, featured: on } : prev));
+                  }}
+                  className={`px-3 py-2 rounded-lg text-sm font-semibold ring-1 ${
+                    raffle?.featured ? "bg-amber-400 text-amber-950 ring-amber-300" : "text-amber-200 ring-amber-300/40 bg-amber-400/10 hover:bg-amber-400/20"
+                  }`}
+                  title="Mostrar este sorteo en el inicio"
+                >
+                  {raffle?.featured ? "⭐ Destacado" : "☆ Destacar en inicio"}
+                </button>
+              )}
               {isSuperAdminUser ? (
                 <button
                   onClick={superDeleteRaffle}
