@@ -7,6 +7,11 @@ function mask(acc) {
   return s.length > 4 ? `${"•".repeat(Math.min(8, s.length - 4))}${s.slice(-4)}` : s;
 }
 
+const input =
+  "w-full rounded-lg px-4 py-2.5 bg-white/[0.06] border border-white/15 text-white placeholder-white/35 " +
+  "focus:outline-none focus:border-orange-400/70 focus:ring-2 focus:ring-orange-500/20 transition";
+const label = "block text-sm font-medium text-white/90 mb-1.5";
+
 export default function IdentityPayoutCard() {
   const [data, setData] = useState(null);
   const [dni, setDni] = useState("");
@@ -47,64 +52,90 @@ export default function IdentityPayoutCard() {
   }
 
   if (!data) return null;
-  const input = "w-full rounded-xl px-4 py-2.5 bg-white/10 border border-white/20 text-white placeholder-white/40";
 
   return (
-    <div className="bg-white/10 backdrop-blur-lg rounded-3xl p-8 border border-white/20 space-y-6">
-      <h3 className="text-2xl font-bold text-white">Datos personales y de cobro</h3>
+    <section className="rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-md p-6 sm:p-7">
+      <h3 className="text-xl sm:text-2xl font-bold text-white">Datos personales y de cobro</h3>
+      <p className="text-white/55 text-sm mt-1 mb-6">Información confidencial para retiros y verificación</p>
 
       {/* DNI */}
-      <div className="space-y-2">
-        <div className="text-white font-medium">DNI</div>
+      <div className="mb-6">
+        <span className={label}>
+          DNI <span className="text-white/45 font-normal text-xs">(Se pide para participar. No se muestra a nadie.)</span>
+        </span>
         {data.dni ? (
-          <p className="text-white/80 text-sm">
-            {data.dni} · <span className="text-white/60">Para cambiarlo, escribí a soporte.</span>
+          <p className="text-white/85 text-sm">
+            {data.dni} · <span className="text-white/50">Para cambiarlo, escribí a soporte.</span>
           </p>
         ) : (
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input className={input} inputMode="numeric" placeholder="Ej. 30123456" value={dni} onChange={(e) => setDni(e.target.value)} />
+          <div className="flex gap-3">
+            <input
+              className={input}
+              inputMode="numeric"
+              placeholder="Ej. 30123456"
+              value={dni}
+              onChange={(e) => setDni(e.target.value)}
+              aria-label="DNI"
+            />
             <button
               onClick={() => save({ dni })}
               disabled={saving || !dni.trim()}
-              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium disabled:opacity-50"
+              className="shrink-0 px-5 py-2.5 rounded-lg bg-gradient-to-r from-orange-500 to-purple-600 hover:brightness-110 text-white font-semibold shadow-lg shadow-orange-900/30 disabled:opacity-50 transition"
             >
               Guardar
             </button>
           </div>
         )}
-        <p className="text-white/60 text-xs">Se pide para participar. No se muestra a nadie.</p>
       </div>
 
       {/* Cobro */}
-      <div className="space-y-2">
-        <div className="text-white font-medium">Cuenta para cobrar (CBU, CVU o alias)</div>
+      <div>
+        <div className="text-sm font-semibold text-white/90 mb-3">Cuenta para cobrar (CBU, CVU o alias)</div>
         {data.payoutAccount && !editingPayout ? (
-          <p className="text-white/80 text-sm">
+          <p className="text-white/85 text-sm">
             {data.payoutAccountType} {data.payoutAccountType === "ALIAS" ? data.payoutAccount : mask(data.payoutAccount)} · titular{" "}
-            {data.payoutHolder}{" "}
-            <button onClick={() => setEditingPayout(true)} className="underline text-white/70 ml-2">
+            {data.payoutHolder}
+            <button onClick={() => setEditingPayout(true)} className="ml-3 text-orange-400 hover:text-orange-300 font-medium">
               Cambiar
             </button>
           </p>
         ) : (
-          <div className="grid sm:grid-cols-2 gap-2">
-            <input className={input} placeholder="CBU/CVU (22 números) o alias" value={account} onChange={(e) => setAccount(e.target.value)} />
-            <input className={input} placeholder="Nombre del titular" value={holder} onChange={(e) => setHolder(e.target.value)} />
+          <>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <label className="block">
+                <span className={label}>CBU / CVU o Alias</span>
+                <input
+                  className={input}
+                  placeholder="CBU/CVU (22 números) o alias"
+                  value={account}
+                  onChange={(e) => setAccount(e.target.value)}
+                />
+              </label>
+              <label className="block">
+                <span className={label}>Nombre del titular</span>
+                <input
+                  className={input}
+                  placeholder="Nombre completo del titular de la cuenta"
+                  value={holder}
+                  onChange={(e) => setHolder(e.target.value)}
+                />
+              </label>
+            </div>
             <button
               onClick={() => save({ payoutAccount: account, payoutHolder: holder })}
               disabled={saving || !account.trim() || !holder.trim()}
-              className="sm:col-span-2 px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-medium disabled:opacity-50"
+              className="mt-4 px-5 py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-semibold shadow-lg shadow-orange-900/30 disabled:opacity-50 transition"
             >
-              Guardar cuenta de cobro
+              Guardar datos de cobro
             </button>
-          </div>
+          </>
         )}
-        <p className="text-white/60 text-xs">
+        <p className="text-white/45 text-xs mt-3">
           Obligatoria para organizar sorteos o vender contenido. Ahí recibís lo recaudado y las comisiones de referidos.
         </p>
       </div>
 
-      {msg && <p className={`text-sm ${msg.ok ? "text-green-200" : "text-red-200"}`}>{msg.text}</p>}
-    </div>
+      {msg && <p className={`text-sm mt-4 ${msg.ok ? "text-green-300" : "text-red-300"}`}>{msg.text}</p>}
+    </section>
   );
 }

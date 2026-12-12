@@ -2,7 +2,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import IdentityPayoutCard from "@/components/profile/IdentityPayoutCard";
-import { useSession } from "next-auth/react";
+import { useSession, signOut } from "next-auth/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 
@@ -22,6 +23,14 @@ export default function PerfilPage() {
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(null);
   const [updateLoading, setUpdateLoading] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  // Aviso propio de la página (en lugar de los cuadros del navegador)
+  const notify = (text, ok = false) => {
+    setToast({ text, ok });
+    clearTimeout(notify._t);
+    notify._t = setTimeout(() => setToast(null), 3500);
+  };
 
   const isSuperAdmin = session?.user?.role === "SUPERADMIN";
 
@@ -67,11 +76,11 @@ export default function PerfilPage() {
     const file = e.target.files[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
-        alert("La imagen debe ser menor a 5MB");
+        notify("La imagen debe ser menor a 5MB");
         return;
       }
       if (!file.type.startsWith("image/")) {
-        alert("Solo se permiten archivos de imagen");
+        notify("Solo se permiten archivos de imagen");
         return;
       }
       setPhotoFile(file);
@@ -129,13 +138,13 @@ export default function PerfilPage() {
 
   const updateDisplayName = async () => {
     if (!canChangeName()) {
-      alert(`Podrás cambiar tu nombre nuevamente el ${getNextNameChangeDate()}`);
+      notify(`Podrás cambiar tu nombre nuevamente el ${getNextNameChangeDate()}`);
       return;
     }
 
     const trimmed = newDisplayName.trim();
     if (trimmed.length < 2) {
-      alert("El nombre debe tener al menos 2 caracteres");
+      notify("El nombre debe tener al menos 2 caracteres");
       return;
     }
 
@@ -167,9 +176,9 @@ export default function PerfilPage() {
 
       await refreshEverywhere({ name: trimmed });
       setIsEditingName(false);
-      alert("Nombre actualizado correctamente");
+      notify("Nombre actualizado correctamente", true);
     } catch (err) {
-      alert("Error al actualizar nombre: " + (err?.message || "desconocido"));
+      notify("Error al actualizar nombre: " + (err?.message || "desconocido"));
     } finally {
       setUpdateLoading(false);
     }
@@ -200,9 +209,9 @@ export default function PerfilPage() {
       setIsEditingPhoto(false);
       setPhotoFile(null);
       setPhotoPreview(null);
-      alert("Foto actualizada correctamente");
+      notify("Foto actualizada correctamente", true);
     } catch (err) {
-      alert("Error al actualizar foto: " + (err?.message || "desconocido"));
+      notify("Error al actualizar foto: " + (err?.message || "desconocido"));
     } finally {
       setUpdateLoading(false);
     }
@@ -210,7 +219,7 @@ export default function PerfilPage() {
 
   const updateWhatsApp = async () => {
     if (!validateWhatsApp(newWhatsApp)) {
-      alert("Por favor ingresa un número de WhatsApp válido (10-15 dígitos)");
+      notify("Por favor ingresa un número de WhatsApp válido (10-15 dígitos)");
       return;
     }
 
@@ -233,33 +242,27 @@ export default function PerfilPage() {
 
       await refreshEverywhere({ whatsapp: newWhatsApp });
       setIsEditingWhatsApp(false);
-      alert("WhatsApp actualizado correctamente");
+      notify("WhatsApp actualizado correctamente", true);
     } catch (err) {
-      alert("Error al actualizar WhatsApp: " + (err?.message || "desconocido"));
+      notify("Error al actualizar WhatsApp: " + (err?.message || "desconocido"));
     } finally {
       setUpdateLoading(false);
     }
   };
 
+  const bg = "min-h-screen pt-20 bg-[#13111f] bg-[radial-gradient(ellipse_at_85%_0%,rgba(234,88,12,0.28),transparent_55%),radial-gradient(ellipse_at_10%_60%,rgba(88,28,135,0.35),transparent_55%)]";
+  const card = "rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-md";
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900 pt-20">
-        <div className="container mx-auto px-4 py-8">
-          <div className="animate-pulse">
-            <div className="bg-white/10 rounded-3xl p-8">
-              <div className="flex items-center gap-6 mb-8">
-                <div className="w-24 h-24 bg-white/20 rounded-full"></div>
-                <div className="space-y-3">
-                  <div className="h-8 bg-white/20 rounded w-48"></div>
-                  <div className="h-4 bg-white/20 rounded w-32"></div>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {[...Array(6)].map((_, i) => (
-                  <div key={i} className="h-24 bg-white/20 rounded-2xl"></div>
-                ))}
-              </div>
-            </div>
+      <div className={bg}>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 animate-pulse space-y-6">
+          <div className="h-10 w-48 bg-white/10 rounded" />
+          <div className={`${card} h-40`} />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className={`${card} h-28`} />
+            ))}
           </div>
         </div>
       </div>
@@ -268,11 +271,9 @@ export default function PerfilPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900 pt-20">
-        <div className="container mx-auto px-4 py-8">
-          <div className="bg-red-500/20 border border-red-500/50 rounded-3xl p-8 text-center">
-            <p className="text-red-300">Error: {error}</p>
-          </div>
+      <div className={bg}>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+          <div className="rounded-2xl border border-red-500/40 bg-red-500/10 p-8 text-center text-red-300">Error: {error}</div>
         </div>
       </div>
     );
@@ -282,317 +283,302 @@ export default function PerfilPage() {
   const stats = userStats || {};
   const displayName = (stats.displayName ?? user?.name) || "";
   const displayWhatsApp = stats.whatsapp ?? user?.whatsapp;
+  const role = user?.role;
+  const roleBadge =
+    role === "SUPERADMIN"
+      ? { text: "Super Admin", cls: "border-orange-400/60 bg-orange-500/15 text-orange-300" }
+      : role === "ADMIN"
+      ? { text: "Admin", cls: "border-sky-400/60 bg-sky-500/15 text-sky-300" }
+      : { text: "Usuario", cls: "border-white/25 bg-white/10 text-white/80" };
+
+  const statCards = [
+    { value: stats.totalTickets || 0, title: "Tickets Activos", sub: "En sorteos vigentes", tile: "bg-orange-500/15 border-orange-400/40 text-orange-400", icon: <IconTicket /> },
+    { value: stats.totalRaffles || 0, title: "Sorteos Creados", sub: "Como organizador", tile: "bg-purple-500/20 border-purple-400/40 text-purple-300", icon: <IconTarget /> },
+    { value: stats.rafflesWon || 0, title: "Sorteos Ganados", sub: stats.rafflesWon ? "¡Felicitaciones!" : "¡Aún sin premios!", tile: "bg-amber-500/15 border-amber-400/40 text-amber-300", icon: <IconTrophy /> },
+    { value: `$${(stats.totalSpent || 0).toLocaleString("es-AR")}`, title: "Total Invertido", sub: "En participaciones", tile: "bg-orange-500/15 border-orange-400/40 text-orange-300", icon: <IconWallet /> },
+  ];
+
+  const smallInput = "bg-white/[0.06] border border-white/20 rounded-lg px-3 py-1.5 text-white placeholder-white/40 focus:outline-none focus:border-orange-400/70";
+  const okBtn = "px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold disabled:opacity-50";
+  const cancelBtn = "px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900 pt-20">
-      <div className="container mx-auto px-4 py-8">
-        <h1 className="text-4xl font-bold text-white mb-8">Mi Perfil</h1>
+    <div className={bg}>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+        {/* Título */}
+        <h1 className="text-4xl font-bold text-white">
+          Mi Perfil<span className="text-orange-500">.</span>
+        </h1>
+        <nav className="mt-2 mb-8 text-sm text-white/55">
+          <Link href="/" className="hover:text-white">Inicio</Link>
+          <span className="mx-2">/</span>
+          <span className="text-white/75">Mi Perfil</span>
+        </nav>
 
-        {/* Información Personal */}
-        <div className="bg-white/10 backdrop-blur-lg rounded-3xl p-8 mb-8 border border-white/20">
-          <div className="flex items-start gap-6 mb-8">
-            {/* Foto de perfil */}
-            <div className="relative group">
-              <Image
-                src={photoPreview || user?.image || "/avatar-default.png"}
-                alt={displayName || "Avatar"}
-                width={96}
-                height={96}
-                className="rounded-full border-4 border-white/20 object-cover"
-              />
+        {/* Tarjeta de perfil */}
+        <section className={`${card} p-6 sm:p-7 mb-6`}>
+          <div className="flex flex-col md:flex-row md:items-center gap-6">
+            {/* Foto */}
+            <div className="relative shrink-0 self-center md:self-auto">
+              <div className="rounded-full p-[3px] bg-gradient-to-br from-orange-400 to-orange-600 shadow-[0_0_24px_rgba(249,115,22,0.35)]">
+                <Image
+                  src={photoPreview || user?.image || "/avatar-default.png"}
+                  alt={displayName || "Avatar"}
+                  width={96}
+                  height={96}
+                  className="w-24 h-24 rounded-full object-cover bg-[#13111f]"
+                />
+              </div>
               <button
                 onClick={() => setIsEditingPhoto(true)}
-                className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#1d1a2e] border border-white/20 text-white text-xs font-medium hover:bg-[#2a2640]"
               >
-                <span className="text-white text-sm">📷</span>
+                <IconCamera /> Editar foto
               </button>
             </div>
 
-            <div className="flex-1">
-              {/* Nombre */}
-              <div className="mb-4">
-                {isEditingName ? (
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={newDisplayName}
-                      onChange={(e) => setNewDisplayName(e.target.value)}
-                      className="bg-white/10 border border-white/30 rounded-lg px-3 py-2 text-white placeholder-white/50"
-                      placeholder="Tu nombre"
-                      maxLength={30}
-                    />
-                    <button
-                      onClick={updateDisplayName}
-                      disabled={updateLoading}
-                      className="px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg text-sm disabled:opacity-50"
-                    >
-                      {updateLoading ? "..." : "✓"}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setIsEditingName(false);
-                        setNewDisplayName(displayName || "");
-                      }}
-                      className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-3">
-                    <h2 className="text-3xl font-bold text-white">
-                      {displayName}
-                    </h2>
-                    <button
-                      onClick={() => setIsEditingName(true)}
-                      disabled={!canChangeName()}
-                      className="text-white/70 hover:text-white disabled:text-white/30 disabled:cursor-not-allowed"
-                      title={
-                        !canChangeName() && !isSuperAdmin
-                          ? `Podrás cambiar tu nombre el ${getNextNameChangeDate()}`
-                          : "Editar nombre"
-                      }
-                    >
-                      ✏️
-                    </button>
-                  </div>
-                )}
-                {!isSuperAdmin && !canChangeName() && (
-                  <p className="text-yellow-400/70 text-xs mt-1">
-                    Próximo cambio disponible: {getNextNameChangeDate()}
-                  </p>
-                )}
-              </div>
+            {/* Datos */}
+            <div className="flex-1 min-w-0">
+              {isEditingName ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    value={newDisplayName}
+                    onChange={(e) => setNewDisplayName(e.target.value)}
+                    className={smallInput}
+                    placeholder="Tu nombre"
+                    maxLength={30}
+                    autoFocus
+                  />
+                  <button onClick={updateDisplayName} disabled={updateLoading} className={okBtn}>
+                    {updateLoading ? "..." : "Guardar"}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setIsEditingName(false);
+                      setNewDisplayName(displayName || "");
+                    }}
+                    className={cancelBtn}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <h2 className="text-2xl sm:text-3xl font-bold text-white truncate">{displayName}</h2>
+                  <button
+                    onClick={() => setIsEditingName(true)}
+                    disabled={!canChangeName()}
+                    className="text-white/60 hover:text-white disabled:text-white/25 disabled:cursor-not-allowed"
+                    title={!canChangeName() && !isSuperAdmin ? `Podrás cambiar tu nombre el ${getNextNameChangeDate()}` : "Editar nombre"}
+                    aria-label="Editar nombre"
+                  >
+                    <IconPencil />
+                  </button>
+                </div>
+              )}
+              {!isSuperAdmin && !canChangeName() && (
+                <p className="text-amber-300/80 text-xs mt-1">Próximo cambio disponible: {getNextNameChangeDate()}</p>
+              )}
 
-              <p className="text-white/70 mb-2">{user?.email}</p>
+              <p className="text-white/65 mt-1.5 truncate">{user?.email}</p>
 
               {/* WhatsApp */}
-              <div className="mb-4">
+              <div className="mt-2">
                 {isEditingWhatsApp ? (
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <input
                       type="tel"
                       value={newWhatsApp}
                       onChange={(e) => setNewWhatsApp(e.target.value)}
-                      className="bg-white/10 border border-white/30 rounded-lg px-3 py-2 text-white placeholder-white/50"
+                      className={smallInput}
                       placeholder="+54 9 11 1234-5678"
+                      autoFocus
                     />
-                    <button
-                      onClick={updateWhatsApp}
-                      disabled={updateLoading}
-                      className="px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg text-sm disabled:opacity-50"
-                    >
-                      {updateLoading ? "..." : "✓"}
+                    <button onClick={updateWhatsApp} disabled={updateLoading} className={okBtn}>
+                      {updateLoading ? "..." : "Guardar"}
                     </button>
                     <button
                       onClick={() => {
                         setIsEditingWhatsApp(false);
                         setNewWhatsApp(displayWhatsApp || "");
                       }}
-                      className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-sm"
+                      className={cancelBtn}
                     >
-                      ✕
+                      Cancelar
                     </button>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2">
-                    <span className="text-white/70 text-sm">
-                      📱 {displayWhatsApp || "Sin WhatsApp configurado"}
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                    <span className="flex items-center gap-1.5 text-white/65">
+                      <IconPhone /> {displayWhatsApp || "Sin WhatsApp configurado"}
                     </span>
-                    <button
-                      onClick={() => setIsEditingWhatsApp(true)}
-                      className="text-white/70 hover:text-white"
-                      title="Editar WhatsApp"
-                    >
-                      ✏️
+                    <button onClick={() => setIsEditingWhatsApp(true)} className="text-orange-400 hover:text-orange-300 font-medium">
+                      {displayWhatsApp ? "Cambiar WhatsApp" : "+ Configurar WhatsApp"}
                     </button>
                   </div>
                 )}
               </div>
 
-              <div className="flex items-center gap-4 text-sm">
-                <span
-                  className={`px-3 py-1 rounded-full ${
-                    user?.role === "ADMIN"
-                      ? "bg-purple-500/20 text-purple-300"
-                      : user?.role === "SUPERADMIN"
-                      ? "bg-red-500/20 text-red-300"
-                      : "bg-blue-500/20 text-blue-300"
-                  }`}
-                >
-                  {user?.role === "ADMIN"
-                    ? "👑 Admin"
-                    : user?.role === "SUPERADMIN"
-                    ? "⚡ Super Admin"
-                    : "👤 Usuario"}
+              <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border font-semibold ${roleBadge.cls}`}>
+                  <IconBolt /> {roleBadge.text}
                 </span>
-                <span className="text-white/70">
-                  Miembro desde:{" "}
-                  {new Date(stats.createdAt || Date.now()).toLocaleDateString()}
+                <span className="text-white/50">
+                  Miembro desde: {new Date(stats.createdAt || Date.now()).toLocaleDateString("es-AR")}
                 </span>
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* Modal de edición de foto */}
-        {isEditingPhoto && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-white/10 backdrop-blur-lg rounded-3xl p-8 max-w-md w-full mx-4 border border-white/20">
-              <h3 className="text-2xl font-bold text-white mb-6">Cambiar Foto</h3>
-
-              <div className="space-y-4">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handlePhotoChange}
-                  className="w-full p-3 bg-white/10 border border-white/30 rounded-lg text-white file:bg-white/20 file:border-0 file:text-white file:px-4 file:py-2 file:rounded file:mr-4"
-                />
-
-                {photoPreview && (
-                  <div className="flex justify-center">
-                    <Image
-                      src={photoPreview}
-                      alt="Vista previa"
-                      width={120}
-                      height={120}
-                      className="rounded-full object-cover"
-                    />
-                  </div>
-                )}
-
-                <div className="flex gap-3 mt-6">
-                  <button
-                    onClick={updatePhoto}
-                    disabled={!photoFile || updateLoading}
-                    className="flex-1 py-3 bg-green-500 hover:bg-green-600 text-white rounded-lg disabled:opacity-50"
-                  >
-                    {updateLoading ? "Subiendo..." : "Guardar"}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setIsEditingPhoto(false);
-                      setPhotoFile(null);
-                      setPhotoPreview(null);
-                    }}
-                    className="flex-1 py-3 bg-white/20 hover:bg-white/30 text-white rounded-lg"
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              </div>
+            {/* Acciones */}
+            <div className="flex gap-3 md:self-center">
+              <button
+                onClick={() => setIsEditingName(true)}
+                disabled={!canChangeName()}
+                className="flex-1 md:flex-none px-4 py-2 rounded-lg border border-white/20 bg-white/[0.06] hover:bg-white/[0.12] text-white font-medium disabled:opacity-40"
+              >
+                Editar Perfil
+              </button>
+              <button
+                onClick={() => signOut({ callbackUrl: "/" })}
+                className="flex-1 md:flex-none px-4 py-2 rounded-lg border border-white/20 bg-white/[0.06] hover:bg-white/[0.12] text-white font-medium"
+              >
+                Cerrar Sesión
+              </button>
             </div>
           </div>
-        )}
+        </section>
 
         {/* Estadísticas */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-gradient-to-r from-green-500/20 to-emerald-500/20 backdrop-blur-lg rounded-2xl p-6 border border-green-500/20">
-            <div className="flex items-center justify-between mb-4">
-              <div className="text-green-400">🎟️</div>
-              <div className="text-2xl font-bold text-white">
-                {stats.totalTickets || 0}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          {statCards.map((c) => (
+            <div key={c.title} className={`${card} p-5`}>
+              <div className="flex items-center gap-3 mb-3">
+                <span className={`w-11 h-11 rounded-xl border flex items-center justify-center ${c.tile}`}>{c.icon}</span>
+                <span className="text-2xl sm:text-3xl font-bold text-white truncate">{c.value}</span>
               </div>
+              <div className="text-white font-semibold">{c.title}</div>
+              <div className="text-white/45 text-sm">{c.sub}</div>
             </div>
-            <div className="text-white/90 font-medium">Tickets Activos</div>
-            <div className="text-green-400/70 text-sm">En sorteos activos</div>
-          </div>
-
-          <div className="bg-gradient-to-r from-blue-500/20 to-cyan-500/20 backdrop-blur-lg rounded-2xl p-6 border border-blue-500/20">
-            <div className="flex items-center justify-between mb-4">
-              <div className="text-blue-400">🎯</div>
-              <div className="text-2xl font-bold text-white">
-                {stats.totalRaffles || 0}
-              </div>
-            </div>
-            <div className="text-white/90 font-medium">Sorteos Creados</div>
-            <div className="text-blue-400/70 text-sm">Como organizador</div>
-          </div>
-
-          <div className="bg-gradient-to-r from-purple-500/20 to-pink-500/20 backdrop-blur-lg rounded-2xl p-6 border border-purple-500/20">
-            <div className="flex items-center justify-between mb-4">
-              <div className="text-purple-400">🏆</div>
-              <div className="text-2xl font-bold text-white">
-                {stats.rafflesWon || 0}
-              </div>
-            </div>
-            <div className="text-white/90 font-medium">Sorteos Ganados</div>
-            <div className="text-purple-400/70 text-sm">¡Felicitaciones!</div>
-          </div>
-
-          <div className="bg-gradient-to-r from-yellow-500/20 to-orange-500/20 backdrop-blur-lg rounded-2xl p-6 border border-yellow-500/20">
-            <div className="flex items-center justify-between mb-4">
-              <div className="text-yellow-400">💰</div>
-              <div className="text-2xl font-bold text-white">
-                ${stats.totalSpent ? stats.totalSpent.toLocaleString() : "0"}
-              </div>
-            </div>
-            <div className="text-white/90 font-medium">Total Invertido</div>
-            <div className="text-yellow-400/70 text-sm">En participaciones</div>
-          </div>
+          ))}
         </div>
 
-        <div className="mb-8">
+        <div className="mb-6">
           <IdentityPayoutCard />
         </div>
 
         {/* Actividad Reciente */}
-        <div className="bg-white/10 backdrop-blur-lg rounded-3xl p-8 border border-white/20">
-          <h3 className="text-2xl font-bold text-white mb-6">Actividad Reciente</h3>
-
-          <div className="space-y-4">
-            {stats.recentActivity ? (
-              stats.recentActivity.map((activity, index) => (
-                <div
-                  key={index}
-                  className="flex items-center justify-between p-4 bg-white/5 rounded-2xl"
-                >
-                  <div className="flex items-center gap-4">
+        <section className={`${card} p-6 sm:p-7`}>
+          <h3 className="text-xl sm:text-2xl font-bold text-white mb-5">Actividad reciente</h3>
+          {stats.recentActivity?.length ? (
+            <div className="space-y-3">
+              {stats.recentActivity.map((activity, index) => (
+                <div key={index} className="flex items-center justify-between gap-4 p-4 rounded-xl bg-white/[0.04] border border-white/5">
+                  <div className="flex items-center gap-4 min-w-0">
                     <div className="text-2xl">{activity.icon}</div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-white font-medium">{activity.title}</p>
-                      <p className="text-white/70 text-sm">
-                        {activity.description}
-                      </p>
+                      <p className="text-white/60 text-sm truncate">{activity.description}</p>
                     </div>
                   </div>
-                  <div className="text-white/70 text-sm">
-                    {new Date(activity.date).toLocaleDateString()}
-                  </div>
+                  <div className="text-white/50 text-sm shrink-0">{new Date(activity.date).toLocaleDateString("es-AR")}</div>
                 </div>
-              ))
-            ) : (
-              <div className="text-center py-8 text-white/70">
-                <p>No hay actividad reciente</p>
-              </div>
-            )}
-          </div>
-        </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-center py-6 text-white/50">No hay actividad reciente</p>
+          )}
+        </section>
 
-        {/* Acciones Rápidas */}
-        <div className="mt-8 flex flex-wrap gap-4">
-          <button
-            onClick={() => router.push("/mis-sorteos")}
-            className="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-medium rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
-          >
-            Ver Mis Sorteos
-          </button>
-          <button
-            onClick={() => router.push("/mis-tickets")}
-            className="px-6 py-3 bg-white/20 hover:bg-white/30 text-white font-medium rounded-xl transition-colors"
-          >
+        {/* Accesos rápidos */}
+        <div className="mt-6 flex flex-wrap gap-3">
+          <button onClick={() => router.push("/mis-tickets")} className="px-5 py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-semibold">
             Ver Mis Tickets
           </button>
-          {(user?.role === "ADMIN" || user?.role === "SUPERADMIN") && (
-            <button
-              onClick={() => router.push("/admin/crear-sorteo")}
-              className="px-6 py-3 bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 text-white font-medium rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
-            >
+          <button onClick={() => router.push("/mis-sorteos")} className="px-5 py-2.5 rounded-lg border border-white/20 bg-white/[0.06] hover:bg-white/[0.12] text-white font-medium">
+            Ver Mis Sorteos
+          </button>
+          {(role === "ADMIN" || role === "SUPERADMIN") && (
+            <button onClick={() => router.push("/admin/crear-sorteo")} className="px-5 py-2.5 rounded-lg border border-white/20 bg-white/[0.06] hover:bg-white/[0.12] text-white font-medium">
               Crear Nuevo Sorteo
             </button>
           )}
         </div>
       </div>
+
+      {/* Cambiar foto */}
+      {isEditingPhoto && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#1b1829] p-6">
+            <h3 className="text-xl font-bold text-white mb-5">Cambiar foto</h3>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoChange}
+              className="w-full text-sm text-white/80 file:mr-4 file:px-4 file:py-2 file:rounded-lg file:border-0 file:bg-orange-500 file:text-white file:font-semibold hover:file:bg-orange-600"
+            />
+            {photoPreview && (
+              <div className="flex justify-center mt-5">
+                <Image src={photoPreview} alt="Vista previa" width={120} height={120} className="w-28 h-28 rounded-full object-cover" />
+              </div>
+            )}
+            <div className="flex gap-3 mt-6">
+              <button onClick={updatePhoto} disabled={!photoFile || updateLoading} className="flex-1 py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-semibold disabled:opacity-50">
+                {updateLoading ? "Subiendo..." : "Guardar"}
+              </button>
+              <button
+                onClick={() => {
+                  setIsEditingPhoto(false);
+                  setPhotoFile(null);
+                  setPhotoPreview(null);
+                }}
+                className="flex-1 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Aviso */}
+      {toast && (
+        <div
+          role="status"
+          className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-lg shadow-xl text-sm font-medium ${
+            toast.ok ? "bg-emerald-600 text-white" : "bg-red-600 text-white"
+          }`}
+        >
+          {toast.text}
+        </div>
+      )}
     </div>
   );
+}
+
+/* ===== Íconos (trazo, heredan el color) ===== */
+const svg = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" };
+function IconTicket() {
+  return (<svg {...svg}><path d="M3 9a2 2 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a2 2 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z" /><path d="M14 5v14" strokeDasharray="2 2" /></svg>);
+}
+function IconTarget() {
+  return (<svg {...svg}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.5" /></svg>);
+}
+function IconTrophy() {
+  return (<svg {...svg}><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M16 5h3a2 2 0 0 1-2 4h-1M8 5H5a2 2 0 0 0 2 4h1" /><path d="M12 13v4M9 20h6M10 17h4" /></svg>);
+}
+function IconWallet() {
+  return (<svg {...svg}><path d="M4 7a2 2 0 0 1 2-2h11v4" /><rect x="4" y="9" width="16" height="10" rx="2" /><circle cx="16" cy="14" r="1" /></svg>);
+}
+function IconCamera() {
+  return (<svg {...svg} width={14} height={14}><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>);
+}
+function IconPencil() {
+  return (<svg {...svg} width={18} height={18}><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13 7l4 4" /></svg>);
+}
+function IconPhone() {
+  return (<svg {...svg} width={16} height={16}><rect x="7" y="3" width="10" height="18" rx="2" /><path d="M11 18h2" /></svg>);
+}
+function IconBolt() {
+  return (<svg {...svg} width={14} height={14} fill="currentColor" stroke="none"><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg>);
 }
