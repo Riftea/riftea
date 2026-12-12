@@ -138,6 +138,9 @@ export async function creditSalesForPurchase(purchaseId) {
 
 /** Reembolso / contracargo: anula los créditos que salieron de esa compra. */
 export async function reverseCreditsForPurchase(purchaseId, reason = "Reembolso o contracargo") {
+  // Todo junto en una transacción: o se anula completo o no se anula nada
+  return serial(async (tx) => {
+  const prisma = tx;
   const credits = await prisma.walletMove.findMany({
     where: { sourceId: purchaseId, kind: { in: ["REFERRAL", "SALE"] }, status: "DONE" },
     select: { userId: true },
@@ -156,7 +159,7 @@ export async function reverseCreditsForPurchase(purchaseId, reason = "Reembolso 
   // A quien le quedó el saldo negativo, se le anulan tickets canjeados sin usar hasta cubrirlo
   const price = ticketPriceCents();
   for (const uid of [...new Set(credits.map((c) => c.userId))]) {
-    let { balanceCents } = await walletBalances(uid);
+    let { balanceCents } = await walletBalances(uid, tx);
     if (balanceCents >= 0) continue;
     const redeemed = await prisma.walletMove.findMany({
       where: { userId: uid, kind: "REDEEM_TICKET", status: "DONE" },
@@ -178,6 +181,7 @@ export async function reverseCreditsForPurchase(purchaseId, reason = "Reembolso 
   }
   if (r.count || gift.count) console.warn(`[wallet] compra ${purchaseId}: ${r.count} crédito(s) y ${gift.count} ticket(s) anulados`);
   return r.count;
+  });
 }
 
 /* ============================ Débitos ============================ */
