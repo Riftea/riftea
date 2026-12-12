@@ -244,7 +244,11 @@ export const authOptions = {
             where: { email: user.email },
             data: {
               name: shouldSetName ? user.name : undefined,
-              image: user.image ?? undefined,
+              // La foto de Google solo reemplaza a otra de Google (o a ninguna): no pisa la que el usuario subió.
+              image:
+                user.image && (!existingUser.image || /googleusercontent\.com/.test(existingUser.image))
+                  ? user.image
+                  : undefined,
             },
             select: { id: true, name: true },
           });

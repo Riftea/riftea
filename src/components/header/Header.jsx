@@ -795,301 +795,513 @@ export default function Header() {
     }
   };
 
+  /* ======================= Menú y atajos fijados ======================= */
+
+  const sections = [
+    {
+      items: [
+        { href: "/perfil", label: "Mi perfil", icon: "👤" },
+        { href: "/billetera", label: "Mi billetera", icon: "💰" },
+      ],
+    },
+    {
+      title: "Comprar y participar",
+      items: [
+        { href: "/sorteos", label: "Explorar sorteos" },
+        { href: "/marketplace", label: "Contenido digital", icon: "📚" },
+        { href: "/mis-tickets", label: "Mis tickets" },
+        { href: "/mis-compras", label: "Mis compras (descargas)", short: "Mis compras" },
+        { href: "/premios", label: "Mis premios" },
+        { href: "/sorteos?filter=favorites", label: "Favoritos" },
+      ],
+    },
+    {
+      title: "Central de vendedores",
+      items: [
+        { href: "/ventas/publicar", label: "Publicar contenido", short: "Publicar" },
+        { href: "/ventas", label: "Mis ventas" },
+        { href: "/referidos", label: "Mis referidos" },
+      ],
+    },
+    {
+      title: "Organizar sorteos",
+      items: [
+        { href: "/admin/crear-sorteo", label: "Crear sorteo" },
+        { href: "/mis-sorteos", label: "Mis sorteos" },
+      ],
+    },
+    {
+      title: "🛡️ Administración",
+      tone: "admin",
+      show: isAdmin || isSuper,
+      items: [
+        { href: "/admin", label: "Panel de admin" },
+        { href: "/admin/publicaciones-pendientes", label: "Publicaciones pendientes", short: "Pendientes", badge: moderationCount },
+        { href: "/admin/reportes", label: "Denuncias y soporte", short: "Denuncias", badge: reportsCount },
+        { href: "/admin/retiros", label: "Transferencias de billetera", short: "Transferencias" },
+      ],
+    },
+    {
+      title: "👑 Superadmin",
+      tone: "super",
+      show: isSuper,
+      items: [
+        { href: "/estadisticas", label: "Estadísticas" },
+        { href: "/admin/codigos", label: "Códigos amigo" },
+      ],
+    },
+    { spaced: true, items: [{ href: "/soporte", label: "Soporte" }] },
+  ].filter((sec) => sec.show !== false);
+
+  const allItems = sections.flatMap((sec) => sec.items);
+  const itemByHref = Object.fromEntries(allItems.map((it) => [it.href, it]));
+
+  const MAX_PINS = 8;
+  const pinsKey = sessionUserId ? `riftea:atajos:${sessionUserId}` : null;
+  const [pins, setPins] = useState([]);
+  const [editingPins, setEditingPins] = useState(false);
+  const dragHrefRef = useRef(null);
+
+  // Cargar atajos guardados en este navegador
+  useEffect(() => {
+    if (!pinsKey) {
+      setPins([]);
+      return;
+    }
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(pinsKey) || "[]");
+      setPins(Array.isArray(saved) ? saved.filter((h) => typeof h === "string") : []);
+    } catch {
+      setPins([]);
+    }
+  }, [pinsKey]);
+
+  const savePins = (next) => {
+    setPins(next);
+    if (!pinsKey) return;
+    try {
+      window.localStorage.setItem(pinsKey, JSON.stringify(next));
+    } catch {}
+  };
+
+  const togglePin = (href) => {
+    if (pins.includes(href)) savePins(pins.filter((h) => h !== href));
+    else if (pins.length < MAX_PINS) savePins([...pins, href]);
+  };
+
+  const movePin = (from, to) => {
+    if (!from || !to || from === to) return;
+    const next = pins.filter((h) => h !== from);
+    next.splice(next.indexOf(to) + (pins.indexOf(from) < pins.indexOf(to) ? 1 : 0), 0, from);
+    savePins(next);
+  };
+
+  // Solo los atajos que este usuario puede ver (si pierde un rol, desaparecen solos)
+  const visiblePins = pins.map((h) => itemByHref[h]).filter(Boolean);
+  const showPinBar = !!session && visiblePins.length > 0;
+  useEffect(() => {
+    if (visiblePins.length === 0) setEditingPins(false);
+  }, [visiblePins.length]);
+
+  const isActive = (href) => {
+    const [path] = href.split("?");
+    if (href.includes("?")) return false;
+    return path === "/" ? pathname === "/" : pathname === path;
+  };
+
+  const navLinks = [
+    { href: "/", label: "Inicio" },
+    { href: "/sorteos", label: "Sorteos" },
+    ...(session ? [{ href: "/mis-tickets", label: "Mis Tickets" }] : []),
+    ...(isAdmin || isSuper ? [{ href: "/admin", label: "Panel Admin" }] : []),
+  ];
+
+  const Badge = ({ n }) =>
+    n > 0 ? (
+      <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">
+        {Math.min(n, 99)}
+      </span>
+    ) : null;
+
   /* ============================= UI ============================= */
 
   return (
-    <header
-      ref={headerRef}
-      className="fixed top-0 left-0 w-full bg-orange-500 text-white shadow-md z-50"
-    >
-      <div className="max-w-6xl mx-auto flex justify-between items-center px-4 py-3">
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-3">
-          <div className="relative h-13 w-[127px] rounded-[4px] overflow-hidden bg-white ring-1 ring-white">
-            <Image
-              src="/logo.png"
-              alt="Logo"
-              fill
-              className="object-contain p-0.5"
-              priority
-            />
+    <>
+      <header ref={headerRef} className="fixed top-0 left-0 w-full bg-white text-gray-800 border-b border-gray-200 shadow-sm z-50">
+        <div className="max-w-6xl mx-auto flex justify-between items-center px-4 py-3">
+          {/* Logo + navegación */}
+          <div className="flex items-center gap-6 min-w-0">
+            <Link href="/" className="flex items-center gap-3 shrink-0">
+              <div className="relative h-13 w-[127px] rounded-[4px] overflow-hidden bg-white">
+                <Image src="/logo.png" alt="Logo" fill className="object-contain p-0.5" priority />
+              </div>
+            </Link>
+            <nav className="hidden md:flex items-center gap-1 border-l border-gray-200 pl-4">
+              {navLinks.map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className={`px-3 py-2 rounded-md text-[15px] transition-colors ${
+                    isActive(l.href) ? "text-orange-600 font-semibold" : "text-gray-700 hover:text-gray-900 hover:bg-gray-100"
+                  }`}
+                >
+                  {l.label}
+                </Link>
+              ))}
+            </nav>
           </div>
-        </Link>
 
-        <div className="flex items-center gap-4">
-          {/* Campana de notificaciones */}
-          {session && (
-            <div className="relative" ref={notifRef}>
-              <button
-                aria-label="Notificaciones"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  const opening = !notifOpen;
-                  setNotifOpen(opening);
-                  if (opening) markAllRead();
-                }}
-                className="relative p-2 rounded-md hover:bg-orange-600/20 transition-colors"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-6 w-6 text-white"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M15 17h5l-1.405-1.405A2 2 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-                  />
-                </svg>
-
-                {/* Badge total no leídas (visual en campana) */}
-                {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-orange-500 bg-white rounded-full">
-                    {unreadCount}
-                  </span>
-                )}
-
-                {/* Indicador moderación (admins/superadmins) */}
-                {showModerationBadge && (
-                  <span
-                    className="absolute -bottom-0.5 -right-0.5 block w-2 h-2 bg-yellow-300 rounded-full ring-2 ring-orange-500"
-                    title="Pendientes de moderación"
-                  />
-                )}
-              </button>
-
-              {/* Dropdown de notificaciones */}
-              {notifOpen && (
-                <div
-                  className="fixed inset-x-4 bg-white text-gray-800 rounded-lg shadow-lg overflow-hidden ring-1 ring-black ring-opacity-5 z-[9999] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 md:w-96"
-                  style={{
-                    top:
-                      typeof window !== "undefined" && window.innerWidth < 640
-                        ? `${dropdownTop}px`
-                        : "calc(100% + 8px)",
-                    maxHeight:
-                      typeof window !== "undefined" && window.innerWidth < 640
-                        ? `calc(100vh - ${dropdownTop + 20}px)`
-                        : "22rem",
+          <div className="flex items-center gap-3">
+            {/* Campana de notificaciones */}
+            {session && (
+              <div className="relative" ref={notifRef}>
+                <button
+                  aria-label="Notificaciones"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const opening = !notifOpen;
+                    setNotifOpen(opening);
+                    if (opening) markAllRead();
                   }}
+                  className="relative p-2 rounded-md text-gray-700 hover:bg-gray-100 transition-colors"
                 >
-                  <div className="p-3 border-b bg-gray-50 flex items-center justify-between">
-                    <span className="text-sm font-medium">Notificaciones</span>
-                    {/* Solo icono de tachito */}
-                    {notifications.length > 0 && (confirmClear ? (
-                      <span className="flex items-center gap-1 text-xs">
-                        <span className="text-gray-600">¿Borrar todas?</span>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); deleteAll(); }}
-                          disabled={bulkWorking}
-                          className="px-2 py-0.5 rounded bg-red-600 text-white font-semibold hover:bg-red-700 disabled:opacity-50"
-                        >
-                          Sí
-                        </button>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setConfirmClear(false); }}
-                          className="px-2 py-0.5 rounded bg-gray-200 text-gray-700 hover:bg-gray-300"
-                        >
-                          No
-                        </button>
-                      </span>
-                    ) : (
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setConfirmClear(true); }}
-                        disabled={bulkWorking}
-                        className="p-1 rounded hover:bg-gray-200 disabled:opacity-50"
-                        title="Eliminar todas"
-                        aria-label="Eliminar todas"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="h-4 w-4 text-gray-700"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-9 0h10"
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={1.5}
+                      d="M15 17h5l-1.405-1.405A2 2 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+                    />
+                  </svg>
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-orange-500 rounded-full">
+                      {unreadCount}
+                    </span>
+                  )}
+                  {showModerationBadge && (
+                    <span className="absolute -bottom-0.5 -right-0.5 block w-2 h-2 bg-yellow-400 rounded-full ring-2 ring-white" title="Pendientes de moderación" />
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div
+                    className="fixed inset-x-4 bg-white text-gray-800 rounded-lg shadow-lg overflow-hidden ring-1 ring-black/5 z-[9999] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 md:w-96"
+                    style={{
+                      top: typeof window !== "undefined" && window.innerWidth < 640 ? `${dropdownTop}px` : "calc(100% + 8px)",
+                      maxHeight: typeof window !== "undefined" && window.innerWidth < 640 ? `calc(100vh - ${dropdownTop + 20}px)` : "22rem",
+                    }}
+                  >
+                    <div className="p-3 border-b bg-gray-50 flex items-center justify-between">
+                      <span className="text-sm font-medium">Notificaciones</span>
+                      {notifications.length > 0 &&
+                        (confirmClear ? (
+                          <span className="flex items-center gap-1 text-xs">
+                            <span className="text-gray-600">¿Borrar todas?</span>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteAll();
+                              }}
+                              disabled={bulkWorking}
+                              className="px-2 py-0.5 rounded bg-red-600 text-white font-semibold hover:bg-red-700 disabled:opacity-50"
+                            >
+                              Sí
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setConfirmClear(false);
+                              }}
+                              className="px-2 py-0.5 rounded bg-gray-200 text-gray-700 hover:bg-gray-300"
+                            >
+                              No
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setConfirmClear(true);
+                            }}
+                            disabled={bulkWorking}
+                            className="p-1 rounded hover:bg-gray-200 disabled:opacity-50"
+                            title="Eliminar todas"
+                            aria-label="Eliminar todas"
+                          >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-700" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth="2"
+                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-9 0h10"
+                              />
+                            </svg>
+                          </button>
+                        ))}
+                    </div>
+
+                    <div className="max-h-72 overflow-auto">
+                      {loading ? (
+                        <div className="p-3 text-sm text-gray-500 text-center">Cargando...</div>
+                      ) : notifications.length === 0 ? (
+                        <div className="p-3 text-sm text-gray-500 text-center">No hay notificaciones</div>
+                      ) : (
+                        bellNotifications.map((n) => (
+                          <NotificationItem
+                            key={n.id}
+                            notification={n}
+                            onMarkRead={markRead}
+                            onDelete={deleteNotification}
+                            onNotificationClick={handleNotificationClick}
                           />
-                        </svg>
-                      </button>
-                    ))}
-                  </div>
+                        ))
+                      )}
+                    </div>
 
-                  <div className="max-h-72 overflow-auto">
-                    {loading ? (
-                      <div className="p-3 text-sm text-gray-500 text-center">
-                        Cargando...
-                      </div>
-                    ) : notifications.length === 0 ? (
-                      <div className="p-3 text-sm text-gray-500 text-center">
-                        No hay notificaciones
-                      </div>
-                    ) : (
-                      bellNotifications.map((n) => (
-                        <NotificationItem
-                          key={n.id}
-                          notification={n}
-                          onMarkRead={markRead}
-                          onDelete={deleteNotification}
-                          onNotificationClick={handleNotificationClick}
-                        />
-                      ))
-                    )}
+                    <div className="p-2 text-center text-sm border-t bg-gray-50">
+                      <Link
+                        href="/notificaciones"
+                        className="text-orange-500 hover:text-orange-600 hover:underline transition-colors"
+                        onClick={() => setNotifOpen(false)}
+                      >
+                        Ver todas
+                      </Link>
+                    </div>
                   </div>
+                )}
+              </div>
+            )}
 
-                  <div className="p-2 text-center text-sm border-t bg-gray-50">
-                    <Link
-                      href="/notificaciones"
-                      className="text-orange-500 hover:text-orange-600 hover:underline transition-colors"
-                      onClick={() => setNotifOpen(false)} // cierra el dropdown al ir
-                    >
-                      Ver todas
-                    </Link>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Botón login / Menú usuario */}
-          {!session ? (
-            <button
-              onClick={() => signIn("google")}
-              className="px-4 py-2 bg-white text-orange-500 font-semibold rounded-lg hover:bg-gray-100 transition-colors"
-            >
-              Iniciar sesión
-            </button>
-          ) : (
-            <div className="relative" ref={menuRef}>
+            {/* Botón login / Menú usuario */}
+            {!session ? (
               <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setMenuOpen((v) => !v);
-                }}
-                className="flex items-center gap-2 px-2 py-1 rounded hover:bg-orange-600/20 transition-colors"
-                aria-expanded={menuOpen}
+                onClick={() => signIn("google")}
+                className="px-4 py-2 bg-orange-500 text-white font-semibold rounded-lg hover:bg-orange-600 transition-colors"
               >
-                <Image
-                  src={session.user?.image || "/avatar.png"}
-                  alt={session.user?.name || "Avatar"}
-                  width={36}
-                  height={36}
-                  className="rounded-full border-2 border-white object-cover"
-                />
-                <span className="hidden sm:inline-block text-sm font-medium">
-                  {session.user?.name}
-                </span>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-4 w-4"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M5.23 7.21a.75.75 0 011.06.02L10 11.293l3.71-4.06a.75.75 0 111.08 1.04l-4.25 4.665a.75.75 0 01-1.08 0L5.25 8.27a.75.75 0 01-.02-1.06z"
-                    clipRule="evenodd"
-                  />
-                </svg>
+                Iniciar sesión
               </button>
-
-              {/* Dropdown menú usuario */}
-              {menuOpen && (
-                <div
-                  className="fixed inset-x-4 bg-white text-gray-800 rounded-lg shadow-lg overflow-y-auto overscroll-contain no-scrollbar ring-1 ring-black ring-opacity-5 z-[9999] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-64"
-                  style={{
-                    top:
-                      typeof window !== "undefined" && window.innerWidth < 640
-                        ? `${dropdownTop}px`
-                        : "calc(100% + 8px)",
-                    maxHeight:
-                      typeof window !== "undefined" && window.innerWidth < 640
-                        ? `calc(100vh - ${dropdownTop + 20}px)`
-                        : "calc(100vh - 96px)",
+            ) : (
+              <div className="relative" ref={menuRef}>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setMenuOpen((v) => !v);
                   }}
+                  className="flex items-center gap-2 px-2 py-1 rounded-md hover:bg-gray-100 transition-colors"
+                  aria-expanded={menuOpen}
                 >
-                  <div className="p-2">
-                    {(() => {
-                      const close = () => setMenuOpen(false);
-                      const Item = ({ href, children, badge }) => (
-                        <Link href={href} onClick={close} className="flex items-center justify-between gap-2 px-3 py-1.5 rounded hover:bg-gray-100 transition-colors text-sm">
-                          <span>{children}</span>
-                          {badge > 0 && (
-                            <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">
-                              {Math.min(badge, 99)}
-                            </span>
-                          )}
-                        </Link>
-                      );
-                      const Title = ({ children }) => (
-                        <div className="px-3 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-gray-400">{children}</div>
-                      );
-                      return (
-                        <>
-                          <Item href="/perfil">👤 Mi perfil</Item>
-                          <Item href="/billetera">💰 Mi billetera</Item>
+                  <Image
+                    src={session.user?.image || "/avatar-default.png"}
+                    alt={session.user?.name || "Avatar"}
+                    width={36}
+                    height={36}
+                    className="w-9 h-9 rounded-full border border-gray-200 object-cover"
+                  />
+                  <span className="hidden sm:inline-block text-sm font-medium text-gray-800 max-w-[10rem] truncate">{session.user?.name}</span>
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" viewBox="0 0 20 20" fill="currentColor">
+                    <path
+                      fillRule="evenodd"
+                      d="M5.23 7.21a.75.75 0 011.06.02L10 11.293l3.71-4.06a.75.75 0 111.08 1.04l-4.25 4.665a.75.75 0 01-1.08 0L5.25 8.27a.75.75 0 01-.02-1.06z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                </button>
 
-                          <Title>Comprar y participar</Title>
-                          <Item href="/sorteos">Explorar sorteos</Item>
-                          <Item href="/marketplace">📚 Contenido digital</Item>
-                          <Item href="/mis-tickets">Mis tickets</Item>
-                          <Item href="/mis-compras">Mis compras (descargas)</Item>
-                          <Item href="/premios">Mis premios</Item>
-                          <Item href="/sorteos?filter=favorites">Favoritos</Item>
-
-                          <Title>Central de vendedores</Title>
-                          <Item href="/ventas/publicar">Publicar contenido</Item>
-                          <Item href="/ventas">Mis ventas</Item>
-                          <Item href="/referidos">Mis referidos</Item>
-
-                          <Title>Organizar sorteos</Title>
-                          <Item href="/admin/crear-sorteo">Crear sorteo</Item>
-                          <Item href="/mis-sorteos">Mis sorteos</Item>
-
-                          {(isAdmin || isSuper) && (
-                            <div className="mt-3 rounded-lg bg-sky-50 ring-1 ring-sky-200 p-1">
-                              <div className="px-2 pt-1 pb-1 text-[11px] font-bold uppercase tracking-wider text-sky-700">🛡️ Administración</div>
-                              <Item href="/admin">Panel de admin</Item>
-                              <Item href="/admin/publicaciones-pendientes" badge={moderationCount}>Publicaciones pendientes</Item>
-                              <Item href="/admin/reportes" badge={reportsCount}>Denuncias y soporte</Item>
-                              <Item href="/admin/retiros">Transferencias de billetera</Item>
+                {menuOpen && (
+                  <div
+                    className="fixed inset-x-4 bg-white text-gray-800 rounded-lg shadow-lg overflow-y-auto overscroll-contain no-scrollbar ring-1 ring-black/5 z-[9999] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-72"
+                    style={{
+                      top: typeof window !== "undefined" && window.innerWidth < 640 ? `${dropdownTop}px` : "calc(100% + 8px)",
+                      maxHeight: typeof window !== "undefined" && window.innerWidth < 640 ? `calc(100vh - ${dropdownTop + 20}px)` : "calc(100vh - 96px)",
+                    }}
+                  >
+                    <div className="p-2">
+                      {sections.map((sec, si) => {
+                        const rows = sec.items.map((it) => {
+                          const pinned = pins.includes(it.href);
+                          const full = !pinned && pins.length >= MAX_PINS;
+                          return (
+                            <div
+                              key={it.href}
+                              className="group flex items-center rounded-md hover:bg-black/[0.05] focus-within:bg-black/[0.05] transition-colors"
+                            >
+                              <Link
+                                href={it.href}
+                                onClick={() => setMenuOpen(false)}
+                                className="flex-1 min-w-0 flex items-center justify-between gap-2 pl-3 pr-1 py-1.5 text-sm outline-none"
+                              >
+                                <span className="truncate">
+                                  {it.icon ? `${it.icon} ` : ""}
+                                  {it.label}
+                                </span>
+                                <Badge n={it.badge} />
+                              </Link>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  togglePin(it.href);
+                                }}
+                                disabled={full}
+                                aria-pressed={pinned}
+                                aria-label={pinned ? `Quitar "${it.label}" de la barra` : `Fijar "${it.label}" en la barra`}
+                                title={full ? `Máximo ${MAX_PINS} atajos` : pinned ? "Quitar de la barra" : "Fijar en la barra"}
+                                className={`mr-1 p-1.5 rounded transition-all outline-none focus-visible:opacity-100 disabled:cursor-not-allowed ${
+                                  pinned
+                                    ? "text-gray-500 hover:text-gray-900"
+                                    : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 text-gray-300 hover:text-gray-800 disabled:hover:text-gray-300"
+                                }`}
+                              >
+                                <IconBookmark filled={pinned} />
+                              </button>
                             </div>
-                          )}
+                          );
+                        });
 
-                          {isSuper && (
-                            <div className="mt-2 rounded-lg bg-violet-50 ring-1 ring-violet-200 p-1">
-                              <div className="px-2 pt-1 pb-1 text-[11px] font-bold uppercase tracking-wider text-violet-700">👑 Superadmin</div>
-                              <Item href="/estadisticas">Estadísticas</Item>
-                              <Item href="/admin/codigos">Códigos amigo</Item>
+                        if (sec.tone) {
+                          const box = sec.tone === "admin" ? "bg-sky-50 ring-sky-200" : "bg-violet-50 ring-violet-200";
+                          const txt = sec.tone === "admin" ? "text-sky-700" : "text-violet-700";
+                          return (
+                            <div key={si} className={`${sec.tone === "admin" ? "mt-3" : "mt-2"} rounded-lg ring-1 p-1 ${box}`}>
+                              <div className={`px-2 pt-1 pb-1 text-[11px] font-bold uppercase tracking-wider ${txt}`}>{sec.title}</div>
+                              {rows}
                             </div>
-                          )}
-
-                          <div className="mt-2" />
-                          <Item href="/soporte">Soporte</Item>
-                        </>
-                      );
-                    })()}
-                    <hr className="my-1 border-gray-200" />
-                    <button
-                      onClick={handleSignOut}
-                      className="w-full text-left px-3 py-2 rounded hover:bg-gray-50 transition-colors text-red-600"
-                    >
-                      Cerrar sesión
-                    </button>
+                          );
+                        }
+                        return (
+                          <div key={si} className={sec.spaced ? "mt-2" : ""}>
+                            {sec.title && (
+                              <div className="px-3 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-gray-400">{sec.title}</div>
+                            )}
+                            {rows}
+                          </div>
+                        );
+                      })}
+                      <hr className="my-1 border-gray-200" />
+                      <button
+                        onClick={handleSignOut}
+                        className="w-full text-left px-3 py-2 rounded-md hover:bg-black/[0.05] focus-visible:bg-black/[0.05] outline-none transition-colors text-sm text-red-600"
+                      >
+                        Cerrar sesión
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Barra de atajos fijados (como la Central de vendedores de Mercado Libre) */}
+        {showPinBar && (
+          <div className="border-t border-gray-100 bg-white">
+            <div className="max-w-6xl mx-auto h-10 px-4 flex items-center gap-2">
+              <div className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                {visiblePins.map((it) =>
+                  editingPins ? (
+                    <div
+                      key={it.href}
+                      draggable
+                      onDragStart={() => (dragHrefRef.current = it.href)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        movePin(dragHrefRef.current, it.href);
+                        dragHrefRef.current = null;
+                      }}
+                      className="shrink-0 flex items-center gap-1 pl-1 pr-1 py-1 rounded-md bg-gray-100 text-[13px] text-gray-700 cursor-grab active:cursor-grabbing"
+                    >
+                      <IconGrip />
+                      <span className="whitespace-nowrap">{it.short || it.label}</span>
+                      <button
+                        type="button"
+                        onClick={() => togglePin(it.href)}
+                        aria-label={`Quitar "${it.label}"`}
+                        className="ml-0.5 p-0.5 rounded text-gray-400 hover:text-gray-900 hover:bg-gray-200"
+                      >
+                        <IconClose />
+                      </button>
+                    </div>
+                  ) : (
+                    <Link
+                      key={it.href}
+                      href={it.href}
+                      className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[13px] whitespace-nowrap transition-colors ${
+                        isActive(it.href) ? "bg-gray-200 text-gray-900 font-semibold" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                      }`}
+                    >
+                      {it.short || it.label}
+                      <Badge n={it.badge} />
+                    </Link>
+                  )
+                )}
+              </div>
+              {editingPins ? (
+                <button
+                  type="button"
+                  onClick={() => setEditingPins(false)}
+                  className="shrink-0 flex items-center gap-1 pl-3 border-l border-gray-200 text-[13px] text-gray-500 hover:text-gray-900"
+                >
+                  Listo <IconCheck />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setEditingPins(true)}
+                  aria-label="Editar atajos"
+                  title="Editar atajos"
+                  className="shrink-0 p-1.5 rounded text-gray-300 hover:text-gray-800 hover:bg-gray-100 focus-visible:text-gray-800 outline-none transition-colors"
+                >
+                  <IconPencil />
+                </button>
               )}
             </div>
-          )}
-        </div>
-      </div>
-    </header>
+          </div>
+        )}
+      </header>
+      {/* Reserva el alto de la barra de atajos para que no tape la página */}
+      {showPinBar && <div aria-hidden className="h-10" />}
+    </>
+  );
+}
+
+/* ============================= Íconos ============================= */
+
+const iconProps = { xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" };
+
+function IconBookmark({ filled }) {
+  return (
+    <svg {...iconProps} className="w-4 h-4" fill={filled ? "currentColor" : "none"}>
+      <path d="M6 4h12v16l-6-4-6 4z" />
+    </svg>
+  );
+}
+function IconPencil() {
+  return (
+    <svg {...iconProps} className="w-4 h-4">
+      <path d="M4 20h4L19 9l-4-4L4 16z" />
+      <path d="M13 7l4 4" />
+    </svg>
+  );
+}
+function IconGrip() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 text-gray-400" fill="currentColor" aria-hidden>
+      {[6, 12, 18].map((y) => [9, 15].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" />))}
+    </svg>
+  );
+}
+function IconClose() {
+  return (
+    <svg {...iconProps} className="w-3.5 h-3.5">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}
+function IconCheck() {
+  return (
+    <svg {...iconProps} className="w-4 h-4">
+      <path d="M5 12l5 5 9-10" />
+    </svg>
   );
 }

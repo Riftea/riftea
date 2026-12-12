@@ -75,12 +75,12 @@ export default function PerfilPage() {
   const handlePhotoChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        notify("La imagen debe ser menor a 5MB");
+      if (!["image/jpeg", "image/jpg", "image/png", "image/webp", "image/avif"].includes(file.type)) {
+        notify("Usá una imagen JPG, PNG o WebP");
         return;
       }
-      if (!file.type.startsWith("image/")) {
-        notify("Solo se permiten archivos de imagen");
+      if (file.size > 10 * 1024 * 1024) {
+        notify("La imagen debe pesar menos de 10 MB");
         return;
       }
       setPhotoFile(file);
@@ -111,7 +111,7 @@ export default function PerfilPage() {
     if (!last) return null;
     const next = new Date(last);
     next.setMonth(next.getMonth() + 1);
-    return next.toLocaleDateString();
+    return next.toLocaleDateString("es-AR");
   };
 
   const validateWhatsApp = (phone) => {
@@ -188,24 +188,23 @@ export default function PerfilPage() {
     if (!photoFile) return;
     setUpdateLoading(true);
     try {
-      const formData = new FormData();
-      formData.append("photo", photoFile);
+      // 1) Subir y optimizar con el mismo sistema que el resto del sitio
+      const fd = new FormData();
+      fd.append("file", photoFile);
+      const up = await fetch("/api/uploads", { method: "POST", body: fd });
+      const upData = await up.json().catch(() => ({}));
+      if (!up.ok || !upData?.ok) throw new Error(upData?.error || "No se pudo subir la imagen");
 
+      // 2) Guardarla como foto de perfil (miniatura cuadrada de 600 px)
       const res = await fetch("/api/users/update-photo", {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: upData.thumbUrl || upData.url }),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || "Error al actualizar foto");
 
-      if (!res.ok) {
-        let apiMsg = "";
-        try {
-          const data = await res.json();
-          apiMsg = data?.error || data?.message || "";
-        } catch {}
-        throw new Error(apiMsg || "Error al actualizar foto");
-      }
-
-      await refreshEverywhere();
+      await refreshEverywhere({ image: data.imageUrl });
       setIsEditingPhoto(false);
       setPhotoFile(null);
       setPhotoPreview(null);
@@ -478,7 +477,7 @@ export default function PerfilPage() {
                     <div className="text-2xl">{activity.icon}</div>
                     <div className="min-w-0">
                       <p className="text-white font-medium">{activity.title}</p>
-                      <p className="text-white/60 text-sm truncate">{activity.description}</p>
+                      <p className="text-white/60 text-sm sm:truncate">{activity.description}</p>
                     </div>
                   </div>
                   <div className="text-white/50 text-sm shrink-0">{new Date(activity.date).toLocaleDateString("es-AR")}</div>
@@ -513,7 +512,7 @@ export default function PerfilPage() {
             <h3 className="text-xl font-bold text-white mb-5">Cambiar foto</h3>
             <input
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/avif"
               onChange={handlePhotoChange}
               className="w-full text-sm text-white/80 file:mr-4 file:px-4 file:py-2 file:rounded-lg file:border-0 file:bg-orange-500 file:text-white file:font-semibold hover:file:bg-orange-600"
             />
