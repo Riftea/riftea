@@ -116,3 +116,46 @@ export function isOwnPrivatePath(relPath, userId) {
   if (!rel || !userId) return false;
   return ["products", "bonus", "uploads"].some((p) => rel.startsWith(`${p}/${userId}/`));
 }
+
+// ===== Control de archivos privados =====
+// Extensiones que se aceptan como archivo de producto (lo que recibe el comprador).
+export const PRIVATE_EXTENSIONS = [".pdf", ".epub", ".zip", ".html", ".mp3", ".wav", ".mp4", ".png", ".jpg", ".jpeg", ".webp", ".pptx", ".docx", ".xlsx"];
+export const PRIVATE_MAX_BYTES = 200 * 1024 * 1024;
+
+export function hasAllowedExtension(name = "") {
+  const n = String(name).toLowerCase();
+  return PRIVATE_EXTENSIONS.some((e) => n.endsWith(e));
+}
+
+/** Tamaño real del archivo guardado ({ size } o null si no existe). No confía en lo que dice el navegador. */
+export async function privateFileInfo(relPath) {
+  const rel = safeRelPath(relPath);
+  if (!rel) return null;
+  if (storageMode() === "disk") {
+    try {
+      const full = path.join(DISK_ROOT, rel);
+      if (!full.startsWith(DISK_ROOT + path.sep)) return null;
+      const st = await stat(full);
+      return { size: st.size };
+    } catch {
+      return null;
+    }
+  }
+  const sb = await supabase();
+  const dir = rel.slice(0, rel.lastIndexOf("/"));
+  const name = rel.slice(rel.lastIndexOf("/") + 1);
+  const { data, error } = await sb.storage.from(BUCKET).list(dir, { search: name, limit: 5 });
+  if (error) return null;
+  const hit = (data || []).find((o) => o.name === name);
+  if (!hit) return null;
+  return { size: Number(hit.metadata?.size ?? hit.metadata?.contentLength ?? 0) };
+}
+
+/** Valida un archivo privado recién subido: extensión permitida, que exista y tamaño real. Devuelve texto de error o null. */
+export async function checkPrivateFile(relPath) {
+  if (!hasAllowedExtension(relPath)) return "Tipo de archivo no permitido.";
+  const info = await privateFileInfo(relPath);
+  if (!info) return "No encontramos el archivo subido: volvé a subirlo.";
+  if (!info.size || info.size > PRIVATE_MAX_BYTES) return "El archivo tiene que pesar menos de 200 MB.";
+  return null;
+}

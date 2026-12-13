@@ -5,7 +5,7 @@ export const revalidate = 0;
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { uploadPrivate } from "@/lib/private-storage";
+import { uploadPrivate, hasAllowedExtension } from "@/lib/private-storage";
 
 function slugify(name = "") {
   return String(name)
@@ -46,9 +46,12 @@ export async function POST(req) {
       return NextResponse.json({ error: "Falta archivo 'file'" }, { status: 400 });
     }
 
-    const MAX = 50 * 1024 * 1024;
+    const MAX = 200 * 1024 * 1024;
     if (!file.size || file.size > MAX) {
-      return NextResponse.json({ error: "El archivo tiene que pesar entre 1 byte y 50 MB." }, { status: 413 });
+      return NextResponse.json({ error: "El archivo tiene que pesar menos de 200 MB." }, { status: 413 });
+    }
+    if (!hasAllowedExtension(file.name)) {
+      return NextResponse.json({ error: "Tipo de archivo no permitido." }, { status: 415 });
     }
     const allowedPrefix = new Set(["products", "bonus", "uploads"]);
     if (!allowedPrefix.has(prefix)) {

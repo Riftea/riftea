@@ -102,7 +102,7 @@ export default function SorteosPublicosPage() {
 
   const [q, setQ] = useState("");
   // showMode: "all" | "available" | "finalized" | "favorites"
-  const [showMode, setShowMode] = useState("available"); // por defecto disponibles
+  const [showMode, setShowMode] = useState("all"); // por defecto todos (los finalizados van al final)
   // sortKey: createdAt_desc / createdAt_asc / participants_desc / participants_asc / timeLeft_asc / timeLeft_desc
   const [sortKey, setSortKey] = useState("createdAt_desc");
   const [page, setPage] = useState(1);
@@ -145,7 +145,7 @@ export default function SorteosPublicosPage() {
     if (valid.includes(raw)) {
       setShowMode(raw);
     } else {
-      setShowMode("available");
+      setShowMode("all");
     }
     setPage(1);
   }, [searchParams]);

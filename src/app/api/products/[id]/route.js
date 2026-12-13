@@ -8,7 +8,7 @@ import prisma from "@/lib/prisma";
 import { PUBLIC_USER_SELECT, toPublicUser } from "@/lib/public-user";
 import { isValidType, isValidCategory, AGE_RANGES, sanitizePreviews } from "@/lib/product-catalog";
 import { Prisma } from "@prisma/client";
-import { isOwnPrivatePath } from "@/lib/private-storage";
+import { isOwnPrivatePath, checkPrivateFile } from "@/lib/private-storage";
 import { productRuleError } from "@/lib/product-rules";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
@@ -140,6 +140,10 @@ export async function PATCH(req, { params }) {
       const v = data[k];
       if (v && v !== existing[k] && !isOwnPrivatePath(v, existing.sellerId)) {
         return NextResponse.json({ error: "Archivo inválido: volvé a subirlo." }, { status: 400 });
+      }
+      if (v && v !== existing[k]) {
+        const fileError = await checkPrivateFile(v);
+        if (fileError) return NextResponse.json({ error: fileError }, { status: 400 });
       }
     }
 

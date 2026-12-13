@@ -10,9 +10,9 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { storageMode, safeRelPath } from "@/lib/private-storage";
+import { storageMode, safeRelPath, hasAllowedExtension, PRIVATE_MAX_BYTES } from "@/lib/private-storage";
 
-const MAX = 200 * 1024 * 1024; // 200 MB
+const MAX = PRIVATE_MAX_BYTES; // 200 MB (se vuelve a controlar el tamaño real al guardar el producto)
 const PREFIXES = new Set(["products", "bonus"]);
 const BUCKET = process.env.SUPABASE_BUCKET || "private-products";
 
@@ -33,6 +33,10 @@ export async function POST(req) {
   if (!PREFIXES.has(prefix)) return NextResponse.json({ error: "Destino inválido" }, { status: 400 });
   if (size <= 0 || size > MAX) {
     return NextResponse.json({ error: "El archivo tiene que pesar menos de 200 MB." }, { status: 413 });
+  }
+
+  if (!hasAllowedExtension(body.filename)) {
+    return NextResponse.json({ error: "Tipo de archivo no permitido (PDF, ePub, ZIP, HTML, audio, video, imagen u Office)." }, { status: 415 });
   }
 
   if (storageMode() === "disk") return NextResponse.json({ ok: true, mode: "disk" });

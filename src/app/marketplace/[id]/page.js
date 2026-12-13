@@ -150,7 +150,7 @@ export default function MarketplaceProductDetailPage() {
               {/* Precio + acciones */}
               <div className="rounded-2xl border border-line bg-card p-5 space-y-4">
                 <div className="flex items-end justify-between gap-3">
-                  <div className="text-3xl font-extrabold font-mono">{formatARS(p.priceCents)}</div>
+                  <div className="text-3xl font-extrabold tabular-nums">{formatARS(p.priceCents)}</div>
                   {tickets > 0 && (
                     <div className="rounded-full bg-amber-400/20 text-amber-800 dark:text-amber-200 text-sm font-semibold px-3 py-1">
                       🎟 {tickets} {tickets === 1 ? "ticket" : "tickets"} de regalo

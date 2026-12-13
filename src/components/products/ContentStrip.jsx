@@ -40,7 +40,7 @@ export default function ContentStrip({ title = "📚 Contenido digital", subtitl
                 <ProductCover product={p} showBadge={false} />
               </div>
               <div className="mt-2 text-sm font-semibold text-fg leading-snug line-clamp-2">{p.title}</div>
-              <div className="text-xs text-muted font-mono">{formatARS(p.priceCents)}</div>
+              <div className="text-xs text-muted font-semibold tabular-nums">{formatARS(p.priceCents)}</div>
             </Link>
           ) : (
             <div key={p.id} className="w-32 sm:w-40 shrink-0 aspect-[2/3] rounded-xl bg-hover animate-pulse" />

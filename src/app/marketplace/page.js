@@ -321,7 +321,7 @@ function MarketplaceContent() {
             <button
               onClick={() => {
                 setQ("");
-                goTo({ category: "", type: "", q: "", page: 1 });
+                goTo({ category: "", type: "", q: "", sort: "", page: 1 });
               }}
               className="text-sm text-muted hover:text-fg underline-offset-2 hover:underline"
             >
@@ -360,7 +360,7 @@ function MarketplaceContent() {
                 <button
                   onClick={() => {
                     setQ("");
-                    goTo({ category: "", type: "", q: "", page: 1 });
+                    goTo({ category: "", type: "", q: "", sort: "", page: 1 });
                   }}
                   className="mt-3 text-sm font-medium text-orange-600 dark:text-orange-400 hover:underline"
                 >
@@ -535,7 +535,17 @@ const CAT_ICONS = {
 
 function Dropdown({ icon, label, options, value, onPick, active = false, wide = false, align = "left" }) {
   const [open, setOpen] = useState(false);
+  const [fixedTop, setFixedTop] = useState(null); // en celu el menú se ubica a lo ancho de la pantalla
   const ref = useRef(null);
+
+  const toggle = () => {
+    if (!open && typeof window !== "undefined" && window.innerWidth < 640 && ref.current) {
+      setFixedTop(ref.current.getBoundingClientRect().bottom + 8);
+    } else {
+      setFixedTop(null);
+    }
+    setOpen((v) => !v);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -553,7 +563,7 @@ function Dropdown({ icon, label, options, value, onPick, active = false, wide = 
     <div className="relative" ref={ref}>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         aria-expanded={open}
         className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium ring-1 transition-colors ${
           active ? "bg-orange-500/10 ring-orange-500/40 text-orange-700 dark:text-orange-300" : "bg-card ring-line text-fg hover:bg-hover"
@@ -566,9 +576,10 @@ function Dropdown({ icon, label, options, value, onPick, active = false, wide = 
 
       {open && (
         <div
-          className={`absolute z-30 mt-2 rounded-xl bg-elev ring-1 ring-line shadow-2xl shadow-black/10 dark:shadow-black/50 p-1.5 ${
-            align === "right" ? "right-0" : "left-0"
-          } ${wide ? "w-[min(92vw,30rem)] grid grid-cols-1 sm:grid-cols-2 gap-0.5" : "w-60"}`}
+          style={fixedTop != null ? { position: "fixed", top: fixedTop, left: 12, right: 12, maxHeight: `calc(100vh - ${fixedTop + 16}px)` } : undefined}
+          className={`z-40 rounded-xl bg-elev ring-1 ring-line shadow-2xl shadow-black/10 dark:shadow-black/50 p-1.5 overflow-y-auto ${
+            fixedTop != null ? "" : `absolute mt-2 ${align === "right" ? "right-0" : "left-0"}`
+          } ${wide ? `${fixedTop != null ? "" : "w-[30rem]"} grid grid-cols-1 sm:grid-cols-2 gap-0.5` : fixedTop != null ? "" : "w-60"}`}
           role="listbox"
         >
           {options.map((o) => {
