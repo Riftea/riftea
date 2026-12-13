@@ -123,7 +123,7 @@ export const PRIVATE_EXTENSIONS = [".pdf", ".epub", ".zip", ".html", ".mp3", ".w
 // Máximo por archivo. El plan gratis de Supabase permite hasta 50 MB; con un plan pago se sube
 // cambiando NEXT_PUBLIC_PRIVATE_MAX_MB en Vercel (y corriendo scripts/configure-private-bucket.mjs).
 export const PRIVATE_MAX_MB = Math.max(1, parseInt(process.env.NEXT_PUBLIC_PRIVATE_MAX_MB || "50", 10) || 50);
-export const PRIVATE_MAX_BYTES = PRIVATE_MAX_MB * 1024 * 1024;
+export const PRIVATE_MAX_BYTES = PRIVATE_MAX_MB * 1_000_000; // Supabase cuenta "50MB" como 50.000.000 bytes
 
 export function hasAllowedExtension(name = "") {
   const n = String(name).toLowerCase();

@@ -127,7 +127,7 @@ function PublicarProductoForm() {
   async function uploadPrivate(e, which) {
     const f = e.target.files?.[0];
     if (!f) return;
-    if (f.size > MAX_FILE_MB * 1024 * 1024) {
+    if (f.size > MAX_FILE_MB * 1_000_000) {
       setMsg({ type: "error", text: `El archivo supera ${MAX_FILE_MB} MB.` });
       return;
     }
@@ -196,7 +196,7 @@ function PublicarProductoForm() {
     });
     const zipBlob = await zip.generateAsync({ type: "blob", compression: "STORE" });
     const zipFile = new File([zipBlob], `${(title || "pack").trim().slice(0, 60) || "pack"}.zip`, { type: "application/zip" });
-    if (zipFile.size > MAX_FILE_MB * 1024 * 1024) throw new Error(`El pack supera ${MAX_FILE_MB} MB. Sacá algunas imágenes.`);
+    if (zipFile.size > MAX_FILE_MB * 1_000_000) throw new Error(`El pack supera ${MAX_FILE_MB} MB. Sacá algunas imágenes.`);
     const path = await uploadPrivateFile(zipFile, {
       prefix: "products",
       onProgress: (x) => setPackStep(`Subiendo el pack… ${Math.round(x * 100)}%`),
