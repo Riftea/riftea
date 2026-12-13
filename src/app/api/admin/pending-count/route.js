@@ -14,11 +14,12 @@ export async function GET() {
     return Response.json({ count: 0 }, { status: 403 });
   }
   try {
-    const [count, reports] = await Promise.all([
+    const [raffles, products, reports] = await Promise.all([
       prisma.raffle.count({ where: { listingStatus: 'PENDING' } }),
+      prisma.product.count({ where: { listingStatus: 'PENDING' } }),
       prisma.report.count({ where: { status: 'OPEN' } }),
     ]);
-    return Response.json({ count, reports });
+    return Response.json({ count: raffles + products, raffles, products, reports });
   } catch (e) {
     console.error('GET /api/admin/pending-count error:', e);
     return Response.json({ count: 0 }, { status: 500 });

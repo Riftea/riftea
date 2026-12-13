@@ -47,6 +47,9 @@ export async function POST(req) {
     const filePath = sanitizeText(body.filePath, 512) || null;
     const bonusFilePath = sanitizeText(body.bonusFilePath, 512) || null;
     const isActive = Boolean(body.isActive ?? true);
+    const isPrivate = Boolean(body.isPrivate);
+    // Todo contenido nuevo pasa por la aprobación de un admin (salvo el superadmin)
+    const isSuperCreator = String(session.user.role || '').toUpperCase() === 'SUPERADMIN';
 
     const coverUrl = sanitizeText(body.coverUrl, 512) || null;
     const category = sanitizeText(body.category, 32) || null;
@@ -88,12 +91,31 @@ export async function POST(req) {
         filePath,
         bonusFilePath,
         isActive,
+        isPrivate,
+        listingStatus: isSuperCreator ? 'APPROVED' : 'PENDING',
         sellerId: userId, // solo si existe en tu schema
       },
-      select: { id: true },
+      select: { id: true, listingStatus: true },
     });
 
-    return NextResponse.json({ ok: true, id: created.id });
+    // Avisos (best-effort): al vendedor y a los admins
+    if (created.listingStatus === 'PENDING') {
+      try {
+        const admins = await prisma.user.findMany({ where: { role: { in: ['ADMIN', 'SUPERADMIN'] } }, select: { id: true } });
+        await prisma.notification.createMany({
+          data: [
+            { userId, type: 'SYSTEM_ALERT', title: 'Contenido en revisión', message: `"${title}" quedó pendiente de aprobación. Te avisamos cuando se publique.`, actionUrl: '/ventas' },
+            ...admins
+              .filter((a) => a.id !== userId)
+              .map((a) => ({ userId: a.id, type: 'SYSTEM_ALERT', title: 'Contenido para revisar', message: `Nuevo contenido pendiente: "${title}".`, actionUrl: '/admin/publicaciones-pendientes?kind=products' })),
+          ],
+        });
+      } catch (e) {
+        console.warn('notificación de producto pendiente (ignorada):', e?.message || e);
+      }
+    }
+
+    return NextResponse.json({ ok: true, id: created.id, listingStatus: created.listingStatus });
   } catch (err) {
     console.error('POST /api/products error:', err);
     return NextResponse.json({ error: 'Error interno' }, { status: 500 });

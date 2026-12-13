@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState, Suspense } from "react";
+import ProductModeration from "@/components/admin/ProductModeration";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -173,6 +174,14 @@ function AdminPublicacionesPendientesContent() {
   // Tab por query (?tab=PENDING|APPROVED|REJECTED)
   const tabParam = (sp.get("tab") || "PENDING").toUpperCase();
   const [tab, setTab] = useState(STATUSES.includes(tabParam) ? tabParam : "PENDING");
+  // Qué se revisa: sorteos o contenido digital (?kind=products)
+  const [kind, setKindState] = useState(sp.get("kind") === "products" ? "products" : "raffles");
+  const setKind = (k) => {
+    setKindState(k);
+    const u = new URL(window.location.href);
+    u.searchParams.set("kind", k);
+    router.replace(u.toString());
+  };
 
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -351,7 +360,26 @@ function AdminPublicacionesPendientesContent() {
       <div className="max-w-5xl mx-auto p-6">
         <div className="mb-6">
           <h1 className="text-2xl font-bold">Publicaciones</h1>
-          <p className="text-muted">Revisión de sorteos listados para el feed público.</p>
+          <p className="text-muted">Revisión de sorteos y de contenido digital antes de publicarse.</p>
+        </div>
+
+        {/* Qué revisar */}
+        <div className="inline-flex p-1 rounded-xl bg-card ring-1 ring-line mb-4">
+          {[
+            ["raffles", "🎁 Sorteos"],
+            ["products", "📚 Contenido digital"],
+          ].map(([k, label]) => (
+            <button
+              key={k}
+              onClick={() => setKind(k)}
+              className={classNames(
+                "px-4 py-1.5 rounded-lg text-sm font-semibold transition-colors",
+                kind === k ? "bg-orange-500 text-white shadow-sm" : "text-muted hover:text-fg"
+              )}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         {/* Tabs */}
@@ -370,6 +398,10 @@ function AdminPublicacionesPendientesContent() {
           ))}
         </div>
 
+        {kind === "products" ? (
+          <ProductModeration status={tab} />
+        ) : (
+        <>
         {/* Estado de carga / error */}
         {err && (
           <div className="mb-4 p-3 rounded-lg border border-red-800 bg-red-500/15 text-red-800 dark:text-red-200">
@@ -532,6 +564,8 @@ function AdminPublicacionesPendientesContent() {
             Siguiente
           </button>
         </div>
+        </>
+        )}
       </div>
 
       {/* Modal de rechazo */}

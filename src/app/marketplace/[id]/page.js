@@ -118,6 +118,31 @@ export default function MarketplaceProductDetailPage() {
         {loading && <div className="rounded-xl border border-line bg-card p-6">Cargando…</div>}
         {err && <div className="rounded-xl bg-red-500/15 border border-red-400/30 p-4 text-red-900 dark:text-red-100">{err}</div>}
 
+        {/* Estado de revisión y visibilidad (lo ven el vendedor y los admins) */}
+        {p && p.listingStatus && p.listingStatus !== "APPROVED" && (
+          <div
+            className={`rounded-xl border px-4 py-3 text-sm ${
+              p.listingStatus === "REJECTED"
+                ? "border-red-500/30 bg-red-500/10 text-red-800 dark:text-red-200"
+                : "border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200"
+            }`}
+          >
+            {p.listingStatus === "PENDING" ? (
+              <><b>⏳ En revisión.</b> Un admin tiene que aprobarlo antes de que se pueda comprar. Mientras tanto solo lo ves vos.</>
+            ) : (
+              <>
+                <b>✕ Rechazado.</b> {p.listingReason ? `Motivo: ${p.listingReason}` : "Editalo y volvé a enviarlo."}{" "}
+                {isMine && <Link href={`/ventas/publicar?id=${p.id}`} className="underline font-semibold">Editar</Link>}
+              </>
+            )}
+          </div>
+        )}
+        {p && p.isPrivate && p.listingStatus === "APPROVED" && isMine && (
+          <div className="rounded-xl border border-line bg-card px-4 py-3 text-sm text-muted">
+            🔗 <b className="text-fg">Oculto:</b> no aparece en el marketplace. Compartí el link de esta página para venderlo.
+          </div>
+        )}
+
         {p && (
           <div className="grid md:grid-cols-[280px_1fr] gap-8 items-start">
             <ProductCover product={p} className="w-56 md:w-full mx-auto" />

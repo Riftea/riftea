@@ -4,7 +4,7 @@ export const runtime = "nodejs";
 import { isLocalOrigin, isMpTestMode } from "@/services/payment-settle.service";
 import prisma from "@/lib/prisma";
 import { resolveReferrerId } from "@/services/referral.service";
-import { productRuleError } from "@/lib/product-rules";
+import { productRuleError, productBuyableError } from "@/lib/product-rules";
 
 /**
  * Endpoint para iniciar un pago con Mercado Pago usando Checkout Pro / Wallet.
@@ -44,7 +44,7 @@ export async function POST(req) {
 
     // 1) Buscar producto
     const product = await prisma.product.findUnique({ where: { id: productId } });
-    if (!product || !product.isActive) {
+    if (!product || productBuyableError(product)) {
       return Response.json({ error: "Producto no disponible" }, { status: 404 });
     }
     const ruleError = productRuleError(product);

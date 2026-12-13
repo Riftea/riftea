@@ -48,6 +48,7 @@ function PublicarProductoForm() {
   const [blurAll, setBlurAll] = useState(true);
   const [previews, setPreviews] = useState([]); // guardadas: [{ url, blurred }]
   const [packStep, setPackStep] = useState("");
+  const [isPrivate, setIsPrivate] = useState(false);
   const [busy, setBusy] = useState({ cover: false, file: false, bonus: false, save: false });
   const [msg, setMsg] = useState(null); // { type, text }
   const [needsPayout, setNeedsPayout] = useState(false);
@@ -85,6 +86,7 @@ function PublicarProductoForm() {
         setFileName(p.filePath ? "Archivo actual (subí otro para reemplazarlo)" : "");
         setBonusFilePath(p.bonusFilePath || "");
         setPreviews(Array.isArray(p.previews) ? p.previews : []);
+        setIsPrivate(!!p.isPrivate);
       } catch (e) {
         setMsg({ type: "error", text: e.message });
       } finally {
@@ -240,6 +242,7 @@ function PublicarProductoForm() {
           previews: finalPreviews && finalPreviews.length ? finalPreviews : null,
           bonusFilePath: bonusFilePath || null,
           isActive: true,
+          isPrivate,
         }),
       });
       const j = await res.json().catch(() => ({}));
@@ -379,6 +382,32 @@ function PublicarProductoForm() {
                 {busy.bonus && <span className="text-xs text-muted">Subiendo…</span>}
                 {bonusFilePath && !busy.bonus && <span className="text-xs text-emerald-700 dark:text-emerald-300">✓ Bonus subido</span>}
               </div>
+            </div>
+
+            {/* Visibilidad */}
+            <div>
+              <span className="block text-sm font-semibold mb-2">¿Quién lo puede ver?</span>
+              <div className="grid sm:grid-cols-2 gap-2">
+                {[
+                  { v: false, icon: "🌎", title: "Público", text: "Aparece en el marketplace y en las búsquedas." },
+                  { v: true, icon: "🔗", title: "Oculto", text: "No aparece en el marketplace. Solo lo compra quien tenga el link." },
+                ].map((o) => (
+                  <button
+                    type="button"
+                    key={String(o.v)}
+                    onClick={() => setIsPrivate(o.v)}
+                    className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                      isPrivate === o.v ? "border-orange-500 bg-orange-500/10" : "border-line bg-card hover:bg-hover"
+                    }`}
+                  >
+                    <div className="text-sm font-semibold">{o.icon} {o.title}</div>
+                    <div className="text-xs text-muted leading-snug">{o.text}</div>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-muted">
+                Todo contenido nuevo (o con cambios en el archivo, el título, la descripción o la tapa) lo revisa un admin antes de publicarse.
+              </p>
             </div>
 
             {msg && (

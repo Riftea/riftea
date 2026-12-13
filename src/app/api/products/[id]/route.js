@@ -48,6 +48,9 @@ export async function GET(_req, { params }) {
         category: true,
         ageRange: true,
         previews: true,
+        isPrivate: true,
+        listingStatus: true,
+        listingReason: true,
         seller: { select: PUBLIC_USER_SELECT },
       },
     });
@@ -60,6 +63,11 @@ export async function GET(_req, { params }) {
     const session = await getServerSession(authOptions);
     const role = String(session?.user?.role || "").toUpperCase();
     const canSeeFiles = session?.user?.id === product.sellerId || role === "ADMIN" || role === "SUPERADMIN";
+    // Sin aprobar: solo lo ven el vendedor y los admins (para el resto no existe)
+    if (product.listingStatus !== "APPROVED" && !canSeeFiles) {
+      return NextResponse.json({ error: "Producto no encontrado" }, { status: 404 });
+    }
+    if (!canSeeFiles) delete product.listingReason;
     // Datos para la ficha: formato del archivo, si trae bonus, vendedor público y ventas
     const ext = (product.filePath || "").split(".").pop()?.toUpperCase() || null;
     product.fileFormat = product.filePath && ext && ext.length <= 5 ? ext : null;
@@ -95,7 +103,7 @@ export async function PATCH(req, { params }) {
     // Verificamos ownership
     const existing = await prisma.product.findUnique({
       where: { id },
-      select: { sellerId: true, type: true, priceCents: true, filePath: true, bonusFilePath: true },
+      select: { sellerId: true, type: true, priceCents: true, filePath: true, bonusFilePath: true, listingStatus: true },
     });
     const isSuperPatch = String(session.user.role || "").toUpperCase() === "SUPERADMIN";
     if (!existing || (existing.sellerId !== session.user.id && !isSuperPatch)) {
@@ -128,6 +136,7 @@ export async function PATCH(req, { params }) {
       return NextResponse.json({ error: "Tipo de contenido inválido." }, { status: 400 });
     }
     if (typeof body.isActive === "boolean") data.isActive = body.isActive;
+    if (typeof body.isPrivate === "boolean") data.isPrivate = body.isPrivate;
     if (body.title != null) data.title = str(body.title, 160);
     if (body.description != null) data.description = str(body.description, 4000) || null;
     if (body.type != null) data.type = str(body.type, 32).toUpperCase();
@@ -155,10 +164,19 @@ export async function PATCH(req, { params }) {
       if (ruleError) return NextResponse.json({ error: ruleError }, { status: 400 });
     }
 
+    // Si el vendedor cambia lo que se vende o cómo se muestra, vuelve a revisión de un admin
+    // (cambiar solo la visibilidad o pausarlo no hace falta revisarlo; el superadmin no pasa por revisión)
+    const CONTENT_KEYS = ["title", "description", "coverUrl", "filePath", "bonusFilePath", "previews", "type", "category", "ageRange", "priceCents"];
+    const changedContent = CONTENT_KEYS.some((k) => data[k] !== undefined);
+    if (changedContent && !isSuperPatch && existing.listingStatus !== "PENDING") {
+      data.listingStatus = "PENDING";
+      data.listingReason = null;
+    }
+
     const updated = await prisma.product.update({
       where: { id },
       data,
-      select: { id: true, isActive: true },
+      select: { id: true, isActive: true, listingStatus: true, isPrivate: true },
     });
 
     return NextResponse.json({ ok: true, product: updated });

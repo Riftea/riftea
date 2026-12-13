@@ -21,3 +21,15 @@ export function productRuleError({ type, priceCents }) {
 export function sellableProductWhere() {
   return { type: { not: "TICKET" }, priceCents: { gte: ticketPriceCents() } };
 }
+
+/** Lo que aparece en el marketplace: vendible, activo, aprobado por un admin y público (no oculto). */
+export function publicProductWhere() {
+  return { ...sellableProductWhere(), isActive: true, listingStatus: "APPROVED", isPrivate: false };
+}
+
+/** Se puede comprar (también los ocultos, por link) solo si está aprobado. */
+export function productBuyableError(product) {
+  if (!product || !product.isActive) return "ya no está disponible";
+  if (product.listingStatus && product.listingStatus !== "APPROVED") return "todavía no fue aprobado";
+  return null;
+}

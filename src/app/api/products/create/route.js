@@ -2,6 +2,7 @@
 // src/app/api/products/public/route.js
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { publicProductWhere } from "@/lib/product-rules";
 
 export async function GET(req) {
   try {
@@ -12,7 +13,7 @@ export async function GET(req) {
     const skip = (page - 1) * limit;
 
     const where = {
-      isActive: true,
+      ...publicProductWhere(),
       ...(q
         ? {
             OR: [

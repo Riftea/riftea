@@ -94,11 +94,21 @@ export default function VentasPage() {
               <div key={p.id} className="flex flex-col">
                 <Link href={`/marketplace/${p.id}`} className="relative">
                   <ProductCover product={p} showBadge={false} />
-                  {!p.isActive && (
-                    <span className="absolute top-2 left-2 rounded-full bg-elev px-2 py-0.5 text-[10px] font-bold">Pausado</span>
-                  )}
+                  <span className="absolute top-2 left-2 flex flex-col items-start gap-1">
+                    {p.listingStatus === "PENDING" && (
+                      <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-amber-950">⏳ En revisión</span>
+                    )}
+                    {p.listingStatus === "REJECTED" && (
+                      <span className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white">✕ Rechazado</span>
+                    )}
+                    {p.isPrivate && <span className="rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white">🔗 Oculto</span>}
+                    {!p.isActive && <span className="rounded-full bg-elev px-2 py-0.5 text-[10px] font-bold">Pausado</span>}
+                  </span>
                 </Link>
                 <div className="mt-2 text-sm font-bold leading-snug line-clamp-2">{p.title}</div>
+                {p.listingStatus === "REJECTED" && p.listingReason && (
+                  <div className="text-[11px] text-red-700 dark:text-red-300 line-clamp-3" title={p.listingReason}>Motivo: {p.listingReason}</div>
+                )}
                 <div className="text-xs text-muted">
                   {formatARS(p.priceCents)} · {p.sold} {p.sold === 1 ? "vendido" : "vendidos"}
                 </div>

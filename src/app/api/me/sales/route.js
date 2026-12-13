@@ -17,7 +17,7 @@ export async function GET() {
   const products = await prisma.product.findMany({
     where: { sellerId: me, type: { not: "TICKET" } },
     orderBy: { createdAt: "desc" },
-    select: { id: true, title: true, type: true, coverUrl: true, category: true, priceCents: true, isActive: true, createdAt: true },
+    select: { id: true, title: true, type: true, coverUrl: true, category: true, priceCents: true, isActive: true, createdAt: true, isPrivate: true, listingStatus: true, listingReason: true },
   });
 
   const items = await prisma.purchaseItem.findMany({

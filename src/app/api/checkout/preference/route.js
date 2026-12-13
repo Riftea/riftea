@@ -3,7 +3,7 @@ export const runtime = "nodejs";
 import { isLocalOrigin, isMpTestMode } from "@/services/payment-settle.service";
 import prisma from "@/lib/prisma";
 import { resolveReferrerId } from "@/services/referral.service";
-import { productRuleError } from "@/lib/product-rules";
+import { productRuleError, productBuyableError } from "@/lib/product-rules";
 
 /**
  * POST /api/checkout/preference
@@ -42,8 +42,9 @@ export async function POST(req) {
       return Response.json({ error: "Algún producto ya no está disponible. Revisá el carrito." }, { status: 404 });
     }
     for (const product of products) {
-      if (!product.isActive) {
-        return Response.json({ error: `"${product.title}" ya no está disponible.` }, { status: 404 });
+      const buyErr = productBuyableError(product);
+      if (buyErr) {
+        return Response.json({ error: `"${product.title}" ${buyErr}.` }, { status: 404 });
       }
       const ruleError = productRuleError(product);
       if (ruleError) {

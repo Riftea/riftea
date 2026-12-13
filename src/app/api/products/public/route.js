@@ -4,7 +4,7 @@ export const revalidate = 0;
 
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { sellableProductWhere } from "@/lib/product-rules";
+import { publicProductWhere } from "@/lib/product-rules";
 
 export async function GET(req) {
   try {
@@ -23,8 +23,7 @@ export async function GET(req) {
       : [{ createdAt: "desc" }];
 
     const where = {
-      isActive: true,
-      ...sellableProductWhere(),
+      ...publicProductWhere(),
       ...(category ? { category } : {}),
       ...(type ? { AND: [{ type }] } : {}),
       ...(q

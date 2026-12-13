@@ -435,6 +435,13 @@ model Product {
   // Vistas previas públicas (packs de fondos): [{ url, blurred }]. El original va en el zip privado (filePath).
   previews Json?
 
+  // Visibilidad y moderación (igual que los sorteos)
+  isPrivate         Boolean       @default(false) @map("is_private") // true = oculto: solo con el link
+  listingStatus     ListingStatus @default(APPROVED) @map("listing_status") // los nuevos se crean PENDING
+  listingReviewedBy String?       @map("listing_reviewed_by")
+  listingReviewedAt DateTime?     @map("listing_reviewed_at")
+  listingReason     String?       @map("listing_reason")
+
   // 👇 Relación opcional a User (vendedor)
   sellerId String? @map("seller_id")
   seller   User?   @relation(fields: [sellerId], references: [id], onDelete: SetNull)
@@ -447,6 +454,7 @@ model Product {
   @@index([sellerId])
   @@index([isActive, createdAt])
   @@index([category])
+  @@index([listingStatus, isPrivate])
   @@map("products")
 }
 
