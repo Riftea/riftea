@@ -15,6 +15,12 @@ export async function GET(req) {
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
     const limit = Math.min(50, Math.max(1, parseInt(searchParams.get("limit") || "12", 10)));
     const skip = (page - 1) * limit;
+    // Orden: nuevos (por defecto) | precio_asc | precio_desc
+    const sort = (searchParams.get("sort") || "").trim();
+    const orderBy =
+      sort === "precio_asc" ? [{ priceCents: "asc" }, { createdAt: "desc" }]
+      : sort === "precio_desc" ? [{ priceCents: "desc" }, { createdAt: "desc" }]
+      : [{ createdAt: "desc" }];
 
     const where = {
       isActive: true,
@@ -34,7 +40,7 @@ export async function GET(req) {
     const [items, total] = await Promise.all([
       prisma.product.findMany({
         where,
-        orderBy: { createdAt: "desc" },
+        orderBy,
         skip,
         take: limit,
         select: {

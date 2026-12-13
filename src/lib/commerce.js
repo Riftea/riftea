@@ -21,8 +21,17 @@ export function calcTicketsFromAmount(totalCents) {
 
 /** Formatea ARS desde centavos */
 export function formatARS(cents) {
-const v = (Number(cents || 0) / 100).toFixed(2);
-return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(v);
+  const v = Number(cents || 0) / 100;
+  // Sin centavos cuando el monto es redondo: "$10.000" en vez de "$ 10.000,00"
+  const whole = Number.isInteger(v);
+  return new Intl.NumberFormat('es-AR', {
+    style: 'currency',
+    currency: 'ARS',
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: 2,
+  })
+    .format(v)
+    .replace(/^\$\s/, '$');
 }
 
 
