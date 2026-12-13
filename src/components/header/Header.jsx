@@ -5,179 +5,15 @@ import { useSession, signIn, signOut } from "next-auth/react";
 import { useRouter, usePathname } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import Icon from "@/components/ui/icons";
+import { routeForNotification, notificationKind, timeAgo } from "@/lib/notify-ui";
+import { useTheme } from "@/components/theme/ThemeProvider";
 
 /* ========================= Constantes ========================= */
 
 const BASE_TITLE = "Riftea";
 
 /* ========================= Helpers ========================= */
-
-function isModerationNotification(n) {
-  // Marcá como "moderación" si el backend ya manda type, o por heurística en title/message
-  const t = String(n?.type || "").toLowerCase();
-  if (t.includes("publish") || t.includes("pending") || t.includes("approval")) return true;
-  const title = String(n?.title || "").toLowerCase();
-  const msg = String(n?.message || "").toLowerCase();
-  return (
-    title.includes("publicación") ||
-    title.includes("pendiente") ||
-    title.includes("aprobar") ||
-    title.includes("activar") ||
-    msg.includes("publicación") ||
-    msg.includes("pendiente") ||
-    msg.includes("aprobar") ||
-    msg.includes("activar")
-  );
-}
-
-// Extrae un id de rifa desde varias posibles ubicaciones
-function getRaffleIdFrom(n) {
-  const targets = (n && typeof n.targets === "object" && n.targets) || {};
-  return (
-    n?.raffleId ||
-    targets?.raffleId ||
-    targets?.raffle?.id ||
-    n?.targetId ||
-    targets?.id ||
-    null
-  );
-}
-
-function getSlugFrom(n) {
-  const targets = (n && typeof n.targets === "object" && n.targets) || {};
-  return n?.slug || targets?.slug || null;
-}
-
-// 👇 NUEVO: extrae ticketId desde varios posibles lugares
-function getTicketIdFrom(n) {
-  const targets = (n && typeof n.targets === "object" && n.targets) || {};
-  return (
-    n?.ticketId ||
-    targets?.ticketId ||
-    targets?.ticket_id ||
-    targets?.ticketID ||
-    null
-  );
-}
-
-/**
- * Ruteo “fino”:
- *  1) Si viene actionUrl desde backend, se usa tal cual.
- *  2) Se prioriza subtype (ej: TICKET_GIFT_RECEIVED, PURCHASE_CONFIRMED).
- *  3) Heurística: si detectamos evento de "ticket" (por ticketId o texto), vamos a /mis-tickets.
- *  4) Tipos macro como fallback.
- *  5) Fallback final seguro.
- */
-function routeForNotification(n, { isAdmin, isSuper }) {
-  // 1) actionUrl directa del backend
-  if (n?.actionUrl) return n.actionUrl;
-
-  const subtype = String(n?.subtype || "").toUpperCase();
-  const type = String(n?.type || "").toUpperCase();
-  const raffleId = getRaffleIdFrom(n);
-  const ticketId = getTicketIdFrom(n);
-  const slug = getSlugFrom(n);
-
-  const title = String(n?.title || "").toLowerCase();
-  const message = String(n?.message || "").toLowerCase();
-
-  // Heurísticas de intención
-  const isTicketEvent =
-    !!ticketId ||
-    subtype.includes("TICKET") ||
-    subtype.includes("GIFT") ||
-    type.includes("PURCHASE") ||
-    type.includes("TICKET") ||
-    title.includes("ticket") ||
-    message.includes("ticket") ||
-    title.includes("regalo") ||
-    message.includes("regalo") ||
-    title.includes("obsequio") ||
-    message.includes("obsequio");
-
-  // 2) Subtypes que definen destino claro (sin 404)
-  switch (subtype) {
-    case "TICKET_GIFT_RECEIVED":
-    case "PURCHASE_CONFIRMED":
-    case "PURCHASE_APPROVED":
-    case "TICKET_PURCHASED":
-    case "PURCHASE_CONFIRMATION":
-      return "/mis-tickets";
-
-    case "YOU_WON":
-    case "WINNER_NOTIFICATION":
-      return raffleId ? `/sorteo/${raffleId}` : "/mis-tickets";
-
-    case "STARTING_SOON":
-      return raffleId ? `/sorteo/${raffleId}` : "/sorteos";
-
-    case "PUBLICACION_PENDIENTE":
-    case "APPROVAL_REQUIRED":
-    case "NEEDS_APPROVAL":
-      if (isAdmin || isSuper) {
-        return raffleId
-          ? `/admin/publicaciones-pendientes?raffleId=${raffleId}`
-          : "/admin/publicaciones-pendientes";
-      }
-      return "/";
-    default:
-      break;
-  }
-
-  // 3) Heurística fuerte: cualquier evento de ticket → Mis tickets
-  if (isTicketEvent) {
-    return "/mis-tickets";
-  }
-
-  // 4) Tipos “macro” (compatibilidad)
-  switch (type) {
-    case "RAFFLE_CREATED":
-    case "CREATED_PUBLICATION":
-    case "PUBLICACION_CREADA":
-      // En creación solemos querer ir a mis sorteos o a la rifa si existe id
-      return raffleId ? `/sorteo/${raffleId}` : "/mis-sorteos";
-
-    case "NEW_PARTICIPANT":
-    case "USER_JOINED":
-      // Actividad de rifa: llevamos a la rifa
-      return raffleId ? `/sorteo/${raffleId}` : "/ventas";
-
-    case "TICKET_PURCHASED":
-    case "PURCHASE_CONFIRMATION":
-      // ✅ Tickets y compras llevan a "Mis Tickets"
-      return "/mis-tickets";
-
-    case "YOU_WON":
-    case "RAFFLE_WINNER":
-    case "WINNER":
-    case "GANASTE":
-      return raffleId ? `/sorteo/${raffleId}` : "/mis-tickets";
-
-    case "STARTING_SOON":
-    case "PROXIMO_SORTEO":
-      return raffleId ? `/sorteo/${raffleId}` : "/sorteos";
-
-    case "APPROVAL_REQUIRED":
-    case "NEEDS_APPROVAL":
-    case "PUBLICACION_PENDIENTE":
-      if (isAdmin || isSuper) {
-        return raffleId
-          ? `/admin/publicaciones-pendientes?raffleId=${raffleId}`
-          : "/admin/publicaciones-pendientes";
-      }
-      return "/";
-    default:
-      break;
-  }
-
-  // 5) Fallbacks seguros:
-  if (raffleId) return `/sorteo/${raffleId}`;
-  if (slug) return `/sorteo/${slug}`;
-  if (isModerationNotification(n) && (isAdmin || isSuper)) {
-    return "/admin/publicaciones-pendientes";
-  }
-  return "/notificaciones";
-}
 
 /* ========= Notificación individual con swipe + deshacer ========= */
 
@@ -302,113 +138,76 @@ function NotificationItem({
   }, [isDragging, startX, dragX]);
 
   if (isDeleted) {
-    return (
-      <div className="relative overflow-hidden bg-white transition-all duration-300 opacity-0 transform scale-95">
-        <div className="h-0"></div>
-      </div>
-    );
+    return <div className="h-0 opacity-0 transition-all duration-300" />;
   }
 
+  const kind = notificationKind(notification);
+
   return (
-    <div className="relative overflow-hidden bg-white">
-      {/* Mensaje de eliminación con opción de deshacer */}
+    <div className="relative overflow-hidden border-b border-line last:border-b-0">
       {showUndoMessage ? (
-        <div className="p-3 bg-gray-50 border-l-4 border-gray-400 flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-center sm:gap-3">
-          <div className="flex items-center">
-            <svg
-              className="w-5 h-5 text-gray-600 mr-2 flex-shrink-0"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-              />
-            </svg>
-            <span className="text-gray-700 text-sm font-medium">
-              Eliminaste la notificación
-            </span>
-          </div>
+        <div className="px-4 py-3 bg-hover flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 text-sm text-muted">
+            <Icon name="trash" className="w-4 h-4" /> Eliminaste la notificación
+          </span>
           <button
             onClick={handleUndo}
-            className="px-3 py-1 text-sm font-medium text-gray-700 hover:text-gray-900 border border-gray-300 rounded hover:bg-gray-100 transition-colors self-start sm:self-auto"
+            className="px-2.5 py-1 text-xs font-semibold text-fg rounded-md border border-line hover:bg-hover transition-colors"
           >
             Deshacer
           </button>
         </div>
       ) : (
         <>
-          {/* Fondo de eliminación */}
+          {/* Fondo al deslizar para borrar */}
           <div
-            className="absolute inset-0 bg-gray-100 flex items-center justify-center"
+            className="absolute inset-0 bg-red-500/10 flex items-center justify-center gap-2 text-red-500 text-sm font-medium"
             style={{ opacity: Math.abs(dragX) / 120 }}
           >
-            <svg
-              className="w-5 h-5 text-red-500"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-              />
-            </svg>
-            <span className="ml-2 text-red-500 text-sm font-medium">
-              Eliminar
-            </span>
+            <Icon name="trash" className="w-4 h-4" /> Eliminar
           </div>
 
-          {/* Contenido de la notificación */}
           <div
             ref={itemRef}
-            className="bg-white border-b last:border-b-0 cursor-grab active:cursor-grabbing select-none"
-            style={{
-              transform: `translateX(${dragX}px)`,
-              transition: isDragging ? "none" : "transform 0.3s ease",
-            }}
+            className="relative bg-elev select-none"
+            style={{ transform: `translateX(${dragX}px)`, transition: isDragging ? "none" : "transform 0.3s ease" }}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
             onMouseDown={handleMouseDown}
           >
             <div
-              className="p-3 hover:bg-gray-50 text-sm flex justify-between items-start gap-3 cursor-pointer"
-              onClick={() =>
-                onNotificationClick && onNotificationClick(notification)
-              }
+              role="button"
+              tabIndex={0}
+              className="group px-4 py-3 flex items-start gap-3 cursor-pointer hover:bg-hover focus-visible:bg-hover outline-none transition-colors"
+              onClick={() => onNotificationClick && onNotificationClick(notification)}
+              onKeyDown={(e) => e.key === "Enter" && onNotificationClick && onNotificationClick(notification)}
             >
+              <span className={`mt-0.5 shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${kind.tone}`}>
+                <Icon name={kind.icon} className="w-4 h-4" />
+              </span>
               <div className="flex-1 min-w-0">
-                <div
-                  className={`${!notification.read ? "font-medium" : ""} break-words`}
-                >
-                  {notification.message}
-                </div>
-                <div className="text-xs text-gray-400 mt-1">
-                  {new Date(notification.createdAt).toLocaleString("es-AR", {
-                    day: "2-digit",
-                    month: "2-digit",
-                    year: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </div>
+                {notification.title && (
+                  <div className={`text-[13.5px] leading-snug text-fg ${!notification.read ? "font-semibold" : "font-medium"}`}>
+                    {notification.title}
+                  </div>
+                )}
+                <div className="text-[13px] leading-snug text-muted break-words line-clamp-3">{notification.message}</div>
+                <div className="mt-1 text-xs text-subtle">{timeAgo(notification.createdAt)}</div>
               </div>
-              <div className="flex-shrink-0">
+              <div className="shrink-0 flex flex-col items-end gap-2 pt-1">
+                {!notification.read && <span className="w-2 h-2 rounded-full bg-orange-500" aria-label="No leída" />}
                 {!notification.read && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       onMarkRead(notification.id);
                     }}
-                    className="text-xs text-blue-600 hover:text-blue-800 transition-colors whitespace-nowrap"
+                    className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 p-1 rounded text-subtle hover:text-fg hover:bg-hover transition"
+                    title="Marcar como leída"
+                    aria-label="Marcar como leída"
                   >
-                    Marcar leído
+                    <Icon name="check" className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
@@ -682,7 +481,7 @@ export default function Header() {
     // 1) base: intentamos cargar el favicon original
     await new Promise((resolve) => {
       try {
-        const img = new Image();
+        const img = new window.Image();
         img.crossOrigin = "anonymous";
         img.onload = () => {
           try {
@@ -797,63 +596,64 @@ export default function Header() {
 
   /* ======================= Menú y atajos fijados ======================= */
 
+  const { theme, setTheme } = useTheme();
+
   const sections = [
     {
       items: [
-        { href: "/perfil", label: "Mi perfil", icon: "👤" },
-        { href: "/billetera", label: "Mi billetera", icon: "💰" },
+        { href: "/perfil", label: "Mi perfil", icon: "user" },
+        { href: "/billetera", label: "Mi billetera", icon: "wallet" },
       ],
     },
     {
       title: "Comprar y participar",
       items: [
-        { href: "/sorteos", label: "Explorar sorteos" },
-        { href: "/marketplace", label: "Contenido digital", icon: "📚" },
-        { href: "/mis-tickets", label: "Mis tickets" },
-        { href: "/mis-compras", label: "Mis compras (descargas)", short: "Mis compras" },
-        { href: "/premios", label: "Mis premios" },
-        { href: "/sorteos?filter=favorites", label: "Favoritos" },
+        { href: "/sorteos", label: "Explorar sorteos", icon: "cart" },
+        { href: "/marketplace", label: "Contenido digital", icon: "book" },
+        { href: "/mis-tickets", label: "Mis tickets", icon: "ticket" },
+        { href: "/mis-compras", label: "Mis compras (descargas)", short: "Mis compras", icon: "download" },
+        { href: "/premios", label: "Mis premios", icon: "gift" },
+        { href: "/sorteos?filter=favorites", label: "Favoritos", icon: "heart" },
       ],
     },
     {
       title: "Central de vendedores",
       items: [
-        { href: "/ventas/publicar", label: "Publicar contenido", short: "Publicar" },
-        { href: "/ventas", label: "Mis ventas" },
-        { href: "/referidos", label: "Mis referidos" },
+        { href: "/ventas/publicar", label: "Publicar contenido", short: "Publicar", icon: "edit" },
+        { href: "/ventas", label: "Mis ventas", icon: "bag" },
+        { href: "/referidos", label: "Mis referidos", icon: "users" },
       ],
     },
     {
       title: "Organizar sorteos",
       items: [
-        { href: "/admin/crear-sorteo", label: "Crear sorteo" },
-        { href: "/mis-sorteos", label: "Mis sorteos" },
+        { href: "/admin/crear-sorteo", label: "Crear sorteo", icon: "plusCircle" },
+        { href: "/mis-sorteos", label: "Mis sorteos", icon: "calendar" },
       ],
     },
     {
-      title: "🛡️ Administración",
-      tone: "admin",
+      title: "Administración",
+      tone: "text-sky-600 dark:text-sky-400",
       show: isAdmin || isSuper,
       items: [
-        { href: "/admin", label: "Panel de admin" },
-        { href: "/admin/publicaciones-pendientes", label: "Publicaciones pendientes", short: "Pendientes", badge: moderationCount },
-        { href: "/admin/reportes", label: "Denuncias y soporte", short: "Denuncias", badge: reportsCount },
-        { href: "/admin/retiros", label: "Transferencias de billetera", short: "Transferencias" },
+        { href: "/admin", label: "Panel de admin", icon: "settings" },
+        { href: "/admin/publicaciones-pendientes", label: "Publicaciones pendientes", short: "Pendientes", icon: "alert", badge: moderationCount },
+        { href: "/admin/reportes", label: "Denuncias y soporte", short: "Denuncias", icon: "chat", badge: reportsCount },
+        { href: "/admin/retiros", label: "Transferencias de billetera", short: "Transferencias", icon: "swap" },
       ],
     },
     {
-      title: "👑 Superadmin",
-      tone: "super",
+      title: "Superadmin",
+      tone: "text-violet-600 dark:text-violet-400",
       show: isSuper,
       items: [
-        { href: "/estadisticas", label: "Estadísticas" },
-        { href: "/admin/codigos", label: "Códigos amigo" },
+        { href: "/estadisticas", label: "Estadísticas", icon: "chart" },
+        { href: "/admin/codigos", label: "Códigos amigo", icon: "tag" },
       ],
     },
-    { spaced: true, items: [{ href: "/soporte", label: "Soporte" }] },
   ].filter((sec) => sec.show !== false);
 
-  const allItems = sections.flatMap((sec) => sec.items);
+  const allItems = [...sections.flatMap((sec) => sec.items), { href: "/soporte", label: "Soporte", icon: "help" }];
   const itemByHref = Object.fromEntries(allItems.map((it) => [it.href, it]));
 
   const MAX_PINS = 8;
@@ -904,10 +704,10 @@ export default function Header() {
   }, [visiblePins.length]);
 
   const isActive = (href) => {
-    const [path] = href.split("?");
     if (href.includes("?")) return false;
-    return path === "/" ? pathname === "/" : pathname === path;
+    return href === "/" ? pathname === "/" : pathname === href;
   };
+  const isSectionActive = (href) => (href === "/" ? pathname === "/" : pathname === href || pathname?.startsWith(href + "/"));
 
   const navLinks = [
     { href: "/", label: "Inicio" },
@@ -923,35 +723,103 @@ export default function Header() {
       </span>
     ) : null;
 
+  const isMobile = typeof window !== "undefined" && window.innerWidth < 640;
+  const dropStyle = (desktopMax) => ({
+    top: isMobile ? `${dropdownTop}px` : "calc(100% + 10px)",
+    maxHeight: isMobile ? `calc(100vh - ${dropdownTop + 20}px)` : desktopMax,
+  });
+  const dropBox =
+    "fixed inset-x-3 bg-elev text-fg rounded-xl border border-line shadow-2xl shadow-black/20 dark:shadow-black/60 z-[9999] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full";
+
+  const renderRow = (it) => {
+    const pinned = pins.includes(it.href);
+    const full = !pinned && pins.length >= MAX_PINS;
+    const active = isActive(it.href);
+    return (
+      <div
+        key={it.href}
+        className={`group flex items-center rounded-lg transition-colors hover:bg-hover focus-within:bg-hover ${
+          active ? "bg-hover" : ""
+        }`}
+      >
+        <Link
+          href={it.href}
+          onClick={() => setMenuOpen(false)}
+          className={`flex-1 min-w-0 flex items-center gap-3 pl-3 pr-1 py-2 text-[14px] outline-none ${
+            active ? "text-fg font-medium" : "text-fg/85"
+          }`}
+        >
+          <Icon name={it.icon} className={`w-[18px] h-[18px] shrink-0 ${active ? "text-orange-500" : "text-muted"}`} />
+          <span className="truncate">{it.label}</span>
+          <span className="ml-auto">
+            <Badge n={it.badge} />
+          </span>
+        </Link>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            togglePin(it.href);
+          }}
+          disabled={full}
+          aria-pressed={pinned}
+          aria-label={pinned ? `Quitar "${it.label}" de la barra` : `Fijar "${it.label}" en la barra`}
+          title={full ? `Máximo ${MAX_PINS} atajos` : pinned ? "Quitar de la barra" : "Fijar en la barra"}
+          className={`mr-1 p-1.5 rounded-md transition-all outline-none focus-visible:opacity-100 disabled:cursor-not-allowed ${
+            pinned
+              ? "text-muted hover:text-fg"
+              : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 text-subtle/60 hover:text-fg"
+          }`}
+        >
+          <Icon name="bookmark" filled={pinned} className="w-4 h-4" />
+        </button>
+      </div>
+    );
+  };
+
+  const themeOptions = [
+    { id: "claro", label: "Claro", icon: "sun" },
+    { id: "oscuro", label: "Oscuro", icon: "moon" },
+    { id: "sistema", label: "Auto", icon: "monitor" },
+  ];
+
   /* ============================= UI ============================= */
 
   return (
     <>
-      <header ref={headerRef} className="fixed top-0 left-0 w-full bg-white text-gray-800 border-b border-gray-200 shadow-sm z-50">
-        <div className="max-w-6xl mx-auto flex justify-between items-center px-4 py-3">
+      <header
+        ref={headerRef}
+        className="fixed top-0 left-0 w-full bg-header backdrop-blur-md text-fg border-b border-line z-50"
+      >
+        <div className="max-w-7xl mx-auto h-[76px] flex justify-between items-center px-4 sm:px-6">
           {/* Logo + navegación */}
-          <div className="flex items-center gap-6 min-w-0">
-            <Link href="/" className="flex items-center gap-3 shrink-0">
-              <div className="relative h-13 w-[127px] rounded-[4px] overflow-hidden bg-white">
-                <Image src="/logo.png" alt="Logo" fill className="object-contain p-0.5" priority />
-              </div>
+          <div className="flex items-center gap-6 h-full min-w-0">
+            <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="Riftea, inicio">
+              <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 text-white flex items-center justify-center shadow-lg shadow-orange-500/30 -rotate-6">
+                <Icon name="ticket" className="w-5 h-5" />
+              </span>
+              <span className="text-[22px] font-bold tracking-tight text-fg">Riftea</span>
             </Link>
-            <nav className="hidden md:flex items-center gap-1 border-l border-gray-200 pl-4">
-              {navLinks.map((l) => (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  className={`px-3 py-2 rounded-md text-[15px] transition-colors ${
-                    isActive(l.href) ? "text-orange-600 font-semibold" : "text-gray-700 hover:text-gray-900 hover:bg-gray-100"
-                  }`}
-                >
-                  {l.label}
-                </Link>
-              ))}
+            <nav className="hidden md:flex items-stretch h-full gap-1 border-l border-line pl-5">
+              {navLinks.map((l) => {
+                const active = isSectionActive(l.href);
+                return (
+                  <Link
+                    key={l.href}
+                    href={l.href}
+                    className={`relative flex items-center px-3 text-[15px] transition-colors ${
+                      active ? "text-orange-500 font-semibold" : "text-muted hover:text-fg"
+                    }`}
+                  >
+                    <span className={`px-2.5 py-1.5 rounded-lg ${active ? "bg-orange-500/10" : ""}`}>{l.label}</span>
+                    {active && <span className="absolute left-3 right-3 bottom-0 h-0.5 rounded-full bg-orange-500" />}
+                  </Link>
+                );
+              })}
             </nav>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {/* Campana de notificaciones */}
             {session && (
               <div className="relative" ref={notifRef}>
@@ -963,47 +831,34 @@ export default function Header() {
                     setNotifOpen(opening);
                     if (opening) markAllRead();
                   }}
-                  className="relative p-2 rounded-md text-gray-700 hover:bg-gray-100 transition-colors"
+                  className={`relative p-2 rounded-lg text-muted hover:text-fg hover:bg-hover transition-colors ${notifOpen ? "bg-hover text-fg" : ""}`}
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={1.5}
-                      d="M15 17h5l-1.405-1.405A2 2 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-                    />
-                  </svg>
+                  <Icon name="bell" className="h-6 w-6" />
                   {unreadCount > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white bg-orange-500 rounded-full">
-                      {unreadCount}
+                    <span className="absolute top-0.5 right-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold leading-none text-white bg-red-500 rounded-full ring-2 ring-[var(--app-bg)]">
+                      {Math.min(unreadCount, 99)}
                     </span>
                   )}
-                  {showModerationBadge && (
-                    <span className="absolute -bottom-0.5 -right-0.5 block w-2 h-2 bg-yellow-400 rounded-full ring-2 ring-white" title="Pendientes de moderación" />
+                  {showModerationBadge && unreadCount === 0 && (
+                    <span className="absolute top-1.5 right-1.5 block w-2 h-2 bg-red-500 rounded-full ring-2 ring-[var(--app-bg)]" title="Pendientes de moderación" />
                   )}
                 </button>
 
                 {notifOpen && (
-                  <div
-                    className="fixed inset-x-4 bg-white text-gray-800 rounded-lg shadow-lg overflow-hidden ring-1 ring-black/5 z-[9999] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 md:w-96"
-                    style={{
-                      top: typeof window !== "undefined" && window.innerWidth < 640 ? `${dropdownTop}px` : "calc(100% + 8px)",
-                      maxHeight: typeof window !== "undefined" && window.innerWidth < 640 ? `calc(100vh - ${dropdownTop + 20}px)` : "22rem",
-                    }}
-                  >
-                    <div className="p-3 border-b bg-gray-50 flex items-center justify-between">
-                      <span className="text-sm font-medium">Notificaciones</span>
+                  <div className={`${dropBox} overflow-hidden sm:w-96`} style={dropStyle("28rem")}>
+                    <div className="px-4 py-3 border-b border-line flex items-center justify-between">
+                      <span className="text-[15px] font-semibold">Notificaciones</span>
                       {notifications.length > 0 &&
                         (confirmClear ? (
-                          <span className="flex items-center gap-1 text-xs">
-                            <span className="text-gray-600">¿Borrar todas?</span>
+                          <span className="flex items-center gap-1.5 text-xs">
+                            <span className="text-muted">¿Borrar todas?</span>
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 deleteAll();
                               }}
                               disabled={bulkWorking}
-                              className="px-2 py-0.5 rounded bg-red-600 text-white font-semibold hover:bg-red-700 disabled:opacity-50"
+                              className="px-2 py-1 rounded-md bg-red-600 text-white font-semibold hover:bg-red-700 disabled:opacity-50"
                             >
                               Sí
                             </button>
@@ -1012,7 +867,7 @@ export default function Header() {
                                 e.stopPropagation();
                                 setConfirmClear(false);
                               }}
-                              className="px-2 py-0.5 rounded bg-gray-200 text-gray-700 hover:bg-gray-300"
+                              className="px-2 py-1 rounded-md border border-line text-fg hover:bg-hover"
                             >
                               No
                             </button>
@@ -1024,27 +879,25 @@ export default function Header() {
                               setConfirmClear(true);
                             }}
                             disabled={bulkWorking}
-                            className="p-1 rounded hover:bg-gray-200 disabled:opacity-50"
+                            className="p-1.5 rounded-md text-subtle hover:text-fg hover:bg-hover disabled:opacity-50 transition-colors"
                             title="Eliminar todas"
                             aria-label="Eliminar todas"
                           >
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-700" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth="2"
-                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-9 0h10"
-                              />
-                            </svg>
+                            <Icon name="trash" className="h-4 w-4" />
                           </button>
                         ))}
                     </div>
 
-                    <div className="max-h-72 overflow-auto">
+                    <div className="overflow-auto no-scrollbar" style={{ maxHeight: isMobile ? `calc(100vh - ${dropdownTop + 130}px)` : "22rem" }}>
                       {loading ? (
-                        <div className="p-3 text-sm text-gray-500 text-center">Cargando...</div>
+                        <div className="p-6 text-sm text-muted text-center">Cargando…</div>
                       ) : notifications.length === 0 ? (
-                        <div className="p-3 text-sm text-gray-500 text-center">No hay notificaciones</div>
+                        <div className="px-4 py-10 text-center">
+                          <span className="mx-auto mb-3 w-11 h-11 rounded-full bg-hover flex items-center justify-center text-subtle">
+                            <Icon name="inbox" className="w-5 h-5" />
+                          </span>
+                          <p className="text-sm text-muted">No tenés notificaciones</p>
+                        </div>
                       ) : (
                         bellNotifications.map((n) => (
                           <NotificationItem
@@ -1058,15 +911,13 @@ export default function Header() {
                       )}
                     </div>
 
-                    <div className="p-2 text-center text-sm border-t bg-gray-50">
-                      <Link
-                        href="/notificaciones"
-                        className="text-orange-500 hover:text-orange-600 hover:underline transition-colors"
-                        onClick={() => setNotifOpen(false)}
-                      >
-                        Ver todas
-                      </Link>
-                    </div>
+                    <Link
+                      href="/notificaciones"
+                      onClick={() => setNotifOpen(false)}
+                      className="flex items-center justify-center gap-1 px-4 py-2.5 text-sm font-medium text-orange-500 hover:bg-hover border-t border-line transition-colors"
+                    >
+                      Ver todas <Icon name="chevronRight" className="w-4 h-4" />
+                    </Link>
                   </div>
                 )}
               </div>
@@ -1087,7 +938,7 @@ export default function Header() {
                     e.stopPropagation();
                     setMenuOpen((v) => !v);
                   }}
-                  className="flex items-center gap-2 px-2 py-1 rounded-md hover:bg-gray-100 transition-colors"
+                  className={`flex items-center gap-2 pl-1 pr-2 py-1 rounded-lg hover:bg-hover transition-colors ${menuOpen ? "bg-hover" : ""}`}
                   aria-expanded={menuOpen}
                 >
                   <Image
@@ -1095,94 +946,73 @@ export default function Header() {
                     alt={session.user?.name || "Avatar"}
                     width={36}
                     height={36}
-                    className="w-9 h-9 rounded-full border border-gray-200 object-cover"
+                    className="w-9 h-9 rounded-full ring-1 ring-line object-cover"
                   />
-                  <span className="hidden sm:inline-block text-sm font-medium text-gray-800 max-w-[10rem] truncate">{session.user?.name}</span>
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-gray-500" viewBox="0 0 20 20" fill="currentColor">
-                    <path
-                      fillRule="evenodd"
-                      d="M5.23 7.21a.75.75 0 011.06.02L10 11.293l3.71-4.06a.75.75 0 111.08 1.04l-4.25 4.665a.75.75 0 01-1.08 0L5.25 8.27a.75.75 0 01-.02-1.06z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
+                  <span className="hidden sm:inline-block text-sm font-medium text-fg max-w-[10rem] truncate">{session.user?.name}</span>
+                  <Icon name="chevronDown" className={`h-4 w-4 text-muted transition-transform ${menuOpen ? "rotate-180" : ""}`} />
                 </button>
 
                 {menuOpen && (
-                  <div
-                    className="fixed inset-x-4 bg-white text-gray-800 rounded-lg shadow-lg overflow-y-auto overscroll-contain no-scrollbar ring-1 ring-black/5 z-[9999] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-72"
-                    style={{
-                      top: typeof window !== "undefined" && window.innerWidth < 640 ? `${dropdownTop}px` : "calc(100% + 8px)",
-                      maxHeight: typeof window !== "undefined" && window.innerWidth < 640 ? `calc(100vh - ${dropdownTop + 20}px)` : "calc(100vh - 96px)",
-                    }}
-                  >
-                    <div className="p-2">
-                      {sections.map((sec, si) => {
-                        const rows = sec.items.map((it) => {
-                          const pinned = pins.includes(it.href);
-                          const full = !pinned && pins.length >= MAX_PINS;
-                          return (
-                            <div
-                              key={it.href}
-                              className="group flex items-center rounded-md hover:bg-black/[0.05] focus-within:bg-black/[0.05] transition-colors"
-                            >
-                              <Link
-                                href={it.href}
-                                onClick={() => setMenuOpen(false)}
-                                className="flex-1 min-w-0 flex items-center justify-between gap-2 pl-3 pr-1 py-1.5 text-sm outline-none"
-                              >
-                                <span className="truncate">
-                                  {it.icon ? `${it.icon} ` : ""}
-                                  {it.label}
-                                </span>
-                                <Badge n={it.badge} />
-                              </Link>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  togglePin(it.href);
-                                }}
-                                disabled={full}
-                                aria-pressed={pinned}
-                                aria-label={pinned ? `Quitar "${it.label}" de la barra` : `Fijar "${it.label}" en la barra`}
-                                title={full ? `Máximo ${MAX_PINS} atajos` : pinned ? "Quitar de la barra" : "Fijar en la barra"}
-                                className={`mr-1 p-1.5 rounded transition-all outline-none focus-visible:opacity-100 disabled:cursor-not-allowed ${
-                                  pinned
-                                    ? "text-gray-500 hover:text-gray-900"
-                                    : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 text-gray-300 hover:text-gray-800 disabled:hover:text-gray-300"
-                                }`}
-                              >
-                                <IconBookmark filled={pinned} />
-                              </button>
-                            </div>
-                          );
-                        });
+                  <div className={`${dropBox} overflow-y-auto overscroll-contain no-scrollbar sm:w-72`} style={dropStyle("calc(100vh - 100px)")}>
+                    {/* Encabezado con el usuario */}
+                    <div className="px-4 pt-4 pb-3 border-b border-line flex items-center gap-3">
+                      <Image
+                        src={session.user?.image || "/avatar-default.png"}
+                        alt=""
+                        width={40}
+                        height={40}
+                        className="w-10 h-10 rounded-full ring-1 ring-line object-cover"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold truncate">{session.user?.name}</div>
+                        <div className="text-xs text-muted truncate">{session.user?.email}</div>
+                      </div>
+                    </div>
 
-                        if (sec.tone) {
-                          const box = sec.tone === "admin" ? "bg-sky-50 ring-sky-200" : "bg-violet-50 ring-violet-200";
-                          const txt = sec.tone === "admin" ? "text-sky-700" : "text-violet-700";
-                          return (
-                            <div key={si} className={`${sec.tone === "admin" ? "mt-3" : "mt-2"} rounded-lg ring-1 p-1 ${box}`}>
-                              <div className={`px-2 pt-1 pb-1 text-[11px] font-bold uppercase tracking-wider ${txt}`}>{sec.title}</div>
-                              {rows}
+                    <div className="p-2">
+                      {sections.map((sec, si) => (
+                        <div key={si} className={si > 0 ? "mt-1" : ""}>
+                          {sec.title && (
+                            <div className={`px-3 pt-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] ${sec.tone || "text-subtle"}`}>
+                              {sec.title}
                             </div>
-                          );
-                        }
-                        return (
-                          <div key={si} className={sec.spaced ? "mt-2" : ""}>
-                            {sec.title && (
-                              <div className="px-3 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-gray-400">{sec.title}</div>
-                            )}
-                            {rows}
-                          </div>
-                        );
-                      })}
-                      <hr className="my-1 border-gray-200" />
+                          )}
+                          {sec.items.map((it) => renderRow(it))}
+                        </div>
+                      ))}
+
+                      <div className="my-2 border-t border-line" />
+
+                      {/* Tema */}
+                      <div className="px-3 pt-1 pb-2">
+                        <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-subtle">Tema</div>
+                        <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-hover" role="radiogroup" aria-label="Tema">
+                          {themeOptions.map((o) => (
+                            <button
+                              key={o.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={theme === o.id}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setTheme(o.id);
+                              }}
+                              className={`flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                                theme === o.id ? "bg-elev text-fg shadow-sm ring-1 ring-line" : "text-muted hover:text-fg"
+                              }`}
+                            >
+                              <Icon name={o.icon} className="w-3.5 h-3.5" /> {o.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {renderRow(itemByHref["/soporte"])}
                       <button
                         onClick={handleSignOut}
-                        className="w-full text-left px-3 py-2 rounded-md hover:bg-black/[0.05] focus-visible:bg-black/[0.05] outline-none transition-colors text-sm text-red-600"
+                        className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-hover focus-visible:bg-hover outline-none transition-colors text-[14px] text-red-500"
                       >
-                        Cerrar sesión
+                        <Icon name="logout" className="w-[18px] h-[18px]" /> Cerrar sesión
                       </button>
                     </div>
                   </div>
@@ -1194,8 +1024,8 @@ export default function Header() {
 
         {/* Barra de atajos fijados (como la Central de vendedores de Mercado Libre) */}
         {showPinBar && (
-          <div className="border-t border-gray-100 bg-white">
-            <div className="max-w-6xl mx-auto h-10 px-4 flex items-center gap-2">
+          <div className="border-t border-line">
+            <div className="max-w-7xl mx-auto h-10 px-4 sm:px-6 flex items-center gap-2">
               <div className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar">
                 {visiblePins.map((it) =>
                   editingPins ? (
@@ -1209,17 +1039,17 @@ export default function Header() {
                         movePin(dragHrefRef.current, it.href);
                         dragHrefRef.current = null;
                       }}
-                      className="shrink-0 flex items-center gap-1 pl-1 pr-1 py-1 rounded-md bg-gray-100 text-[13px] text-gray-700 cursor-grab active:cursor-grabbing"
+                      className="shrink-0 flex items-center gap-1 px-1 py-1 rounded-md bg-hover text-[13px] text-fg cursor-grab active:cursor-grabbing"
                     >
-                      <IconGrip />
+                      <Icon name="grip" className="w-3.5 h-3.5 text-subtle" />
                       <span className="whitespace-nowrap">{it.short || it.label}</span>
                       <button
                         type="button"
                         onClick={() => togglePin(it.href)}
                         aria-label={`Quitar "${it.label}"`}
-                        className="ml-0.5 p-0.5 rounded text-gray-400 hover:text-gray-900 hover:bg-gray-200"
+                        className="ml-0.5 p-0.5 rounded text-subtle hover:text-fg"
                       >
-                        <IconClose />
+                        <Icon name="close" className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   ) : (
@@ -1227,9 +1057,10 @@ export default function Header() {
                       key={it.href}
                       href={it.href}
                       className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[13px] whitespace-nowrap transition-colors ${
-                        isActive(it.href) ? "bg-gray-200 text-gray-900 font-semibold" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                        isActive(it.href) ? "bg-orange-500/10 text-orange-500 font-semibold" : "bg-hover text-muted hover:text-fg"
                       }`}
                     >
+                      <Icon name={it.icon} className="w-3.5 h-3.5" />
                       {it.short || it.label}
                       <Badge n={it.badge} />
                     </Link>
@@ -1240,9 +1071,9 @@ export default function Header() {
                 <button
                   type="button"
                   onClick={() => setEditingPins(false)}
-                  className="shrink-0 flex items-center gap-1 pl-3 border-l border-gray-200 text-[13px] text-gray-500 hover:text-gray-900"
+                  className="shrink-0 flex items-center gap-1 pl-3 border-l border-line text-[13px] text-muted hover:text-fg"
                 >
-                  Listo <IconCheck />
+                  Listo <Icon name="check" className="w-4 h-4" />
                 </button>
               ) : (
                 <button
@@ -1250,9 +1081,9 @@ export default function Header() {
                   onClick={() => setEditingPins(true)}
                   aria-label="Editar atajos"
                   title="Editar atajos"
-                  className="shrink-0 p-1.5 rounded text-gray-300 hover:text-gray-800 hover:bg-gray-100 focus-visible:text-gray-800 outline-none transition-colors"
+                  className="shrink-0 p-1.5 rounded-md text-subtle/50 hover:text-fg hover:bg-hover focus-visible:text-fg outline-none transition-colors"
                 >
-                  <IconPencil />
+                  <Icon name="edit" className="w-4 h-4" />
                 </button>
               )}
             </div>
@@ -1262,46 +1093,5 @@ export default function Header() {
       {/* Reserva el alto de la barra de atajos para que no tape la página */}
       {showPinBar && <div aria-hidden className="h-10" />}
     </>
-  );
-}
-
-/* ============================= Íconos ============================= */
-
-const iconProps = { xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" };
-
-function IconBookmark({ filled }) {
-  return (
-    <svg {...iconProps} className="w-4 h-4" fill={filled ? "currentColor" : "none"}>
-      <path d="M6 4h12v16l-6-4-6 4z" />
-    </svg>
-  );
-}
-function IconPencil() {
-  return (
-    <svg {...iconProps} className="w-4 h-4">
-      <path d="M4 20h4L19 9l-4-4L4 16z" />
-      <path d="M13 7l4 4" />
-    </svg>
-  );
-}
-function IconGrip() {
-  return (
-    <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 text-gray-400" fill="currentColor" aria-hidden>
-      {[6, 12, 18].map((y) => [9, 15].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" />))}
-    </svg>
-  );
-}
-function IconClose() {
-  return (
-    <svg {...iconProps} className="w-3.5 h-3.5">
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  );
-}
-function IconCheck() {
-  return (
-    <svg {...iconProps} className="w-4 h-4">
-      <path d="M5 12l5 5 9-10" />
-    </svg>
   );
 }

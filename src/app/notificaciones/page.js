@@ -3,53 +3,29 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-
-/* ===================== Helpers ===================== */
-function isModerationNotification(n) {
-  // Si tu backend manda un "type" úsalo primero
-  const t = String(n?.type || "").toLowerCase();
-  if (t.includes("publish") || t.includes("pending") || t.includes("approval")) return true;
-
-  // Heurística por título/mensaje
-  const title = String(n?.title || "").toLowerCase();
-  const msg = String(n?.message || "").toLowerCase();
-  const hit =
-    title.includes("publicación") ||
-    title.includes("pendiente") ||
-    title.includes("aprobar") ||
-    title.includes("activar") ||
-    msg.includes("publicación") ||
-    msg.includes("pendiente") ||
-    msg.includes("aprobar") ||
-    msg.includes("activar");
-  return hit;
-}
+import Icon from "@/components/ui/icons";
+import { isModerationNotification, notificationKind, routeForNotification, timeAgo } from "@/lib/notify-ui";
 
 /* ============ Item de notificación con swipe ============ */
-function NotificationItem({ notification, onMarkRead, onDelete }) {
+function NotificationItem({ notification, onMarkRead, onDelete, onOpen }) {
   const [isDragging, setIsDragging] = useState(false);
   const [dragX, setDragX] = useState(0);
   const [startX, setStartX] = useState(0);
+  const moved = Math.abs(dragX) > 6;
 
   const handleStart = (clientX) => {
     setIsDragging(true);
     setStartX(clientX);
   };
-
   const handleMove = (clientX) => {
     if (!isDragging) return;
-    const deltaX = clientX - startX;
-    setDragX(Math.max(Math.min(deltaX, 120), -120));
+    setDragX(Math.max(Math.min(clientX - startX, 120), -120));
   };
-
   const handleEnd = () => {
     if (!isDragging) return;
     setIsDragging(false);
-    if (Math.abs(dragX) > 80) {
-      handleDelete();
-    } else {
-      setDragX(0);
-    }
+    if (Math.abs(dragX) > 80) handleDelete();
+    else setDragX(0);
   };
 
   const handleDelete = async () => {
@@ -59,37 +35,29 @@ function NotificationItem({ notification, onMarkRead, onDelete }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: notification.id }),
       });
-      if (res.ok) {
-        onDelete(notification.id);
-      } else {
-        setDragX(0);
-      }
+      if (res.ok) onDelete(notification.id);
+      else setDragX(0);
     } catch (error) {
       console.error("Error eliminando notificación:", error);
       setDragX(0);
     }
   };
 
+  const kind = notificationKind(notification);
+  const unread = !notification.read;
+
   return (
-    <div className="relative overflow-hidden bg-white rounded-lg border border-gray-200 mb-3">
-      {/* Fondo de eliminación */}
+    <div className="relative overflow-hidden rounded-xl border border-line">
       <div
-        className="absolute inset-0 bg-gray-100 flex items-center justify-center rounded-lg"
+        className="absolute inset-0 bg-red-500/10 flex items-center justify-center gap-2 text-red-500 text-sm font-medium"
         style={{ opacity: Math.abs(dragX) / 120 }}
       >
-        <svg className="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-        </svg>
-        <span className="ml-2 text-red-500 text-sm font-medium">Eliminar</span>
+        <Icon name="trash" className="w-4 h-4" /> Eliminar
       </div>
 
-      {/* Contenido */}
       <div
-        className="bg-white cursor-grab active:cursor-grabbing select-none rounded-lg"
-        style={{
-          transform: `translateX(${dragX}px)`,
-          transition: isDragging ? "none" : "transform 0.3s ease",
-        }}
+        className={`group relative select-none bg-card ${unread ? "dark:bg-white/[0.06]" : ""}`}
+        style={{ transform: `translateX(${dragX}px)`, transition: isDragging ? "none" : "transform 0.3s ease" }}
         onTouchStart={(e) => handleStart(e.touches[0].clientX)}
         onTouchMove={(e) => handleMove(e.touches[0].clientX)}
         onTouchEnd={handleEnd}
@@ -98,55 +66,62 @@ function NotificationItem({ notification, onMarkRead, onDelete }) {
         onMouseUp={handleEnd}
         onMouseLeave={() => isDragging && handleEnd()}
       >
-        <div className="p-4 space-y-3">
-          {/* Header */}
-          <div className="flex justify-between items-start gap-3">
-            <div className="flex items-center gap-2">
-              {!notification.read && <div className="w-2 h-2 bg-orange-500 rounded-full flex-shrink-0" />}
-              <span
-                className={`text-xs px-2 py-1 rounded-full ${
-                  !notification.read ? "bg-orange-100 text-orange-800" : "bg-gray-100 text-gray-600"
-                }`}
-              >
-                {!notification.read ? "Nueva" : "Leída"}
-              </span>
+        {unread && <span className="absolute left-0 top-3 bottom-3 w-[3px] rounded-r-full bg-orange-500" aria-hidden />}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => !moved && onOpen(notification)}
+          onKeyDown={(e) => e.key === "Enter" && onOpen(notification)}
+          className="flex items-start gap-3.5 px-4 sm:px-5 py-4 cursor-pointer hover:bg-hover focus-visible:bg-hover outline-none transition-colors"
+        >
+          <span className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center ${kind.tone}`}>
+            <Icon name={kind.icon} className="w-5 h-5" />
+          </span>
+
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              {notification.title && (
+                <span className={`text-[15px] leading-snug text-fg ${unread ? "font-semibold" : "font-medium"}`}>{notification.title}</span>
+              )}
               {isModerationNotification(notification) && (
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200">
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
                   Moderación
                 </span>
               )}
             </div>
-            <span className="text-xs text-gray-400">
-              {new Date(notification.createdAt).toLocaleString("es-AR", {
-                day: "2-digit",
-                month: "2-digit",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
-            </span>
+            <p className="mt-0.5 text-sm leading-relaxed text-muted break-words">{notification.message}</p>
+            <p
+              className="mt-1.5 text-xs text-subtle"
+              title={new Date(notification.createdAt).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}
+            >
+              {timeAgo(notification.createdAt)}
+            </p>
           </div>
 
-          {/* Mensaje */}
-          <div className={`text-sm ${!notification.read ? "font-medium text-gray-900" : "text-gray-700"}`}>
-            {notification.message}
-          </div>
-
-          {/* Acciones */}
-          <div className="flex justify-end gap-2 pt-2">
-            {!notification.read && (
+          <div className="shrink-0 flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity">
+            {unread && (
               <button
-                onClick={() => onMarkRead(notification.id)}
-                className="text-xs text-blue-600 hover:text-blue-800 transition-colors px-2 py-1 rounded hover:bg-blue-50"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onMarkRead(notification.id);
+                }}
+                className="p-2 rounded-lg text-subtle hover:text-fg hover:bg-hover transition-colors"
+                title="Marcar como leída"
+                aria-label="Marcar como leída"
               >
-                Marcar como leída
+                <Icon name="check" className="w-4 h-4" />
               </button>
             )}
             <button
-              onClick={handleDelete}
-              className="text-xs text-red-600 hover:text-red-800 transition-colors px-2 py-1 rounded hover:bg-red-50"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleDelete();
+              }}
+              className="p-2 rounded-lg text-subtle hover:text-red-500 hover:bg-red-500/10 transition-colors"
+              title="Eliminar"
+              aria-label="Eliminar"
             >
-              Eliminar
+              <Icon name="trash" className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -296,15 +271,30 @@ export default function NotificationsPage() {
     [notifications]
   );
 
+  const openNotification = useCallback(
+    (n) => {
+      if (!n.read) markRead(n.id);
+      router.push(routeForNotification(n, { isAdmin: role === "admin", isSuper: role === "superadmin" }));
+    },
+    [markRead, router, role]
+  );
+
   // ============ UI ============
+  const filters = [
+    { id: "todas", label: "Todas", count: notifications.length },
+    { id: "no_leidas", label: "No leídas", count: unreadCount },
+    { id: "leidas", label: "Leídas", count: notifications.length - unreadCount },
+  ];
+
   if (status === "loading" || loading) {
     return (
-      <div className="min-h-screen bg-gray-50 pt-20">
-        <div className="max-w-2xl mx-auto p-4">
-          <div className="text-center">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
-            <p className="mt-2 text-gray-600">Cargando notificaciones...</p>
-          </div>
+      <div className="min-h-screen bg-app app-glow">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-3 animate-pulse">
+          <div className="h-8 w-56 rounded-lg bg-hover" />
+          <div className="h-4 w-72 rounded bg-hover" />
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="h-24 rounded-xl bg-card border border-line" />
+          ))}
         </div>
       </div>
     );
@@ -313,149 +303,128 @@ export default function NotificationsPage() {
   if (!session) return null;
 
   return (
-    <div className="min-h-screen bg-gray-50 pt-20">
-      <div className="max-w-2xl mx-auto p-4">
-        {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-gray-900">Notificaciones</h1>
-            {unreadCount > 0 && (
-              <span className="text-xs px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 border border-orange-200">
-                {unreadCount} sin leer
-              </span>
-            )}
+    <div className="min-h-screen bg-app app-glow text-fg">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        {/* Título */}
+        <div className="flex items-center gap-4 mb-6">
+          <span className="w-12 h-12 rounded-xl border border-orange-500/40 bg-orange-500/10 text-orange-500 flex items-center justify-center shadow-[0_0_24px_rgba(249,115,22,0.25)]">
+            <Icon name="bell" className="w-6 h-6" />
+          </span>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Notificaciones</h1>
+            <p className="text-sm text-muted mt-0.5">
+              {unreadCount > 0
+                ? `Tenés ${unreadCount} notificación${unreadCount !== 1 ? "es" : ""} sin leer`
+                : "Estás al día"}
+            </p>
           </div>
-          <p className="text-gray-600 mt-1">
-            {unreadCount > 0
-              ? `Tienes ${unreadCount} notificación${unreadCount !== 1 ? "es" : ""} sin leer`
-              : "Todas las notificaciones están leídas"}
-          </p>
         </div>
 
         {/* Aviso moderación para admins */}
         {isAdmin && pendingModerationCount > 0 && (
-          <div className="mb-6 rounded-lg border border-yellow-300 bg-yellow-50 p-3">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-yellow-900">
-                <span className="inline-flex h-2 w-2 rounded-full bg-yellow-500"></span>
-                <b className="text-sm">Pendientes de revisión:</b>
-                <span className="text-sm">
-                  {pendingModerationCount} sorteo{pendingModerationCount !== 1 ? "s" : ""} por aprobar/rechazar
-                </span>
-              </div>
-              <button
-                onClick={() => router.push("/admin/publicaciones-pendientes")}
-                className="text-xs font-semibold px-3 py-1 rounded-md bg-yellow-600 text-white hover:bg-yellow-700 transition-colors"
-              >
-                Ir a revisar
-              </button>
+          <div className="mb-5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-sm text-amber-700 dark:text-amber-300">
+              <Icon name="clock" className="w-4 h-4 shrink-0" />
+              <span>
+                <b>{pendingModerationCount}</b> aviso{pendingModerationCount !== 1 ? "s" : ""} de moderación
+              </span>
             </div>
+            <button
+              onClick={() => router.push("/admin/publicaciones-pendientes")}
+              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500 text-white hover:bg-amber-600 transition-colors"
+            >
+              Ir a revisar
+            </button>
           </div>
         )}
 
-        {/* Controles */}
-        <div className="bg-white rounded-lg border border-gray-200 p-4 mb-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            {/* Filtros */}
-            <div className="flex gap-2">
+        {/* Filtros y acciones */}
+        <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="inline-flex p-1 rounded-xl bg-card border border-line" role="tablist">
+            {filters.map((f) => (
               <button
-                onClick={() => setFilter("todas")}
-                className={`px-3 py-1 rounded-full text-sm transition-colors ${
-                  filter === "todas" ? "bg-orange-500 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                key={f.id}
+                role="tab"
+                aria-selected={filter === f.id}
+                onClick={() => setFilter(f.id)}
+                className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                  filter === f.id ? "bg-orange-500 text-white shadow-sm" : "text-muted hover:text-fg"
                 }`}
               >
-                Todas ({notifications.length})
+                {f.label}
+                <span className={`ml-1.5 text-xs ${filter === f.id ? "text-white/80" : "text-subtle"}`}>{f.count}</span>
               </button>
-              <button
-                onClick={() => setFilter("no_leidas")}
-                className={`px-3 py-1 rounded-full text-sm transition-colors ${
-                  filter === "no_leidas" ? "bg-orange-500 text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                }`}
-              >
-                No leídas ({unreadCount})
-              </button>
-              <button
-                onClick={() => setFilter("leidas")}
-                className={`px-3 py-1 rounded-full text-sm transition-colors ${
-                  filter === "leidas"
-                    ? "bg-orange-500 text-white"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                }`}
-              >
-                Leídas ({notifications.length - unreadCount})
-              </button>
-            </div>
+            ))}
+          </div>
 
-            {/* Acciones */}
-            <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1">
+            <button
+              onClick={loadNotifications}
+              className="p-2 rounded-lg text-muted hover:text-fg hover:bg-hover transition-colors"
+              title="Actualizar"
+              aria-label="Actualizar"
+            >
+              <Icon name="refresh" className="w-4 h-4" />
+            </button>
+            {unreadCount > 0 && (
               <button
-                onClick={loadNotifications}
-                className="text-sm text-gray-600 hover:text-gray-900 transition-colors"
-                title="Refrescar"
+                onClick={markAllAsRead}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm text-muted hover:text-fg hover:bg-hover transition-colors"
               >
-                Refrescar
+                <Icon name="checkAll" className="w-4 h-4" /> Marcar todas
               </button>
-
-              {notifications.length > 0 && (confirmClear ? (
-                <span className="flex items-center gap-2 text-sm">
-                  <span className="text-gray-600">¿Borrar todas?</span>
-                  <button onClick={deleteAll} className="px-2 py-0.5 rounded bg-red-600 text-white font-semibold hover:bg-red-700">Sí</button>
-                  <button onClick={() => setConfirmClear(false)} className="px-2 py-0.5 rounded bg-gray-200 text-gray-700 hover:bg-gray-300">No</button>
+            )}
+            {notifications.length > 0 &&
+              (confirmClear ? (
+                <span className="flex items-center gap-1.5 text-sm pl-1">
+                  <span className="text-muted">¿Borrar todas?</span>
+                  <button onClick={deleteAll} className="px-2.5 py-1 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700">
+                    Sí
+                  </button>
+                  <button onClick={() => setConfirmClear(false)} className="px-2.5 py-1 rounded-lg border border-line hover:bg-hover">
+                    No
+                  </button>
                 </span>
               ) : (
                 <button
                   onClick={() => setConfirmClear(true)}
-                  className="text-sm text-red-600 hover:text-red-800 transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm text-muted hover:text-red-500 hover:bg-red-500/10 transition-colors"
                 >
-                  Eliminar todas
+                  <Icon name="trash" className="w-4 h-4" /> Borrar todas
                 </button>
               ))}
-
-              {unreadCount > 0 && (
-                <button onClick={markAllAsRead} className="text-sm text-blue-600 hover:text-blue-800 transition-colors">
-                  Marcar todas como leídas
-                </button>
-              )}
-            </div>
           </div>
         </div>
-
-        {/* Instrucción de swipe */}
-        {filteredNotifications.length > 0 && (
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6">
-            <div className="flex items-center gap-2 text-blue-800">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span className="text-sm">Desliza las notificaciones ↔ para eliminarlas</span>
-            </div>
-          </div>
-        )}
 
         {/* Lista */}
-        <div>
-          {filteredNotifications.length === 0 ? (
-            <div className="bg-white rounded-lg border border-gray-200 p-8 text-center">
-              <svg className="w-12 h-12 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-              </svg>
-              <p className="text-gray-500">
-                {filter === "todas" && "No tienes notificaciones"}
-                {filter === "no_leidas" && "No tienes notificaciones sin leer"}
-                {filter === "leidas" && "No tienes notificaciones leídas"}
-              </p>
+        {filteredNotifications.length === 0 ? (
+          <div className="rounded-xl border border-line bg-card px-6 py-14 text-center">
+            <span className="mx-auto mb-4 w-14 h-14 rounded-2xl bg-hover flex items-center justify-center text-subtle">
+              <Icon name="inbox" className="w-7 h-7" />
+            </span>
+            <p className="font-medium">
+              {filter === "todas" && "No tenés notificaciones"}
+              {filter === "no_leidas" && "No tenés notificaciones sin leer"}
+              {filter === "leidas" && "No tenés notificaciones leídas"}
+            </p>
+            <p className="text-sm text-muted mt-1">Te avisamos acá cuando pase algo con tus sorteos, tickets o compras.</p>
+          </div>
+        ) : (
+          <>
+            <div className="space-y-2.5">
+              {filteredNotifications.map((notification) => (
+                <NotificationItem
+                  key={notification.id}
+                  notification={notification}
+                  onMarkRead={markRead}
+                  onDelete={deleteNotification}
+                  onOpen={openNotification}
+                />
+              ))}
             </div>
-          ) : (
-            filteredNotifications.map((notification) => (
-              <NotificationItem
-                key={notification.id}
-                notification={notification}
-                onMarkRead={markRead}
-                onDelete={deleteNotification}
-              />
-            ))
-          )}
-        </div>
+            <p className="mt-4 text-center text-xs text-subtle sm:hidden">Deslizá una notificación hacia un costado para borrarla</p>
+          </>
+        )}
       </div>
     </div>
   );

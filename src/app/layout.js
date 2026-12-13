@@ -1,9 +1,13 @@
 // src/app/layout.js
 import "./globals.css";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
 import { Providers } from "./providers";
 import Header from "../components/header/Header.jsx";
 import RouteSplashProvider from "@/components/providers/RouteSplashProvider";
 import ReferralCapture from "@/components/ReferralCapture";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { themeScript } from "@/components/theme/theme";
 
 export const metadata = {
   title: "Riftea",
@@ -12,15 +16,20 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="es">
+    <html lang="es" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
-        <RouteSplashProvider durationMs={900} minShowMs={450}>
-          <Providers>
-            <Header />
-            <ReferralCapture />
-            <main className="pt-20">{children}</main>
-          </Providers>
-        </RouteSplashProvider>
+        <ThemeProvider>
+          <RouteSplashProvider durationMs={900} minShowMs={450}>
+            <Providers>
+              <Header />
+              <ReferralCapture />
+              <main className="pt-20">{children}</main>
+            </Providers>
+          </RouteSplashProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

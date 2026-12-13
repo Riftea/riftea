@@ -155,7 +155,8 @@ export default function PremiosPage() {
     ) : null;
 
   return (
-    <div className="p-6 max-w-3xl mx-auto space-y-8">
+    <div className="light-island">
+<div className="p-6 max-w-3xl mx-auto space-y-8">
       <h1 className="text-2xl font-semibold">Mis premios</h1>
       <p className="text-sm text-gray-600">
         Para coordinar entregas por WhatsApp, cargá tu número en <Link href="/perfil" className="underline">Mi Perfil</Link>.
@@ -315,6 +316,7 @@ export default function PremiosPage() {
           )}
         </>
       )}
+    </div>
     </div>
   );
 }

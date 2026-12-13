@@ -1,28 +1,75 @@
 @import "tailwindcss";
 
+/* ===== Temas: claro y oscuro =====
+   El tema se elige con la clase "dark" en <html> (ver ThemeScript).
+   Usá estas clases en vez de colores fijos para que la página funcione en los dos:
+   bg-app, bg-card, bg-elev, bg-hover, border-line, text-fg, text-muted, text-subtle. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --app-bg: #f5f5f7;
+  --app-card: #ffffff;
+  --app-elev: #ffffff;
+  --app-hover: rgba(15, 15, 30, 0.05);
+  --app-line: #e6e6eb;
+  --app-fg: #15141c;
+  --app-muted: #5f5d6b;
+  --app-subtle: #9a98a6;
+  --app-header: rgba(255, 255, 255, 0.92);
+  color-scheme: light;
+}
+.dark {
+  --app-bg: #0d0c14;
+  --app-card: rgba(255, 255, 255, 0.035);
+  --app-elev: #17161f;
+  --app-hover: rgba(255, 255, 255, 0.06);
+  --app-line: rgba(255, 255, 255, 0.09);
+  --app-fg: #f2f1f6;
+  --app-muted: #a3a1b0;
+  --app-subtle: #6f6d7c;
+  --app-header: rgba(13, 12, 20, 0.92);
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-app: var(--app-bg);
+  --color-card: var(--app-card);
+  --color-elev: var(--app-elev);
+  --color-hover: var(--app-hover);
+  --color-line: var(--app-line);
+  --color-fg: var(--app-fg);
+  --color-muted: var(--app-muted);
+  --color-subtle: var(--app-subtle);
+  --color-header: var(--app-header);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--app-bg);
+  color: var(--app-fg);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Brillo de fondo de la referencia (violeta arriba a la derecha, naranja abajo a la izquierda) */
+.app-glow {
+  background-image:
+    radial-gradient(ellipse 60% 45% at 85% 0%, rgba(124, 58, 237, 0.10), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 0% 100%, rgba(249, 115, 22, 0.06), transparent 70%);
+}
+.dark .app-glow {
+  background-image:
+    radial-gradient(ellipse 60% 45% at 85% 0%, rgba(124, 58, 237, 0.20), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 0% 100%, rgba(249, 115, 22, 0.10), transparent 70%);
+}
+
+/* Página que todavía no tiene modo oscuro: se ve siempre clara */
+.light-island {
+  --app-bg: #f5f5f7; --app-card: #ffffff; --app-elev: #ffffff; --app-hover: rgba(15,15,30,.05);
+  --app-line: #e6e6eb; --app-fg: #15141c; --app-muted: #5f5d6b; --app-subtle: #9a98a6;
+  color-scheme: light; background: #f5f5f7; color: #15141c; min-height: 100vh;
 }
 
 /* Scroll sin barra visible (menús largos) */
