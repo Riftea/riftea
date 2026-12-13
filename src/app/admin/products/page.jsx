@@ -43,7 +43,7 @@ export default function AdminProductsPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
+    <div className="min-h-screen bg-app app-glow text-fg">
       <div className="max-w-5xl mx-auto p-6 space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -51,13 +51,13 @@ export default function AdminProductsPage() {
           <div className="flex gap-2">
             <Link
               href="/marketplace"
-              className="px-3 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 transition-colors"
+              className="px-3 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-900 dark:text-emerald-100 transition-colors"
             >
               🌐 Marketplace
             </Link>
             <Link
               href="/admin/products/new"
-              className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20"
+              className="px-3 py-2 rounded-lg bg-hover hover:bg-hover"
             >
               + Nuevo producto
             </Link>
@@ -68,18 +68,18 @@ export default function AdminProductsPage() {
         {loading ? (
           <p className="opacity-80">Cargando…</p>
         ) : error ? (
-          <p className="text-red-300">{error}</p>
+          <p className="text-red-700 dark:text-red-300">{error}</p>
         ) : items.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 p-6 bg-white/5">
+          <div className="rounded-2xl border border-line p-6 bg-card">
             <p className="mb-3">No tenés productos aún.</p>
-            <Link href="/admin/products/new" className="inline-block px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20">
+            <Link href="/admin/products/new" className="inline-block px-3 py-2 rounded-lg bg-hover hover:bg-hover">
               Crear el primero →
             </Link>
           </div>
         ) : (
-          <div className="rounded-2xl border border-white/10 bg-white/5 overflow-hidden">
+          <div className="rounded-2xl border border-line bg-card overflow-hidden">
             <table className="w-full text-sm">
-              <thead className="bg-white/10">
+              <thead className="bg-hover">
                 <tr>
                   <th className="text-left px-3 py-2">Título</th>
                   <th className="text-left px-3 py-2">Tipo</th>
@@ -90,7 +90,7 @@ export default function AdminProductsPage() {
               </thead>
               <tbody>
                 {items.map((it) => (
-                  <tr key={it.id} className="border-t border-white/10">
+                  <tr key={it.id} className="border-t border-line">
                     <td className="px-3 py-2 font-medium">{it.title}</td>
                     <td className="px-3 py-2">{it.type}</td>
                     <td className="px-3 py-2 font-mono">{formatARS(it.priceCents)}</td>
@@ -99,13 +99,13 @@ export default function AdminProductsPage() {
                       <div className="inline-flex gap-2">
                         <Link
                           href={`/marketplace/${it.id}`}
-                          className="px-2 py-1 rounded bg-white/10 hover:bg-white/20"
+                          className="px-2 py-1 rounded bg-hover hover:bg-hover"
                         >
                           Ver
                         </Link>
                         <Link
                           href={`/admin/products/${it.id}/edit`}
-                          className="px-2 py-1 rounded bg-blue-500/20 hover:bg-blue-500/30 text-blue-100"
+                          className="px-2 py-1 rounded bg-blue-500/20 hover:bg-blue-500/30 text-blue-900 dark:text-blue-100"
                         >
                           Editar
                         </Link>
@@ -124,7 +124,7 @@ export default function AdminProductsPage() {
             <button
               disabled={pagination.page <= 1}
               onClick={() => load(pagination.page - 1)}
-              className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-40"
+              className="px-3 py-1.5 rounded-lg bg-hover hover:bg-hover disabled:opacity-40"
             >
               ← Anterior
             </button>
@@ -134,7 +134,7 @@ export default function AdminProductsPage() {
             <button
               disabled={pagination.page >= pagination.totalPages}
               onClick={() => load(pagination.page + 1)}
-              className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-40"
+              className="px-3 py-1.5 rounded-lg bg-hover hover:bg-hover disabled:opacity-40"
             >
               Siguiente →
             </button>

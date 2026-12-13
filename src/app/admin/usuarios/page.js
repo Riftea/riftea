@@ -129,7 +129,7 @@ export default function UsuariosAdminPage() {
     const active = sortBy === col;
     const dir = active ? sortDir : "asc";
     return (
-      <span className={`inline-flex items-center ml-1 ${active ? "text-orange-400" : "text-gray-500"}`}>
+      <span className={`inline-flex items-center ml-1 ${active ? "text-orange-600 dark:text-orange-400" : "text-subtle"}`}>
         {dir === "asc" ? (
           <svg className="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path d="M3 12l7-8 7 8H3z" /></svg>
         ) : (
@@ -189,7 +189,7 @@ export default function UsuariosAdminPage() {
   // --- Loading
   if (status === "loading" || loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-950 to-gray-900 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-app app-glow flex items-center justify-center p-6">
         <div className="text-center">
           <div className="relative mb-6">
             <div className="w-16 h-16 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
@@ -202,22 +202,22 @@ export default function UsuariosAdminPage() {
   if (!isSuperAdmin) return null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-950 to-gray-900 text-gray-100">
+    <div className="min-h-screen bg-app app-glow text-fg">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="bg-gray-800/50 backdrop-blur-sm border border-gray-700 rounded-2xl overflow-hidden shadow-2xl">
+        <div className="bg-card backdrop-blur-sm border border-line rounded-2xl overflow-hidden shadow-2xl">
           {/* Header */}
-          <div className="relative p-6 bg-gradient-to-r from-gray-800 to-gray-800/90 border-b border-gray-700">
+          <div className="relative p-6 bg-card border-b border-line">
             <div className="absolute inset-0 bg-gradient-to-r from-orange-500/5 to-transparent pointer-events-none" />
             <div className="relative flex items-center justify-between">
               <div>
-                <h1 className="text-2xl md:text-3xl font-bold text-white">Gestión de Usuarios</h1>
-                <p className="text-gray-300 mt-2">
+                <h1 className="text-2xl md:text-3xl font-bold text-fg">Gestión de Usuarios</h1>
+                <p className="text-muted mt-2">
                   Paginación, orden y búsqueda en servidor (solo SUPERADMIN).
                 </p>
               </div>
               <button
                 onClick={() => router.push("/admin")}
-                className="px-4 py-2 bg-white/10 hover:bg-white/20 border border-gray-600 rounded-lg text-sm transition-colors"
+                className="px-4 py-2 bg-hover hover:bg-hover border border-line rounded-lg text-sm transition-colors"
               >
                 ← Volver al panel
               </button>
@@ -229,8 +229,8 @@ export default function UsuariosAdminPage() {
             <div
               className={`m-6 p-4 rounded-xl border-l-4 ${
                 message.startsWith("✅")
-                  ? "bg-emerald-900/30 border-emerald-700 text-emerald-200"
-                  : "bg-rose-900/30 border-rose-700 text-rose-200"
+                  ? "bg-emerald-500/15 border-emerald-700 text-emerald-800 dark:text-emerald-200"
+                  : "bg-rose-500/15 border-rose-700 text-rose-800 dark:text-rose-200"
               }`}
             >
               {message}
@@ -240,19 +240,19 @@ export default function UsuariosAdminPage() {
           {/* Controles */}
           <div className="p-6 pt-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="text-sm text-gray-400">
-                Página <span className="text-gray-200 font-medium">{currentPage}</span> de{" "}
-                <span className="text-gray-200 font-medium">{totalPages}</span> ·{" "}
-                Total: <span className="text-gray-200 font-medium">{total}</span>
+              <div className="text-sm text-muted">
+                Página <span className="text-fg font-medium">{currentPage}</span> de{" "}
+                <span className="text-fg font-medium">{totalPages}</span> ·{" "}
+                Total: <span className="text-fg font-medium">{total}</span>
               </div>
 
               <div className="flex items-center gap-3">
-                <label className="text-sm text-gray-400">
+                <label className="text-sm text-muted">
                   Filas por página:{" "}
                   <select
                     value={pageSize}
                     onChange={(e) => setPageSize(Number(e.target.value))}
-                    className="ml-1 bg-gray-800 border border-gray-700 rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/40"
+                    className="ml-1 bg-card border border-line rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/40"
                   >
                     {PAGE_SIZE_OPTIONS.map((n) => (
                       <option key={n} value={n}>{n}</option>
@@ -264,7 +264,7 @@ export default function UsuariosAdminPage() {
                   <button
                     onClick={() => setPage(1)}
                     disabled={currentPage === 1}
-                    className="px-2 py-1 bg-white/5 border border-gray-700 rounded-md text-sm disabled:opacity-40"
+                    className="px-2 py-1 bg-card border border-line rounded-md text-sm disabled:opacity-40"
                     title="Primera página"
                   >
                     «
@@ -272,18 +272,18 @@ export default function UsuariosAdminPage() {
                   <button
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                     disabled={currentPage === 1}
-                    className="px-2 py-1 bg-white/5 border border-gray-700 rounded-md text-sm disabled:opacity-40"
+                    className="px-2 py-1 bg-card border border-line rounded-md text-sm disabled:opacity-40"
                     title="Anterior"
                   >
                     ‹
                   </button>
-                  <span className="px-2 text-sm text-gray-300">
+                  <span className="px-2 text-sm text-muted">
                     {currentPage} / {totalPages}
                   </span>
                   <button
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                     disabled={currentPage === totalPages}
-                    className="px-2 py-1 bg-white/5 border border-gray-700 rounded-md text-sm disabled:opacity-40"
+                    className="px-2 py-1 bg-card border border-line rounded-md text-sm disabled:opacity-40"
                     title="Siguiente"
                   >
                     ›
@@ -291,7 +291,7 @@ export default function UsuariosAdminPage() {
                   <button
                     onClick={() => setPage(totalPages)}
                     disabled={currentPage === totalPages}
-                    className="px-2 py-1 bg-white/5 border border-gray-700 rounded-md text-sm disabled:opacity-40"
+                    className="px-2 py-1 bg-card border border-line rounded-md text-sm disabled:opacity-40"
                     title="Última página"
                   >
                     »
@@ -306,12 +306,12 @@ export default function UsuariosAdminPage() {
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
                 placeholder="Buscar por nombre, email o rol…"
-                className="w-full sm:w-96 px-3 py-2 rounded-lg bg-gray-800 border border-gray-700 placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/40 transition-colors"
+                className="w-full sm:w-96 px-3 py-2 rounded-lg bg-card border border-line placeholder:text-subtle text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/40 transition-colors"
               />
               {filter && (
                 <button
                   onClick={() => setFilter("")}
-                  className="px-2 py-2 text-gray-400 hover:text-gray-200 transition-colors"
+                  className="px-2 py-2 text-muted hover:text-fg transition-colors"
                   title="Limpiar filtro"
                 >
                   ✕
@@ -322,31 +322,31 @@ export default function UsuariosAdminPage() {
 
           {/* Tabla */}
           <div className="px-6 pb-6">
-            <div className="overflow-x-auto rounded-xl border border-gray-700/60">
+            <div className="overflow-x-auto rounded-xl border border-line">
               <table className="min-w-full text-sm">
-                <thead className="bg-gray-800/70 border-b border-gray-700/60">
+                <thead className="bg-card border-b border-line">
                   <tr>
-                    <th className="text-left px-4 py-3 font-semibold text-gray-300">
-                      <button onClick={() => handleSort("name")} className="inline-flex items-center hover:text-white" title="Ordenar por nombre">
+                    <th className="text-left px-4 py-3 font-semibold text-muted">
+                      <button onClick={() => handleSort("name")} className="inline-flex items-center hover:text-fg" title="Ordenar por nombre">
                         Nombre <SortIcon col="name" />
                       </button>
                     </th>
-                    <th className="text-left px-4 py-3 font-semibold text-gray-300">
-                      <button onClick={() => handleSort("email")} className="inline-flex items-center hover:text-white" title="Ordenar por email">
+                    <th className="text-left px-4 py-3 font-semibold text-muted">
+                      <button onClick={() => handleSort("email")} className="inline-flex items-center hover:text-fg" title="Ordenar por email">
                         Email <SortIcon col="email" />
                       </button>
                     </th>
-                    <th className="text-left px-4 py-3 font-semibold text-gray-300">
-                      <button onClick={() => handleSort("role")} className="inline-flex items-center hover:text-white" title="Ordenar por rol">
+                    <th className="text-left px-4 py-3 font-semibold text-muted">
+                      <button onClick={() => handleSort("role")} className="inline-flex items-center hover:text-fg" title="Ordenar por rol">
                         Rol <SortIcon col="role" />
                       </button>
                     </th>
-                    <th className="text-left px-4 py-3 font-semibold text-gray-300">
-                      <button onClick={() => handleSort("isActive")} className="inline-flex items-center hover:text-white" title="Ordenar por estado">
+                    <th className="text-left px-4 py-3 font-semibold text-muted">
+                      <button onClick={() => handleSort("isActive")} className="inline-flex items-center hover:text-fg" title="Ordenar por estado">
                         Estado <SortIcon col="isActive" />
                       </button>
                     </th>
-                    <th className="text-right px-4 py-3 font-semibold text-gray-300">Acciones</th>
+                    <th className="text-right px-4 py-3 font-semibold text-muted">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-700/60">
@@ -357,23 +357,23 @@ export default function UsuariosAdminPage() {
                     const isBeingUpdated = savingId === u.id;
 
                     return (
-                      <tr key={u.id} className="bg-gray-900/40 hover:bg-gray-900/60 transition-colors">
+                      <tr key={u.id} className="bg-card hover:bg-hover transition-colors">
                         <td className="px-4 py-3">
-                          <div className="text-gray-100">{u.name || "Sin nombre"}</div>
-                          <div className="text-xs text-gray-500 mt-0.5">ID: {u.id}</div>
+                          <div className="text-fg">{u.name || "Sin nombre"}</div>
+                          <div className="text-xs text-subtle mt-0.5">ID: {u.id}</div>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="text-gray-200">{u.email}</div>
+                          <div className="text-fg">{u.email}</div>
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
                             <span
                               className={`px-2 py-1 rounded-md text-xs border ${
                                 role === "SUPERADMIN"
-                                  ? "bg-orange-500/10 border-orange-500/30 text-orange-300"
+                                  ? "bg-orange-500/10 border-orange-500/30 text-orange-700 dark:text-orange-300"
                                   : role === "ADMIN"
-                                  ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-300"
-                                  : "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                                  ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-700 dark:text-indigo-300"
+                                  : "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
                               }`}
                             >
                               {role}
@@ -384,7 +384,7 @@ export default function UsuariosAdminPage() {
                                   value={role}
                                   onChange={(e) => handleChangeRole(u, e.target.value)}
                                   disabled={isBeingUpdated}
-                                  className="bg-gray-800 border border-gray-700 rounded-md px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500/40 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                  className="bg-card border border-line rounded-md px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500/40 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                 >
                                   {ROLE_OPTIONS.map((r) => (
                                     <option key={r} value={r}>{r}</option>
@@ -395,7 +395,7 @@ export default function UsuariosAdminPage() {
                                 )}
                               </div>
                             ) : (
-                              <span className="text-xs text-gray-500">
+                              <span className="text-xs text-subtle">
                                 {isSelf ? "No editable (tu cuenta)" : "No editable"}
                               </span>
                             )}
@@ -405,8 +405,8 @@ export default function UsuariosAdminPage() {
                           <span
                             className={`px-2 py-1 rounded-md text-xs border ${
                               u.isActive
-                                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-                                : "bg-gray-700/40 border-gray-700 text-gray-300"
+                                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                                : "bg-hover border-line text-muted"
                             }`}
                           >
                             {u.isActive ? "Activo" : "Inactivo"}
@@ -421,21 +421,21 @@ export default function UsuariosAdminPage() {
                               <div className="inline-flex rounded-md shadow-sm" role="group">
                                 <button
                                   onClick={() => router.push(`/mis-sorteos?asUser=${encodeURIComponent(u.id)}&includePrivate=1`)}
-                                  className="px-2 py-1.5 text-xs bg-white/5 border border-gray-700 rounded-l-md text-gray-200 hover:bg-white/10"
+                                  className="px-2 py-1.5 text-xs bg-card border border-line rounded-l-md text-fg hover:bg-hover"
                                   title="Ver sorteos como este usuario"
                                 >
                                   Sorteos
                                 </button>
                                 <button
                                   onClick={() => router.push(`/mis-tickets?asUser=${encodeURIComponent(u.id)}`)}
-                                  className="px-2 py-1.5 text-xs bg-white/5 border-t border-b border-gray-700 text-gray-200 hover:bg-white/10"
+                                  className="px-2 py-1.5 text-xs bg-card border-t border-b border-line text-fg hover:bg-hover"
                                   title="Ver tickets como este usuario"
                                 >
                                   Tickets
                                 </button>
                                 <button
                                   onClick={() => router.push(`/mis-favoritos?asUser=${encodeURIComponent(u.id)}`)}
-                                  className="px-2 py-1.5 text-xs bg-white/5 border border-gray-700 rounded-r-md text-gray-200 hover:bg-white/10"
+                                  className="px-2 py-1.5 text-xs bg-card border border-line rounded-r-md text-fg hover:bg-hover"
                                   title="Ver favoritos como este usuario"
                                 >
                                   Favoritos
@@ -463,8 +463,8 @@ export default function UsuariosAdminPage() {
                                 }}
                                 className={`px-3 py-1.5 text-xs rounded-md border ${
                                   u.isActive
-                                    ? 'bg-rose-500/10 border-rose-500/30 text-rose-300 hover:bg-rose-500/20'
-                                    : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20'
+                                    ? 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20'
+                                    : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
                                 }`}
                                 title={u.isActive ? 'Suspender cuenta' : 'Activar cuenta'}
                               >
@@ -480,7 +480,7 @@ export default function UsuariosAdminPage() {
 
                   {rows.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-4 py-10 text-center text-gray-400">
+                      <td colSpan={5} className="px-4 py-10 text-center text-muted">
                         {debouncedFilter ? `Sin resultados para "${debouncedFilter}".` : "No hay usuarios disponibles."}
                       </td>
                     </tr>
@@ -491,16 +491,16 @@ export default function UsuariosAdminPage() {
 
             {/* Footer de paginación */}
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="text-sm text-gray-400">
-                Página <span className="text-gray-200 font-medium">{currentPage}</span> de{" "}
-                <span className="text-gray-200 font-medium">{totalPages}</span> ·{" "}
-                Total: <span className="text-gray-200 font-medium">{total}</span>
+              <div className="text-sm text-muted">
+                Página <span className="text-fg font-medium">{currentPage}</span> de{" "}
+                <span className="text-fg font-medium">{totalPages}</span> ·{" "}
+                Total: <span className="text-fg font-medium">{total}</span>
               </div>
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setPage(1)}
                   disabled={currentPage === 1}
-                  className="px-2 py-1 bg-white/5 border border-gray-700 rounded-md text-sm disabled:opacity-40"
+                  className="px-2 py-1 bg-card border border-line rounded-md text-sm disabled:opacity-40"
                   title="Primera página"
                 >
                   «
@@ -508,18 +508,18 @@ export default function UsuariosAdminPage() {
                 <button
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="px-2 py-1 bg-white/5 border border-gray-700 rounded-md text-sm disabled:opacity-40"
+                  className="px-2 py-1 bg-card border border-line rounded-md text-sm disabled:opacity-40"
                   title="Anterior"
                 >
                   ‹
                 </button>
-                <span className="px-2 text-sm text-gray-300">
+                <span className="px-2 text-sm text-muted">
                   {currentPage} / {totalPages}
                 </span>
                 <button
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="px-2 py-1 bg-white/5 border border-gray-700 rounded-md text-sm disabled:opacity-40"
+                  className="px-2 py-1 bg-card border border-line rounded-md text-sm disabled:opacity-40"
                   title="Siguiente"
                 >
                   ›
@@ -527,7 +527,7 @@ export default function UsuariosAdminPage() {
                 <button
                   onClick={() => setPage(totalPages)}
                   disabled={currentPage === totalPages}
-                  className="px-2 py-1 bg-white/5 border border-gray-700 rounded-md text-sm disabled:opacity-40"
+                  className="px-2 py-1 bg-card border border-line rounded-md text-sm disabled:opacity-40"
                   title="Última página"
                 >
                   »
@@ -535,7 +535,7 @@ export default function UsuariosAdminPage() {
               </div>
             </div>
 
-            <p className="text-xs text-gray-500 mt-3">
+            <p className="text-xs text-subtle mt-3">
               * Los SUPERADMIN no son editables desde esta interfaz. El backend también lo valida.
             </p>
           </div>

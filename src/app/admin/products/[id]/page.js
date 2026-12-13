@@ -20,25 +20,24 @@ export default async function Page({ params }) {
   }
 
   return (
-    <div className="light-island">
-<div className="p-6 space-y-6">
+    <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Producto #{id}</h1>
         <Link
           href={`/admin/products/${id}/edit`}
-          className="px-4 py-2 rounded-lg bg-black text-white"
+          className="px-4 py-2 rounded-lg bg-fg text-app hover:opacity-90"
         >
           Editar
         </Link>
       </div>
 
       {!product ? (
-        <div className="rounded-lg border p-4">
-          <p className="text-gray-700">No se pudo cargar el producto o no existe.</p>
+        <div className="rounded-lg border border-line p-4">
+          <p className="text-fg">No se pudo cargar el producto o no existe.</p>
         </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-lg border p-4 space-y-2">
+          <div className="rounded-lg border border-line p-4 space-y-2">
             <h2 className="text-lg font-medium">Información</h2>
             <p><span className="font-medium">Título:</span> {product.title || "—"}</p>
             <p><span className="font-medium">Tipo:</span> {product.type || "—"}</p>
@@ -48,12 +47,12 @@ export default async function Page({ params }) {
               {new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" })
                 .format((Number(product.priceCents || 0)) / 100)}
             </p>
-            <p className="text-sm text-gray-600 whitespace-pre-wrap">
+            <p className="text-sm text-muted whitespace-pre-wrap">
               {product.description || "Sin descripción."}
             </p>
           </div>
 
-          <div className="rounded-lg border p-4 space-y-2">
+          <div className="rounded-lg border border-line p-4 space-y-2">
             <h2 className="text-lg font-medium">Imágenes</h2>
 
             {/* Portada */}
@@ -62,10 +61,10 @@ export default async function Page({ params }) {
               <img
                 src={product.coverImage}
                 alt="Portada"
-                className="w-full h-48 object-cover rounded-lg border"
+                className="w-full h-48 object-cover rounded-lg border border-line"
               />
             ) : (
-              <p className="text-sm text-gray-500">Sin portada.</p>
+              <p className="text-sm text-muted">Sin portada.</p>
             )}
 
             {/* Galería */}
@@ -77,12 +76,12 @@ export default async function Page({ params }) {
                     key={u + i}
                     src={u}
                     alt={`img-${i}`}
-                    className="w-full h-28 object-cover rounded-lg border"
+                    className="w-full h-28 object-cover rounded-lg border border-line"
                   />
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-gray-500">Sin imágenes en la galería.</p>
+              <p className="text-sm text-muted">Sin imágenes en la galería.</p>
             )}
           </div>
         </div>
@@ -93,7 +92,6 @@ export default async function Page({ params }) {
           ← Volver al listado
         </Link>
       </div>
-    </div>
     </div>
   );
 }

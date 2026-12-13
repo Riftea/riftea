@@ -129,7 +129,7 @@ export default function EditProductPage() {
   if (loading) return <div className="p-6">Cargando producto…</div>;
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-app app-glow text-fg">
       <div className="max-w-3xl mx-auto p-6 space-y-6">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-semibold">Editar producto</h1>
@@ -142,17 +142,17 @@ export default function EditProductPage() {
           </button>
         </div>
 
-        <p className="text-sm text-gray-500">ID: {productId}</p>
+        <p className="text-sm text-muted">ID: {productId}</p>
 
-        {error && <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-red-700">{error}</div>}
-        {success && <div className="rounded-lg bg-green-50 border border-green-200 p-3 text-green-700">{success}</div>}
+        {error && <div className="rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 p-3 text-red-700 dark:text-red-300">{error}</div>}
+        {success && <div className="rounded-lg bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/30 p-3 text-green-700 dark:text-green-300">{success}</div>}
 
-        <form onSubmit={handleSave} className="space-y-5 bg-white rounded-xl border p-5">
+        <form onSubmit={handleSave} className="space-y-5 bg-card rounded-xl border border-line p-5">
           {/* Tipo */}
           <div className="space-y-1">
             <label className="block text-sm font-medium">Tipo</label>
             <select
-              className="border rounded-lg px-3 py-2 w-full"
+              className="border border-line rounded-lg px-3 py-2 w-full"
               value={type}
               onChange={(e) => setType(e.target.value)}
             >
@@ -169,7 +169,7 @@ export default function EditProductPage() {
           <div className="space-y-1">
             <label className="block text-sm font-medium">Título</label>
             <input
-              className="border rounded-lg px-3 py-2 w-full"
+              className="border border-line rounded-lg px-3 py-2 w-full"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Nombre del producto"
@@ -181,7 +181,7 @@ export default function EditProductPage() {
           <div className="space-y-1">
             <label className="block text-sm font-medium">Descripción</label>
             <textarea
-              className="border rounded-lg px-3 py-2 w-full min-h-[110px]"
+              className="border border-line rounded-lg px-3 py-2 w-full min-h-[110px]"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Descripción del producto"
@@ -193,7 +193,7 @@ export default function EditProductPage() {
             <label className="block text-sm font-medium">Precio (ARS)</label>
             <div className="flex items-center gap-2">
               <input
-                className="border rounded-lg px-3 py-2 w-full"
+                className="border border-line rounded-lg px-3 py-2 w-full"
                 value={priceText}
                 onChange={(e) => {
                   const txt = e.target.value;
@@ -202,7 +202,7 @@ export default function EditProductPage() {
                 }}
                 placeholder="0,00"
               />
-              <span className="text-sm text-gray-600 whitespace-nowrap">{pricePreview}</span>
+              <span className="text-sm text-muted whitespace-nowrap">{pricePreview}</span>
             </div>
           </div>
 
@@ -210,7 +210,7 @@ export default function EditProductPage() {
           <div className="space-y-1">
             <label className="block text-sm font-medium">Moneda</label>
             <select
-              className="border rounded-lg px-3 py-2 w-full"
+              className="border border-line rounded-lg px-3 py-2 w-full"
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
             >
@@ -224,7 +224,7 @@ export default function EditProductPage() {
             <label className="block text-sm font-medium">Archivo principal (filePath)</label>
             <div className="flex items-center gap-3">
               <input
-                className="border rounded-lg px-3 py-2 w-full"
+                className="border border-line rounded-lg px-3 py-2 w-full"
                 value={filePath}
                 onChange={(e) => setFilePath(e.target.value)}
                 placeholder="/uploads/archivo.webp o https://..."
@@ -232,7 +232,7 @@ export default function EditProductPage() {
               <UploadField onUpload={onUploadedFile} />
             </div>
             {isNonEmptyString(filePath) && (
-              <p className="text-xs text-gray-500 mt-1 break-all">{filePath}</p>
+              <p className="text-xs text-muted mt-1 break-all">{filePath}</p>
             )}
           </div>
 
@@ -241,7 +241,7 @@ export default function EditProductPage() {
             <label className="block text-sm font-medium">Archivo bonus (bonusFilePath)</label>
             <div className="flex items-center gap-3">
               <input
-                className="border rounded-lg px-3 py-2 w-full"
+                className="border border-line rounded-lg px-3 py-2 w-full"
                 value={bonusFilePath}
                 onChange={(e) => setBonusFilePath(e.target.value)}
                 placeholder="/uploads/bonus.zip o https://..."
@@ -249,7 +249,7 @@ export default function EditProductPage() {
               <UploadField onUpload={onUploadedBonus} />
             </div>
             {isNonEmptyString(bonusFilePath) && (
-              <p className="text-xs text-gray-500 mt-1 break-all">{bonusFilePath}</p>
+              <p className="text-xs text-muted mt-1 break-all">{bonusFilePath}</p>
             )}
           </div>
 
@@ -268,14 +268,14 @@ export default function EditProductPage() {
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 rounded-lg bg-black text-white disabled:opacity-60"
+              className="px-4 py-2 rounded-lg bg-fg text-app hover:opacity-90 disabled:opacity-60"
             >
               {saving ? "Guardando…" : "Guardar cambios"}
             </button>
             <button
               type="button"
               onClick={() => router.push(`/admin/products`)}
-              className="px-4 py-2 rounded-lg border"
+              className="px-4 py-2 rounded-lg border border-line"
             >
               Cancelar
             </button>

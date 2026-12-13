@@ -65,12 +65,12 @@ export default function NewProductPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
+    <div className="min-h-screen bg-app app-glow text-fg">
       <div className="max-w-3xl mx-auto p-6">
         <h1 className="text-2xl font-extrabold mb-4">Nueva publicación (producto digital)</h1>
 
         {error && (
-          <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-red-200">
+          <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-red-800 dark:text-red-200">
             {error}
           </div>
         )}
@@ -83,7 +83,7 @@ export default function NewProductPage() {
               value={form.title}
               onChange={onChange}
               required
-              className="w-full rounded-md bg-white/5 border border-white/10 px-3 py-2"
+              className="w-full rounded-md bg-card border border-line px-3 py-2"
               placeholder="Ej: Pack de presets Lightroom"
             />
           </div>
@@ -95,7 +95,7 @@ export default function NewProductPage() {
               value={form.description}
               onChange={onChange}
               rows={4}
-              className="w-full rounded-md bg-white/5 border border-white/10 px-3 py-2"
+              className="w-full rounded-md bg-card border border-line px-3 py-2"
               placeholder="Detalles del producto, qué incluye, instrucciones, etc."
             />
           </div>
@@ -107,7 +107,7 @@ export default function NewProductPage() {
                 name="type"
                 value={form.type}
                 onChange={onChange}
-                className="w-full rounded-md bg-white/5 border border-white/10 px-3 py-2"
+                className="w-full rounded-md bg-card border border-line px-3 py-2"
               >
                 <option value="FILE">Archivo</option>
                 <option value="PHOTO">Foto</option>
@@ -124,7 +124,7 @@ export default function NewProductPage() {
                 onChange={onChange}
                 inputMode="decimal"
                 placeholder="Ej: 1999.99"
-                className="w-full rounded-md bg-white/5 border border-white/10 px-3 py-2"
+                className="w-full rounded-md bg-card border border-line px-3 py-2"
               />
             </div>
 
@@ -134,7 +134,7 @@ export default function NewProductPage() {
                 name="currency"
                 value={form.currency}
                 onChange={onChange}
-                className="w-full rounded-md bg-white/5 border border-white/10 px-3 py-2"
+                className="w-full rounded-md bg-card border border-line px-3 py-2"
               >
                 <option value="ARS">ARS</option>
                 <option value="USD">USD</option>
@@ -150,7 +150,7 @@ export default function NewProductPage() {
               onChange={(path) => setForm((f) => ({ ...f, filePath: path }))}
               placeholder="Subí el archivo principal…"
             />
-            <p className="text-xs text-white/60 mt-1">
+            <p className="text-xs text-muted mt-1">
               Se almacenará en tu bucket privado (p. ej. <code>private-products</code>).
             </p>
           </div>
@@ -191,7 +191,7 @@ export default function NewProductPage() {
             <button
               type="button"
               onClick={() => router.push("/admin/products")}
-              className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20"
+              className="px-4 py-2 rounded-lg bg-hover hover:bg-hover"
             >
               Cancelar
             </button>
