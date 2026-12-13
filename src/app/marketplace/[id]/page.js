@@ -210,6 +210,29 @@ export default function MarketplaceProductDetailPage() {
                 </div>
               </div>
 
+              {/* Vistas previas del pack */}
+              {Array.isArray(p.previews) && p.previews.length > 0 && (
+                <div className="rounded-2xl border border-line bg-card p-5">
+                  <div className="flex items-center justify-between gap-3 mb-3">
+                    <h2 className="font-bold">Lo que trae el pack ({p.previews.length})</h2>
+                    <span className="text-xs text-muted">Vistas previas protegidas · al comprar recibís los originales</span>
+                  </div>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2" onContextMenu={(e) => e.preventDefault()}>
+                    {p.previews.map((pv, i) => (
+                      <div key={pv.url} className="relative overflow-hidden rounded-lg ring-1 ring-line bg-hover select-none">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={pv.url} alt={`Vista previa ${i + 1}`} draggable={false} className="aspect-[3/4] w-full object-cover pointer-events-none" loading="lazy" />
+                        {pv.blurred && (
+                          <span className="absolute inset-0 flex items-center justify-center">
+                            <span className="rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">🔒 Se ve al comprar</span>
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Detalles */}
               <div className="rounded-2xl border border-line bg-card p-5 space-y-3">
                 <h2 className="font-bold">Qué incluye</h2>
@@ -220,7 +243,7 @@ export default function MarketplaceProductDetailPage() {
                 )}
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm pt-2">
                   <dt className="text-muted">Formato</dt>
-                  <dd>{p.fileFormat || typeInfo(p.type).label}</dd>
+                  <dd>{Array.isArray(p.previews) && p.previews.length ? `Pack de ${p.previews.length} imágenes (.zip)` : p.fileFormat || typeInfo(p.type).label}</dd>
                   {p.ageRange && (
                     <>
                       <dt className="text-muted">Edad</dt>

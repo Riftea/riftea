@@ -8,13 +8,16 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import useRaffleConfig from "@/hooks/useRaffleConfig";
 import ProductCover from "@/components/products/ProductCover";
-import { PRODUCT_TYPES, CATEGORIES, AGE_RANGES } from "@/lib/product-catalog";
+import { PRODUCT_TYPES, CATEGORIES, AGE_RANGES, MAX_PREVIEWS } from "@/lib/product-catalog";
+import { uploadPrivateFile, uploadPublicImage } from "@/lib/upload-client";
+import { makePreview } from "@/lib/preview-image";
 
 const onlyDigits = (s = "") => String(s).replace(/[^\d]/g, "");
 const money = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
 
 const FILE_ACCEPT = ".pdf,.epub,.zip,.html,.mp3,.wav,.mp4,.png,.jpg,.jpeg,.webp,.pptx,.docx,.xlsx";
-const MAX_FILE_MB = 50;
+const MAX_FILE_MB = 200;
+const MAX_IMAGE_MB = 25;
 
 export default function PublicarProductoPage() {
   return (
@@ -40,6 +43,11 @@ function PublicarProductoForm() {
   const [filePath, setFilePath] = useState("");
   const [fileName, setFileName] = useState("");
   const [bonusFilePath, setBonusFilePath] = useState("");
+  // Pack de imágenes (tipo "Fondos e imágenes")
+  const [packFiles, setPackFiles] = useState([]); // [{ id, file, url, blurred }]
+  const [blurAll, setBlurAll] = useState(true);
+  const [previews, setPreviews] = useState([]); // guardadas: [{ url, blurred }]
+  const [packStep, setPackStep] = useState("");
   const [busy, setBusy] = useState({ cover: false, file: false, bonus: false, save: false });
   const [msg, setMsg] = useState(null); // { type, text }
   const [needsPayout, setNeedsPayout] = useState(false);
@@ -76,6 +84,7 @@ function PublicarProductoForm() {
         setFilePath(p.filePath || "");
         setFileName(p.filePath ? "Archivo actual (subí otro para reemplazarlo)" : "");
         setBonusFilePath(p.bonusFilePath || "");
+        setPreviews(Array.isArray(p.previews) ? p.previews : []);
       } catch (e) {
         setMsg({ type: "error", text: e.message });
       } finally {
@@ -122,15 +131,10 @@ function PublicarProductoForm() {
     setBusy((b) => ({ ...b, [which]: true }));
     setMsg(null);
     try {
-      const fd = new FormData();
-      fd.append("file", f);
-      fd.append("prefix", which === "bonus" ? "bonus" : "products");
-      const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j?.error || "No se pudo subir el archivo");
-      if (which === "bonus") setBonusFilePath(j.path);
+      const path = await uploadPrivateFile(f, { prefix: which === "bonus" ? "bonus" : "products" });
+      if (which === "bonus") setBonusFilePath(path);
       else {
-        setFilePath(j.path);
+        setFilePath(path);
         setFileName(f.name);
       }
     } catch (err) {
@@ -140,17 +144,86 @@ function PublicarProductoForm() {
     }
   }
 
+  const isPack = type === "PHOTO";
+
+  function addPackFiles(list) {
+    const imgs = Array.from(list || []).filter((f) => /^image\/(png|jpe?g|webp)$/i.test(f.type));
+    const tooBig = imgs.find((f) => f.size > MAX_IMAGE_MB * 1024 * 1024);
+    if (tooBig) return setMsg({ type: "error", text: `"${tooBig.name}" supera ${MAX_IMAGE_MB} MB.` });
+    setPackFiles((prev) => {
+      const next = [...prev];
+      for (const f of imgs) {
+        if (next.length >= MAX_PREVIEWS) break;
+        next.push({ id: `${f.name}-${f.size}-${f.lastModified}-${Math.random()}`, file: f, url: URL.createObjectURL(f), blurred: blurAll });
+      }
+      return next;
+    });
+  }
+  function removePackFile(id) {
+    setPackFiles((prev) => {
+      const it = prev.find((x) => x.id === id);
+      if (it) URL.revokeObjectURL(it.url);
+      return prev.filter((x) => x.id !== id);
+    });
+  }
+  function toggleBlurAll(v) {
+    setBlurAll(v);
+    setPackFiles((prev) => prev.map((x) => ({ ...x, blurred: v })));
+  }
+
+  // Arma el pack: vistas previas públicas protegidas + zip privado con los originales
+  async function buildPack() {
+    const JSZip = (await import("jszip")).default;
+    const out = [];
+    for (let i = 0; i < packFiles.length; i++) {
+      setPackStep(`Preparando vista previa ${i + 1} de ${packFiles.length}…`);
+      const it = packFiles[i];
+      const { blob } = await makePreview(it.file, { blurred: it.blurred });
+      const url = await uploadPublicImage(blob, `vista-previa-${i + 1}.webp`);
+      out.push({ url, blurred: it.blurred });
+    }
+    setPackStep("Armando el archivo .zip con los originales…");
+    const zip = new JSZip();
+    const used = new Set();
+    packFiles.forEach((it, i) => {
+      let name = it.file.name || `imagen-${i + 1}.jpg`;
+      if (used.has(name)) name = `${i + 1}-${name}`;
+      used.add(name);
+      zip.file(name, it.file);
+    });
+    const zipBlob = await zip.generateAsync({ type: "blob", compression: "STORE" });
+    const zipFile = new File([zipBlob], `${(title || "pack").trim().slice(0, 60) || "pack"}.zip`, { type: "application/zip" });
+    if (zipFile.size > MAX_FILE_MB * 1024 * 1024) throw new Error(`El pack supera ${MAX_FILE_MB} MB. Sacá algunas imágenes.`);
+    const path = await uploadPrivateFile(zipFile, {
+      prefix: "products",
+      onProgress: (x) => setPackStep(`Subiendo el pack… ${Math.round(x * 100)}%`),
+    });
+    setPackStep("");
+    return { path, previews: out };
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setMsg(null);
     if (!title.trim()) return setMsg({ type: "error", text: "Poné un título." });
     if (!category) return setMsg({ type: "error", text: "Elegí una categoría." });
-    if (!filePath) return setMsg({ type: "error", text: "Subí el archivo que va a recibir el comprador." });
+    if (isPack ? !packFiles.length && !filePath : !filePath) {
+      return setMsg({ type: "error", text: isPack ? "Agregá las imágenes del pack." : "Subí el archivo que va a recibir el comprador." });
+    }
     if (!precio || belowMin) {
       return setMsg({ type: "error", text: `El precio mínimo es ${money.format(ticketPrice || 0)}.` });
     }
     setBusy((b) => ({ ...b, save: true }));
     try {
+      let finalFilePath = filePath;
+      let finalPreviews = isPack ? previews : null;
+      if (isPack && packFiles.length) {
+        const built = await buildPack();
+        finalFilePath = built.path;
+        finalPreviews = built.previews;
+      }
+      // Sin tapa propia: usamos la primera vista previa
+      const finalCover = coverUrl || (finalPreviews?.length ? finalPreviews[0].url : null);
       const res = await fetch(editId ? `/api/products/${editId}` : "/api/products", {
         method: editId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
@@ -162,8 +235,9 @@ function PublicarProductoForm() {
           description: description.trim(),
           priceCents: precio * 100,
           currency: "ARS",
-          coverUrl: coverUrl || null,
-          filePath,
+          coverUrl: finalCover,
+          filePath: finalFilePath,
+          previews: finalPreviews && finalPreviews.length ? finalPreviews : null,
           bonusFilePath: bonusFilePath || null,
           isActive: true,
         }),
@@ -176,6 +250,7 @@ function PublicarProductoForm() {
       router.push(`/marketplace/${editId || j.id}`);
     } catch (err) {
       setMsg({ type: "error", text: err.message });
+      setPackStep("");
       setBusy((b) => ({ ...b, save: false }));
     }
   }
@@ -278,6 +353,18 @@ function PublicarProductoForm() {
 
             {/* Archivos */}
             <div className="rounded-xl border border-line bg-card p-4 space-y-3">
+              {isPack ? (
+                <PackEditor
+                  packFiles={packFiles}
+                  previews={previews}
+                  blurAll={blurAll}
+                  onBlurAll={toggleBlurAll}
+                  onAdd={addPackFiles}
+                  onRemove={removePackFile}
+                  onToggle={(id) => setPackFiles((prev) => prev.map((x) => (x.id === id ? { ...x, blurred: !x.blurred } : x)))}
+                  disabled={busy.save}
+                />
+              ) : (
               <div>
                 <span className="block text-sm font-semibold mb-1">Archivo que recibe el comprador *</span>
                 <span className="block text-xs text-muted mb-2">PDF, ePub, ZIP, HTML interactivo, audio o video. Hasta {MAX_FILE_MB} MB. Se guarda privado.</span>
@@ -285,6 +372,7 @@ function PublicarProductoForm() {
                 {busy.file && <span className="text-xs text-muted">Subiendo…</span>}
                 {filePath && !busy.file && <span className="text-xs text-emerald-700 dark:text-emerald-300">✓ {fileName || "Archivo subido"}</span>}
               </div>
+              )}
               <div>
                 <span className="block text-sm font-semibold mb-1">Bonus (opcional)</span>
                 <input type="file" accept={FILE_ACCEPT} onChange={(e) => uploadPrivate(e, "bonus")} disabled={busy.bonus} className="block w-full text-sm file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-black/10 dark:file:bg-white/15 file:text-fg" />
@@ -300,7 +388,7 @@ function PublicarProductoForm() {
             )}
 
             <button type="submit" disabled={busy.save || busy.file || busy.cover} className="w-full py-3 rounded-xl font-extrabold bg-gradient-to-r from-lime-400 to-emerald-600 text-slate-900 disabled:opacity-50">
-              {busy.save ? "Guardando…" : editId ? "Guardar cambios" : "Publicar"}
+              {busy.save ? packStep || "Guardando…" : editId ? "Guardar cambios" : "Publicar"}
             </button>
           </div>
 
@@ -315,6 +403,93 @@ function PublicarProductoForm() {
           </div>
         </form>
       </div>
+    </div>
+  );
+}
+
+/* ============ Pack de imágenes (fondos de pantalla) ============ */
+function PackEditor({ packFiles, previews, blurAll, onBlurAll, onAdd, onRemove, onToggle, disabled }) {
+  const [drag, setDrag] = useState(false);
+  const hasNew = packFiles.length > 0;
+  return (
+    <div className="space-y-3">
+      <div>
+        <span className="block text-sm font-semibold mb-1">Imágenes del pack *</span>
+        <span className="block text-xs text-muted">
+          JPG, PNG o WebP, hasta {MAX_IMAGE_MB} MB cada una (máximo {MAX_PREVIEWS}). El comprador recibe un .zip con los originales en
+          calidad completa. En la página solo se muestran vistas previas chicas y con marca de agua.
+        </span>
+      </div>
+
+      <label
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDrag(true);
+        }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDrag(false);
+          onAdd(e.dataTransfer.files);
+        }}
+        className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-6 text-center cursor-pointer transition-colors ${
+          drag ? "border-orange-500 bg-orange-500/10" : "border-line hover:bg-hover"
+        } ${disabled ? "pointer-events-none opacity-60" : ""}`}
+      >
+        <span className="text-2xl">🖼️</span>
+        <span className="text-sm font-semibold">Elegí o soltá las imágenes acá</span>
+        <span className="text-xs text-muted">Podés agregar varias a la vez</span>
+        <input type="file" multiple accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => onAdd(e.target.files)} />
+      </label>
+
+      {/* Protección */}
+      <label className="flex items-start gap-3 rounded-xl bg-hover px-3 py-2.5 cursor-pointer">
+        <input type="checkbox" checked={blurAll} onChange={(e) => onBlurAll(e.target.checked)} className="mt-1 accent-orange-500" />
+        <span className="text-sm">
+          <b>Difuminar las vistas previas</b>
+          <span className="block text-xs text-muted">
+            Se ve la idea de cada fondo pero no se puede usar. Sin difuminar igual llevan marca de agua y baja resolución. Podés cambiarlo en cada imagen.
+          </span>
+        </span>
+      </label>
+
+      {hasNew ? (
+        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+          {packFiles.map((it) => (
+            <div key={it.id} className="group relative overflow-hidden rounded-lg ring-1 ring-line bg-hover">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={it.url} alt="" className={`aspect-[3/4] w-full object-cover ${it.blurred ? "blur-[6px] scale-110" : ""}`} />
+              <button
+                type="button"
+                onClick={() => onToggle(it.id)}
+                className="absolute bottom-1 left-1 right-1 rounded-md bg-black/60 px-1.5 py-1 text-[10px] font-semibold text-white backdrop-blur"
+                title="Cambiar cómo se ve en la página"
+              >
+                {it.blurred ? "🔒 Difuminada" : "👁 Con marca de agua"}
+              </button>
+              <button
+                type="button"
+                onClick={() => onRemove(it.id)}
+                aria-label="Quitar imagen"
+                className="absolute top-1 right-1 h-6 w-6 rounded-full bg-black/60 text-xs text-white"
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : previews.length ? (
+        <div>
+          <p className="text-xs text-muted mb-2">Pack actual ({previews.length} imágenes). Si agregás imágenes nuevas, reemplazan al pack entero.</p>
+          <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+            {previews.map((p) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={p.url} src={p.url} alt="" className="aspect-[3/4] w-full rounded-lg object-cover ring-1 ring-line" />
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {hasNew && <p className="text-xs text-muted">{packFiles.length} imágenes · se suben al publicar.</p>}
     </div>
   );
 }

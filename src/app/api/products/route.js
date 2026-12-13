@@ -8,7 +8,7 @@ import prisma from '@/lib/prisma';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { productRuleError } from '@/lib/product-rules';
-import { isValidType, isValidCategory, AGE_RANGES } from '@/lib/product-catalog';
+import { isValidType, isValidCategory, AGE_RANGES, sanitizePreviews } from '@/lib/product-catalog';
 
 function toInt(v, def = 0) {
   const n = parseInt(String(v ?? ''), 10);
@@ -51,6 +51,8 @@ export async function POST(req) {
     const coverUrl = sanitizeText(body.coverUrl, 512) || null;
     const category = sanitizeText(body.category, 32) || null;
     const ageRange = sanitizeText(body.ageRange, 8) || null;
+    const prev = sanitizePreviews(body.previews);
+    if (prev.error) return NextResponse.json({ error: prev.error }, { status: 400 });
 
     if (!type || !title || !Number.isFinite(priceCents) || priceCents < 0) {
       return NextResponse.json({ error: 'Datos inválidos' }, { status: 400 });
@@ -76,6 +78,7 @@ export async function POST(req) {
         coverUrl,
         category,
         ageRange,
+        ...(prev.value ? { previews: prev.value } : {}),
         priceCents,
         currency,
         filePath,

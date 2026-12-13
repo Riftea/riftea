@@ -39,6 +39,7 @@
     "geist": "^1.10.0",
     "html2canvas": "^1.4.1",
     "ioredis": "^5.7.0",
+    "jszip": "^3.10.2",
     "next": "15.5.29",
     "next-auth": "^4.24.11",
     "node-cron": "^4.2.1",

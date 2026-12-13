@@ -432,6 +432,8 @@ model Product {
   coverUrl String? @map("cover_url")
   category String? @map("category")
   ageRange String? @map("age_range") // ej. "4-6" para contenido infantil
+  // Vistas previas públicas (packs de fondos): [{ url, blurred }]. El original va en el zip privado (filePath).
+  previews Json?
 
   // 👇 Relación opcional a User (vendedor)
   sellerId String? @map("seller_id")

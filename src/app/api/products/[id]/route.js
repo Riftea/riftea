@@ -6,7 +6,8 @@ export const revalidate = 0;
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { PUBLIC_USER_SELECT, toPublicUser } from "@/lib/public-user";
-import { isValidType, isValidCategory, AGE_RANGES } from "@/lib/product-catalog";
+import { isValidType, isValidCategory, AGE_RANGES, sanitizePreviews } from "@/lib/product-catalog";
+import { Prisma } from "@prisma/client";
 import { isOwnPrivatePath } from "@/lib/private-storage";
 import { productRuleError } from "@/lib/product-rules";
 import { getServerSession } from "next-auth/next";
@@ -46,6 +47,7 @@ export async function GET(_req, { params }) {
         coverUrl: true,
         category: true,
         ageRange: true,
+        previews: true,
         seller: { select: PUBLIC_USER_SELECT },
       },
     });
@@ -116,6 +118,11 @@ export async function PATCH(req, { params }) {
       const a = str(body.ageRange, 8) || null;
       if (a && !AGE_RANGES.includes(a)) return NextResponse.json({ error: "Edad inválida." }, { status: 400 });
       data.ageRange = a;
+    }
+    if (body.previews !== undefined) {
+      const prev = sanitizePreviews(body.previews);
+      if (prev.error) return NextResponse.json({ error: prev.error }, { status: 400 });
+      data.previews = prev.value ?? Prisma.JsonNull;
     }
     if (body.type != null && !isValidType(body.type)) {
       return NextResponse.json({ error: "Tipo de contenido inválido." }, { status: 400 });

@@ -53,3 +53,23 @@ export function coverGradient(seed = "") {
   const [a, b] = palettes[h % palettes.length];
   return `linear-gradient(160deg, ${a}, ${b})`;
 }
+
+// ===== Vistas previas públicas (packs de fondos) =====
+// Solo se aceptan imágenes subidas por /api/uploads (disco local o Vercel Blob), máximo 60.
+const PREVIEW_LOCAL = /^\/uploads\/[0-9a-f]{32}(_thumb)?\.webp$/;
+const PREVIEW_BLOB = /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/uploads\/[0-9a-f]{32}\/[0-9a-f]{32}(_thumb)?(-[A-Za-z0-9]+)?\.webp$/;
+export const MAX_PREVIEWS = 60;
+
+/** Valida y limpia [{ url, blurred }]. Devuelve { value } o { error }. null/[] → sin vistas previas. */
+export function sanitizePreviews(input) {
+  if (input == null) return { value: null };
+  if (!Array.isArray(input)) return { error: "Vistas previas inválidas." };
+  if (input.length > MAX_PREVIEWS) return { error: `Máximo ${MAX_PREVIEWS} imágenes por pack.` };
+  const out = [];
+  for (const it of input) {
+    const url = String(it?.url || "");
+    if (!PREVIEW_LOCAL.test(url) && !PREVIEW_BLOB.test(url)) return { error: "Vista previa inválida: volvé a subir las imágenes." };
+    out.push({ url, blurred: Boolean(it?.blurred) });
+  }
+  return { value: out.length ? out : null };
+}
