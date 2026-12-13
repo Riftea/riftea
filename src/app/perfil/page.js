@@ -249,14 +249,14 @@ export default function PerfilPage() {
     }
   };
 
-  const bg = "min-h-screen pt-20 bg-[#13111f] bg-[radial-gradient(ellipse_at_85%_0%,rgba(234,88,12,0.28),transparent_55%),radial-gradient(ellipse_at_10%_60%,rgba(88,28,135,0.35),transparent_55%)]";
-  const card = "rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-md";
+  const bg = "min-h-screen pt-20 bg-app app-glow";
+  const card = "rounded-2xl border border-line bg-card backdrop-blur-md";
 
   if (loading) {
     return (
       <div className={bg}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 animate-pulse space-y-6">
-          <div className="h-10 w-48 bg-white/10 rounded" />
+          <div className="h-10 w-48 bg-hover rounded" />
           <div className={`${card} h-40`} />
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => (
@@ -272,7 +272,7 @@ export default function PerfilPage() {
     return (
       <div className={bg}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-          <div className="rounded-2xl border border-red-500/40 bg-red-500/10 p-8 text-center text-red-300">Error: {error}</div>
+          <div className="rounded-2xl border border-red-500/40 bg-red-500/10 p-8 text-center text-red-700 dark:text-red-300">Error: {error}</div>
         </div>
       </div>
     );
@@ -285,33 +285,33 @@ export default function PerfilPage() {
   const role = user?.role;
   const roleBadge =
     role === "SUPERADMIN"
-      ? { text: "Super Admin", cls: "border-orange-400/60 bg-orange-500/15 text-orange-300" }
+      ? { text: "Super Admin", cls: "border-orange-400/60 bg-orange-500/15 text-orange-700 dark:text-orange-300" }
       : role === "ADMIN"
-      ? { text: "Admin", cls: "border-sky-400/60 bg-sky-500/15 text-sky-300" }
-      : { text: "Usuario", cls: "border-white/25 bg-white/10 text-white/80" };
+      ? { text: "Admin", cls: "border-sky-400/60 bg-sky-500/15 text-sky-700 dark:text-sky-300" }
+      : { text: "Usuario", cls: "border-line bg-hover text-fg/85" };
 
   const statCards = [
-    { value: stats.totalTickets || 0, title: "Tickets Activos", sub: "En sorteos vigentes", tile: "bg-orange-500/15 border-orange-400/40 text-orange-400", icon: <IconTicket /> },
-    { value: stats.totalRaffles || 0, title: "Sorteos Creados", sub: "Como organizador", tile: "bg-purple-500/20 border-purple-400/40 text-purple-300", icon: <IconTarget /> },
-    { value: stats.rafflesWon || 0, title: "Sorteos Ganados", sub: stats.rafflesWon ? "¡Felicitaciones!" : "¡Aún sin premios!", tile: "bg-amber-500/15 border-amber-400/40 text-amber-300", icon: <IconTrophy /> },
-    { value: `$${(stats.totalSpent || 0).toLocaleString("es-AR")}`, title: "Total Invertido", sub: "En participaciones", tile: "bg-orange-500/15 border-orange-400/40 text-orange-300", icon: <IconWallet /> },
+    { value: stats.totalTickets || 0, title: "Tickets Activos", sub: "En sorteos vigentes", tile: "bg-orange-500/15 border-orange-400/40 text-orange-600 dark:text-orange-400", icon: <IconTicket /> },
+    { value: stats.totalRaffles || 0, title: "Sorteos Creados", sub: "Como organizador", tile: "bg-purple-500/20 border-purple-400/40 text-purple-700 dark:text-purple-300", icon: <IconTarget /> },
+    { value: stats.rafflesWon || 0, title: "Sorteos Ganados", sub: stats.rafflesWon ? "¡Felicitaciones!" : "¡Aún sin premios!", tile: "bg-amber-500/15 border-amber-400/40 text-amber-700 dark:text-amber-300", icon: <IconTrophy /> },
+    { value: `$${(stats.totalSpent || 0).toLocaleString("es-AR")}`, title: "Total Invertido", sub: "En participaciones", tile: "bg-orange-500/15 border-orange-400/40 text-orange-700 dark:text-orange-300", icon: <IconWallet /> },
   ];
 
-  const smallInput = "bg-white/[0.06] border border-white/20 rounded-lg px-3 py-1.5 text-white placeholder-white/40 focus:outline-none focus:border-orange-400/70";
+  const smallInput = "bg-hover border border-line rounded-lg px-3 py-1.5 text-fg placeholder:text-subtle focus:outline-none focus:border-orange-400/70";
   const okBtn = "px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold disabled:opacity-50";
-  const cancelBtn = "px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm";
+  const cancelBtn = "px-3 py-1.5 rounded-lg bg-hover hover:bg-hover text-fg text-sm";
 
   return (
     <div className={bg}>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
         {/* Título */}
-        <h1 className="text-4xl font-bold text-white">
+        <h1 className="text-4xl font-bold text-fg">
           Mi Perfil<span className="text-orange-500">.</span>
         </h1>
-        <nav className="mt-2 mb-8 text-sm text-white/55">
-          <Link href="/" className="hover:text-white">Inicio</Link>
+        <nav className="mt-2 mb-8 text-sm text-muted">
+          <Link href="/" className="hover:text-fg">Inicio</Link>
           <span className="mx-2">/</span>
-          <span className="text-white/75">Mi Perfil</span>
+          <span className="text-muted">Mi Perfil</span>
         </nav>
 
         {/* Tarjeta de perfil */}
@@ -325,12 +325,12 @@ export default function PerfilPage() {
                   alt={displayName || "Avatar"}
                   width={96}
                   height={96}
-                  className="w-24 h-24 rounded-full object-cover bg-[#13111f]"
+                  className="w-24 h-24 rounded-full object-cover bg-app"
                 />
               </div>
               <button
                 onClick={() => setIsEditingPhoto(true)}
-                className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#1d1a2e] border border-white/20 text-white text-xs font-medium hover:bg-[#2a2640]"
+                className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-elev border border-line text-fg shadow-sm text-xs font-medium hover:bg-hover"
               >
                 <IconCamera /> Editar foto
               </button>
@@ -364,11 +364,11 @@ export default function PerfilPage() {
                 </div>
               ) : (
                 <div className="flex items-center gap-3">
-                  <h2 className="text-2xl sm:text-3xl font-bold text-white truncate">{displayName}</h2>
+                  <h2 className="text-2xl sm:text-3xl font-bold text-fg truncate">{displayName}</h2>
                   <button
                     onClick={() => setIsEditingName(true)}
                     disabled={!canChangeName()}
-                    className="text-white/60 hover:text-white disabled:text-white/25 disabled:cursor-not-allowed"
+                    className="text-muted hover:text-fg disabled:text-subtle/50 disabled:cursor-not-allowed"
                     title={!canChangeName() && !isSuperAdmin ? `Podrás cambiar tu nombre el ${getNextNameChangeDate()}` : "Editar nombre"}
                     aria-label="Editar nombre"
                   >
@@ -380,7 +380,7 @@ export default function PerfilPage() {
                 <p className="text-amber-300/80 text-xs mt-1">Próximo cambio disponible: {getNextNameChangeDate()}</p>
               )}
 
-              <p className="text-white/65 mt-1.5 truncate">{user?.email}</p>
+              <p className="text-muted mt-1.5 truncate">{user?.email}</p>
 
               {/* WhatsApp */}
               <div className="mt-2">
@@ -409,10 +409,10 @@ export default function PerfilPage() {
                   </div>
                 ) : (
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                    <span className="flex items-center gap-1.5 text-white/65">
+                    <span className="flex items-center gap-1.5 text-muted">
                       <IconPhone /> {displayWhatsApp || "Sin WhatsApp configurado"}
                     </span>
-                    <button onClick={() => setIsEditingWhatsApp(true)} className="text-orange-400 hover:text-orange-300 font-medium">
+                    <button onClick={() => setIsEditingWhatsApp(true)} className="text-orange-600 dark:text-orange-400 hover:text-orange-800 dark:hover:text-orange-300 font-medium">
                       {displayWhatsApp ? "Cambiar WhatsApp" : "+ Configurar WhatsApp"}
                     </button>
                   </div>
@@ -423,7 +423,7 @@ export default function PerfilPage() {
                 <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border font-semibold ${roleBadge.cls}`}>
                   <IconBolt /> {roleBadge.text}
                 </span>
-                <span className="text-white/50">
+                <span className="text-subtle">
                   Miembro desde: {new Date(stats.createdAt || Date.now()).toLocaleDateString("es-AR")}
                 </span>
               </div>
@@ -434,13 +434,13 @@ export default function PerfilPage() {
               <button
                 onClick={() => setIsEditingName(true)}
                 disabled={!canChangeName()}
-                className="flex-1 md:flex-none px-4 py-2 rounded-lg border border-white/20 bg-white/[0.06] hover:bg-white/[0.12] text-white font-medium disabled:opacity-40"
+                className="flex-1 md:flex-none px-4 py-2 rounded-lg border border-line bg-hover hover:bg-black/10 dark:hover:bg-white/[0.12] text-fg font-medium disabled:opacity-40"
               >
                 Editar Perfil
               </button>
               <button
                 onClick={() => signOut({ callbackUrl: "/" })}
-                className="flex-1 md:flex-none px-4 py-2 rounded-lg border border-white/20 bg-white/[0.06] hover:bg-white/[0.12] text-white font-medium"
+                className="flex-1 md:flex-none px-4 py-2 rounded-lg border border-line bg-hover hover:bg-black/10 dark:hover:bg-white/[0.12] text-fg font-medium"
               >
                 Cerrar Sesión
               </button>
@@ -454,10 +454,10 @@ export default function PerfilPage() {
             <div key={c.title} className={`${card} p-5`}>
               <div className="flex items-center gap-3 mb-3">
                 <span className={`w-11 h-11 rounded-xl border flex items-center justify-center ${c.tile}`}>{c.icon}</span>
-                <span className="text-2xl sm:text-3xl font-bold text-white truncate">{c.value}</span>
+                <span className="text-2xl sm:text-3xl font-bold text-fg truncate">{c.value}</span>
               </div>
-              <div className="text-white font-semibold">{c.title}</div>
-              <div className="text-white/45 text-sm">{c.sub}</div>
+              <div className="text-fg font-semibold">{c.title}</div>
+              <div className="text-subtle text-sm">{c.sub}</div>
             </div>
           ))}
         </div>
@@ -468,24 +468,24 @@ export default function PerfilPage() {
 
         {/* Actividad Reciente */}
         <section className={`${card} p-6 sm:p-7`}>
-          <h3 className="text-xl sm:text-2xl font-bold text-white mb-5">Actividad reciente</h3>
+          <h3 className="text-xl sm:text-2xl font-bold text-fg mb-5">Actividad reciente</h3>
           {stats.recentActivity?.length ? (
             <div className="space-y-3">
               {stats.recentActivity.map((activity, index) => (
-                <div key={index} className="flex items-center justify-between gap-4 p-4 rounded-xl bg-white/[0.04] border border-white/5">
+                <div key={index} className="flex items-center justify-between gap-4 p-4 rounded-xl bg-card border border-line">
                   <div className="flex items-center gap-4 min-w-0">
                     <div className="text-2xl">{activity.icon}</div>
                     <div className="min-w-0">
-                      <p className="text-white font-medium">{activity.title}</p>
-                      <p className="text-white/60 text-sm sm:truncate">{activity.description}</p>
+                      <p className="text-fg font-medium">{activity.title}</p>
+                      <p className="text-muted text-sm sm:truncate">{activity.description}</p>
                     </div>
                   </div>
-                  <div className="text-white/50 text-sm shrink-0">{new Date(activity.date).toLocaleDateString("es-AR")}</div>
+                  <div className="text-subtle text-sm shrink-0">{new Date(activity.date).toLocaleDateString("es-AR")}</div>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-center py-6 text-white/50">No hay actividad reciente</p>
+            <p className="text-center py-6 text-subtle">No hay actividad reciente</p>
           )}
         </section>
 
@@ -494,11 +494,11 @@ export default function PerfilPage() {
           <button onClick={() => router.push("/mis-tickets")} className="px-5 py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-semibold">
             Ver Mis Tickets
           </button>
-          <button onClick={() => router.push("/mis-sorteos")} className="px-5 py-2.5 rounded-lg border border-white/20 bg-white/[0.06] hover:bg-white/[0.12] text-white font-medium">
+          <button onClick={() => router.push("/mis-sorteos")} className="px-5 py-2.5 rounded-lg border border-line bg-hover hover:bg-black/10 dark:hover:bg-white/[0.12] text-fg font-medium">
             Ver Mis Sorteos
           </button>
           {(role === "ADMIN" || role === "SUPERADMIN") && (
-            <button onClick={() => router.push("/admin/crear-sorteo")} className="px-5 py-2.5 rounded-lg border border-white/20 bg-white/[0.06] hover:bg-white/[0.12] text-white font-medium">
+            <button onClick={() => router.push("/admin/crear-sorteo")} className="px-5 py-2.5 rounded-lg border border-line bg-hover hover:bg-black/10 dark:hover:bg-white/[0.12] text-fg font-medium">
               Crear Nuevo Sorteo
             </button>
           )}
@@ -508,13 +508,13 @@ export default function PerfilPage() {
       {/* Cambiar foto */}
       {isEditingPhoto && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#1b1829] p-6">
-            <h3 className="text-xl font-bold text-white mb-5">Cambiar foto</h3>
+          <div className="w-full max-w-md rounded-2xl border border-line bg-elev p-6 text-fg">
+            <h3 className="text-xl font-bold text-fg mb-5">Cambiar foto</h3>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp,image/avif"
               onChange={handlePhotoChange}
-              className="w-full text-sm text-white/80 file:mr-4 file:px-4 file:py-2 file:rounded-lg file:border-0 file:bg-orange-500 file:text-white file:font-semibold hover:file:bg-orange-600"
+              className="w-full text-sm text-fg/85 file:mr-4 file:px-4 file:py-2 file:rounded-lg file:border-0 file:bg-orange-500 file:text-white file:font-semibold hover:file:bg-orange-600"
             />
             {photoPreview && (
               <div className="flex justify-center mt-5">
@@ -531,7 +531,7 @@ export default function PerfilPage() {
                   setPhotoFile(null);
                   setPhotoPreview(null);
                 }}
-                className="flex-1 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white"
+                className="flex-1 py-2.5 rounded-lg bg-hover hover:bg-hover text-fg"
               >
                 Cancelar
               </button>

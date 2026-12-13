@@ -37,10 +37,10 @@ export default function BilleteraPage() {
     return () => window.removeEventListener("focus", load);
   }, [status]);
 
-  if (status === "loading") return <div className="min-h-screen pt-24 text-center text-white/70">Cargando…</div>;
+  if (status === "loading") return <div className="min-h-screen pt-24 text-center text-muted">Cargando…</div>;
   if (status !== "authenticated") {
     return (
-      <div className="min-h-screen pt-24 text-center text-white space-y-4">
+      <div className="min-h-screen pt-24 text-center text-fg space-y-4">
         <p>Entrá para ver tu billetera.</p>
         <button onClick={() => signIn("google", { callbackUrl: "/billetera" })} className="px-5 py-2 rounded-xl bg-emerald-600 font-semibold">
           Entrar con Google
@@ -51,11 +51,11 @@ export default function BilleteraPage() {
 
   const now = Date.now();
   return (
-    <div className="min-h-screen bg-[#0b0d1a] bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.15),transparent_60%)] pt-24 pb-16 text-white">
+    <div className="min-h-screen bg-app app-glow pt-24 pb-16 text-fg">
       <div className="max-w-3xl mx-auto px-4 space-y-6">
         <div>
           <h1 className="text-3xl font-extrabold">Mi billetera</h1>
-          <p className="text-sm text-white/60">
+          <p className="text-sm text-muted">
             Lo que ganás por referidos, ventas de contenido y premios entregados. Canjealo por tickets al instante o transferilo a tu cuenta.
           </p>
         </div>
@@ -65,28 +65,28 @@ export default function BilleteraPage() {
         <section className="space-y-2">
           <h2 className="text-lg font-bold">Movimientos</h2>
           {moves && moves.length === 0 && (
-            <p className="text-sm text-white/60">
+            <p className="text-sm text-muted">
               Todavía no hay movimientos. Compartí tu <Link href="/referidos" className="underline">link de referido</Link> o{" "}
               <Link href="/ventas/publicar" className="underline">publicá contenido</Link>.
             </p>
           )}
-          <div className="rounded-2xl ring-1 ring-white/10 overflow-hidden divide-y divide-white/5">
+          <div className="rounded-2xl ring-1 ring-line overflow-hidden divide-y divide-white/5">
             {(moves || []).map((m) => {
               const held = m.credit && m.availableAt && new Date(m.availableAt).getTime() > now && m.status === "DONE";
               const dead = ["REJECTED", "REVERSED"].includes(m.status);
               return (
-                <div key={m.id} className={`flex flex-wrap items-center gap-3 bg-white/[0.03] px-4 py-3 text-sm ${dead ? "opacity-50" : ""}`}>
-                  <span className="w-20 text-white/50">{new Date(m.createdAt).toLocaleDateString("es-AR")}</span>
+                <div key={m.id} className={`flex flex-wrap items-center gap-3 bg-card px-4 py-3 text-sm ${dead ? "opacity-50" : ""}`}>
+                  <span className="w-20 text-subtle">{new Date(m.createdAt).toLocaleDateString("es-AR")}</span>
                   <span className="flex-1 min-w-[10rem]">
                     {LABEL[m.kind] || m.kind}
-                    {STATUS[m.status] && <span className="text-white/50"> · {STATUS[m.status]}</span>}
+                    {STATUS[m.status] && <span className="text-subtle"> · {STATUS[m.status]}</span>}
                     {held && (
-                      <span className="ml-2 rounded-full bg-amber-400/15 text-amber-200 px-2 py-0.5 text-[11px]">
+                      <span className="ml-2 rounded-full bg-amber-400/15 text-amber-800 dark:text-amber-200 px-2 py-0.5 text-[11px]">
                         se libera el {new Date(m.availableAt).toLocaleDateString("es-AR")}
                       </span>
                     )}
                   </span>
-                  <span className={`font-mono font-semibold ${m.credit ? "text-emerald-300" : "text-white"} ${dead ? "line-through" : ""}`}>
+                  <span className={`font-mono font-semibold ${m.credit ? "text-emerald-700 dark:text-emerald-300" : "text-fg"} ${dead ? "line-through" : ""}`}>
                     {m.credit ? "+" : "−"}
                     {formatARS(m.amountCents)}
                   </span>
@@ -96,7 +96,7 @@ export default function BilleteraPage() {
           </div>
         </section>
 
-        <p className="text-xs text-white/40">
+        <p className="text-xs text-subtle">
           🔒 Seguridad: lo ganado se puede transferir a los 15 días (por posibles contracargos). Solo a una cuenta a tu nombre.
           Si cambiás tu CBU/CVU, las transferencias se pausan 72 h.
         </p>

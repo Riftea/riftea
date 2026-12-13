@@ -111,12 +111,12 @@ export default function MarketplaceProductDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white">
+    <div className="min-h-screen bg-app app-glow text-fg">
       <div className="max-w-5xl mx-auto px-4 pt-24 pb-32 space-y-6">
-        <Link href="/marketplace" className="inline-block text-sm text-white/70 hover:text-white">← Volver al marketplace</Link>
+        <Link href="/marketplace" className="inline-block text-sm text-muted hover:text-fg">← Volver al marketplace</Link>
 
-        {loading && <div className="rounded-xl border border-white/10 bg-white/5 p-6">Cargando…</div>}
-        {err && <div className="rounded-xl bg-red-500/15 border border-red-400/30 p-4 text-red-100">{err}</div>}
+        {loading && <div className="rounded-xl border border-line bg-card p-6">Cargando…</div>}
+        {err && <div className="rounded-xl bg-red-500/15 border border-red-400/30 p-4 text-red-900 dark:text-red-100">{err}</div>}
 
         {p && (
           <div className="grid md:grid-cols-[280px_1fr] gap-8 items-start">
@@ -124,35 +124,35 @@ export default function MarketplaceProductDetailPage() {
 
             <div className="space-y-5">
               <div className="space-y-2">
-                <div className="text-xs text-white/60">
+                <div className="text-xs text-muted">
                   {typeInfo(p.type).icon} {typeInfo(p.type).label}
                   {categoryLabel(p.category) ? ` · ${categoryLabel(p.category)}` : ""}
                 </div>
                 <h1 className="text-3xl font-extrabold leading-tight">{p.title}</h1>
                 {p.seller && (
-                  <div className="flex items-center gap-2 text-sm text-white/80">
+                  <div className="flex items-center gap-2 text-sm text-fg/85">
                     {p.seller.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={p.seller.image} alt="" className="h-6 w-6 rounded-full object-cover" />
                     ) : (
-                      <span className="h-6 w-6 rounded-full bg-white/15 flex items-center justify-center text-xs">
+                      <span className="h-6 w-6 rounded-full bg-hover flex items-center justify-center text-xs">
                         {p.seller.name?.[0] || "?"}
                       </span>
                     )}
                     <span>
                       Por <b>{p.seller.name}</b>
                     </span>
-                    {p.salesCount > 0 && <span className="text-white/50">· {p.salesCount} {p.salesCount === 1 ? "venta" : "ventas"}</span>}
+                    {p.salesCount > 0 && <span className="text-subtle">· {p.salesCount} {p.salesCount === 1 ? "venta" : "ventas"}</span>}
                   </div>
                 )}
               </div>
 
               {/* Precio + acciones */}
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-5 space-y-4">
+              <div className="rounded-2xl border border-line bg-card p-5 space-y-4">
                 <div className="flex items-end justify-between gap-3">
                   <div className="text-3xl font-extrabold font-mono">{formatARS(p.priceCents)}</div>
                   {tickets > 0 && (
-                    <div className="rounded-full bg-amber-400/20 text-amber-200 text-sm font-semibold px-3 py-1">
+                    <div className="rounded-full bg-amber-400/20 text-amber-800 dark:text-amber-200 text-sm font-semibold px-3 py-1">
                       🎟 {tickets} {tickets === 1 ? "ticket" : "tickets"} de regalo
                     </div>
                   )}
@@ -160,26 +160,26 @@ export default function MarketplaceProductDetailPage() {
 
                 {isMine ? (
                   <div className="space-y-2">
-                    <p className="text-sm text-sky-200">
+                    <p className="text-sm text-sky-800 dark:text-sky-200">
                       Es tu producto · {p.salesCount || 0} {p.salesCount === 1 ? "venta" : "ventas"}
                     </p>
                     <div className="grid sm:grid-cols-2 gap-2">
                       <Link href={`/ventas/publicar?id=${p.id}`} className="text-center px-4 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 font-bold">
                         ✏️ Editar
                       </Link>
-                      <Link href="/ventas" className="text-center px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 font-semibold">
+                      <Link href="/ventas" className="text-center px-4 py-3 rounded-xl bg-hover hover:bg-hover font-semibold">
                         Ver mis ventas
                       </Link>
                     </div>
                   </div>
                 ) : isOwned ? (
                   <div className="space-y-2">
-                    <p className="text-sm text-emerald-200">✓ Ya lo compraste.</p>
+                    <p className="text-sm text-emerald-800 dark:text-emerald-200">✓ Ya lo compraste.</p>
                     <div className="grid sm:grid-cols-2 gap-2">
                       <Link href="/mis-compras" className="text-center px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-bold">
                         ⬇ Descargar
                       </Link>
-                      <button onClick={onAdd} className="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 font-semibold">
+                      <button onClick={onAdd} className="px-4 py-3 rounded-xl bg-hover hover:bg-hover font-semibold">
                         Comprar otra vez (+🎟)
                       </button>
                     </div>
@@ -195,7 +195,7 @@ export default function MarketplaceProductDetailPage() {
                     </button>
                     <button
                       onClick={onAdd}
-                      className={`px-4 py-3 rounded-xl font-semibold ${inCart ? "bg-orange-500/20 text-orange-100" : "bg-white/10 hover:bg-white/20"}`}
+                      className={`px-4 py-3 rounded-xl font-semibold ${inCart ? "bg-orange-500/20 text-orange-900 dark:text-orange-100" : "bg-hover hover:bg-hover"}`}
                     >
                       {inCart ? "✓ En el carrito (+1)" : "Agregar al carrito"}
                     </button>
@@ -203,35 +203,35 @@ export default function MarketplaceProductDetailPage() {
                 )}
 
                 <div className="flex items-center justify-between gap-3">
-                  <button onClick={share} className="text-sm text-white/80 hover:text-white underline-offset-4 hover:underline">
+                  <button onClick={share} className="text-sm text-fg/85 hover:text-fg underline-offset-4 hover:underline">
                     ↗ Compartir
                   </button>
-                  {note && <span className="text-sm text-emerald-200">{note}</span>}
+                  {note && <span className="text-sm text-emerald-800 dark:text-emerald-200">{note}</span>}
                 </div>
               </div>
 
               {/* Detalles */}
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-5 space-y-3">
+              <div className="rounded-2xl border border-line bg-card p-5 space-y-3">
                 <h2 className="font-bold">Qué incluye</h2>
                 {p.description ? (
-                  <p className="text-white/90 whitespace-pre-line leading-relaxed">{p.description}</p>
+                  <p className="text-fg whitespace-pre-line leading-relaxed">{p.description}</p>
                 ) : (
-                  <p className="text-white/50 text-sm">El vendedor no agregó descripción.</p>
+                  <p className="text-subtle text-sm">El vendedor no agregó descripción.</p>
                 )}
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm pt-2">
-                  <dt className="text-white/60">Formato</dt>
+                  <dt className="text-muted">Formato</dt>
                   <dd>{p.fileFormat || typeInfo(p.type).label}</dd>
                   {p.ageRange && (
                     <>
-                      <dt className="text-white/60">Edad</dt>
+                      <dt className="text-muted">Edad</dt>
                       <dd>{p.ageRange} años</dd>
                     </>
                   )}
-                  <dt className="text-white/60">Entrega</dt>
+                  <dt className="text-muted">Entrega</dt>
                   <dd>Descarga inmediata en Mis compras</dd>
                   {p.hasBonus && (
                     <>
-                      <dt className="text-white/60">Bonus</dt>
+                      <dt className="text-muted">Bonus</dt>
                       <dd>Incluye archivo extra</dd>
                     </>
                   )}
@@ -239,7 +239,7 @@ export default function MarketplaceProductDetailPage() {
               </div>
 
               {tickets > 0 && (
-                <p className="text-sm text-white/60">
+                <p className="text-sm text-muted">
                   Los tickets de regalo te llegan al acreditarse el pago y sirven para cualquier sorteo de Riftea.
                 </p>
               )}

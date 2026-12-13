@@ -16,8 +16,8 @@ function fmtDate(d) {
 }
 
 const STATUS = {
-  approved: { text: "Pagado", cls: "bg-emerald-500/20 text-emerald-200" },
-  pending: { text: "Esperando el pago", cls: "bg-amber-400/20 text-amber-200" },
+  approved: { text: "Pagado", cls: "bg-emerald-500/20 text-emerald-800 dark:text-emerald-200" },
+  pending: { text: "Esperando el pago", cls: "bg-amber-400/20 text-amber-800 dark:text-amber-200" },
 };
 
 export default function MisComprasPage() {
@@ -96,10 +96,10 @@ export default function MisComprasPage() {
     }
   }
 
-  if (status === "loading") return <div className="min-h-screen pt-24 text-center text-white/70">Cargando…</div>;
+  if (status === "loading") return <div className="min-h-screen pt-24 text-center text-muted">Cargando…</div>;
   if (status !== "authenticated") {
     return (
-      <div className="min-h-screen pt-24 text-center text-white space-y-4">
+      <div className="min-h-screen pt-24 text-center text-fg space-y-4">
         <p>Entrá para ver tus compras.</p>
         <button onClick={() => signIn("google", { callbackUrl: "/mis-compras" })} className="px-5 py-2 rounded-xl bg-emerald-600 font-semibold">
           Entrar con Google
@@ -109,38 +109,38 @@ export default function MisComprasPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 pt-24 pb-16 text-white">
+    <div className="min-h-screen bg-app app-glow pt-24 pb-16 text-fg">
       <div className="max-w-3xl mx-auto px-4 space-y-5">
         <div className="flex items-center justify-between">
           <h1 className="text-3xl font-extrabold">Mis compras</h1>
-          <Link href="/marketplace" className="text-sm text-emerald-300 hover:text-emerald-200">Seguir comprando →</Link>
+          <Link href="/marketplace" className="text-sm text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-200">Seguir comprando →</Link>
         </div>
 
         {banner && (
-          <div className="rounded-xl p-4 font-semibold bg-emerald-500/20 text-emerald-100 border border-emerald-400/40">
+          <div className="rounded-xl p-4 font-semibold bg-emerald-500/20 text-emerald-900 dark:text-emerald-100 border border-emerald-400/40">
             {banner} <Link href="/mis-tickets" className="underline font-normal ml-1">Ver mis tickets</Link>
           </div>
         )}
-        {error && <div className="rounded-xl p-3 bg-red-500/20 text-red-100">{error}</div>}
-        {items === null && !error && <p className="text-white/70">Cargando tus compras…</p>}
-        {items && items.length === 0 && <p className="text-white/70">Todavía no compraste nada.</p>}
+        {error && <div className="rounded-xl p-3 bg-red-500/20 text-red-900 dark:text-red-100">{error}</div>}
+        {items === null && !error && <p className="text-muted">Cargando tus compras…</p>}
+        {items && items.length === 0 && <p className="text-muted">Todavía no compraste nada.</p>}
 
         <div className="space-y-3">
           {(items || []).map((p) => {
             const st = STATUS[p.status] || STATUS.pending;
             return (
-              <div key={p.id} className="rounded-2xl border border-white/10 bg-white/5 p-3 space-y-3">
+              <div key={p.id} className="rounded-2xl border border-line bg-card p-3 space-y-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="text-white/60">{fmtDate(p.createdAt)} · {formatARS(p.amountCents)}</span>
+                  <span className="text-muted">{fmtDate(p.createdAt)} · {formatARS(p.amountCents)}</span>
                   <span className={`px-2 py-0.5 rounded-full font-semibold ${st.cls}`}>{st.text}</span>
                   {p.tickets > 0 && (
-                    <span className="px-2 py-0.5 rounded-full font-semibold bg-amber-400/20 text-amber-200">
+                    <span className="px-2 py-0.5 rounded-full font-semibold bg-amber-400/20 text-amber-800 dark:text-amber-200">
                       🎟 {p.tickets} {p.tickets === 1 ? "ticket" : "tickets"}
                     </span>
                   )}
                 </div>
                 {p.status === "pending" && (
-                  <p className="text-xs text-white/60">Si ya pagaste, en unos segundos se actualiza solo.</p>
+                  <p className="text-xs text-muted">Si ya pagaste, en unos segundos se actualiza solo.</p>
                 )}
                 {p.lines.map((l) => {
                   const key = `${p.id}:${l.product.id}`;
@@ -151,7 +151,7 @@ export default function MisComprasPage() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="font-bold leading-snug">{l.product.title}</div>
-                        {l.quantity > 1 && <div className="text-xs text-white/60">{l.quantity} unidades</div>}
+                        {l.quantity > 1 && <div className="text-xs text-muted">{l.quantity} unidades</div>}
                       </div>
                       {p.status === "approved" && l.product.hasFile ? (
                         <button
@@ -162,7 +162,7 @@ export default function MisComprasPage() {
                           {downloading[key] ? "Generando…" : "⬇ Descargar"}
                         </button>
                       ) : p.status === "approved" ? (
-                        <span className="text-xs text-white/50">Sin archivo</span>
+                        <span className="text-xs text-subtle">Sin archivo</span>
                       ) : null}
                     </div>
                   );

@@ -23,14 +23,14 @@ function daysLeft(d) {
 }
 
 const STATUS_LABEL = {
-  OFFERED: { text: "Pendiente de reclamar", cls: "bg-amber-100 text-amber-800" },
-  CLAIMED: { text: "Reclamado · pendiente de entrega", cls: "bg-blue-100 text-blue-800" },
-  DELIVERED: { text: "Entregado", cls: "bg-green-100 text-green-800" },
-  EXPIRED: { text: "Vencido (pasó al suplente)", cls: "bg-gray-200 text-gray-700" },
+  OFFERED: { text: "Pendiente de reclamar", cls: "bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-200" },
+  CLAIMED: { text: "Reclamado · pendiente de entrega", cls: "bg-blue-100 dark:bg-blue-500/15 text-blue-800 dark:text-blue-200" },
+  DELIVERED: { text: "Entregado", cls: "bg-green-100 dark:bg-green-500/15 text-green-800 dark:text-green-200" },
+  EXPIRED: { text: "Vencido (pasó al suplente)", cls: "bg-black/10 dark:bg-white/10 text-fg" },
 };
 
 function StatusBadge({ status }) {
-  const s = STATUS_LABEL[status] || { text: status, cls: "bg-gray-100 text-gray-700" };
+  const s = STATUS_LABEL[status] || { text: status, cls: "bg-hover text-fg" };
   return <span className={`text-xs px-2 py-1 rounded-full font-medium ${s.cls}`}>{s.text}</span>;
 }
 
@@ -40,13 +40,13 @@ function PrizeTitle({ claim }) {
       <Link href={`/sorteo/${claim.raffle.id}`} className="font-semibold hover:underline">
         {claim.raffle.prizeTitle || claim.raffle.title}
       </Link>
-      <div className="text-sm text-gray-500">Sorteo: {claim.raffle.title}</div>
+      <div className="text-sm text-muted">Sorteo: {claim.raffle.title}</div>
     </div>
   );
 }
 
 function WhatsAppButton({ href, missingText }) {
-  if (!href) return missingText ? <p className="text-xs text-gray-500">{missingText}</p> : null;
+  if (!href) return missingText ? <p className="text-xs text-muted">{missingText}</p> : null;
   return (
     <a
       href={href}
@@ -149,22 +149,21 @@ export default function PremiosPage() {
 
   const Msg = ({ id }) =>
     messages[id] ? (
-      <div className={`text-sm rounded-lg p-2 ${messages[id].type === "ok" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}>
+      <div className={`text-sm rounded-lg p-2 ${messages[id].type === "ok" ? "bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-300" : "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300"}`}>
         {messages[id].text}
       </div>
     ) : null;
 
   return (
-    <div className="light-island">
-<div className="p-6 max-w-3xl mx-auto space-y-8">
+    <div className="p-6 max-w-3xl mx-auto space-y-8">
       <h1 className="text-2xl font-semibold">Mis premios</h1>
-      <p className="text-sm text-gray-600">
+      <p className="text-sm text-muted">
         Para coordinar entregas por WhatsApp, cargá tu número en <Link href="/perfil" className="underline">Mi Perfil</Link>.
         Solo se comparte con la otra parte después de que el ganador reclama el premio.
       </p>
 
-      {loading && <div className="rounded-lg border p-4">Cargando…</div>}
-      {error && <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-red-700">{error}</div>}
+      {loading && <div className="rounded-xl border border-line bg-card p-4">Cargando…</div>}
+      {error && <div className="rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 p-3 text-red-700 dark:text-red-300">{error}</div>}
 
       {!loading && !error && (
         <>
@@ -173,9 +172,9 @@ export default function PremiosPage() {
             <section className="space-y-3">
               <h2 className="text-lg font-semibold">🔒 Entregas bloqueadas (admin)</h2>
               {data.locked.map((c) => (
-                <div key={c.id} className="rounded-lg border border-amber-300 bg-amber-50 p-4 space-y-2">
+                <div key={c.id} className="rounded-lg border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-4 space-y-2">
                   <div className="font-medium">{c.raffleTitle}</div>
-                  <p className="text-sm text-gray-700">
+                  <p className="text-sm text-fg">
                     {c.keywordAttempts} intentos fallidos de palabra clave. Verificá con el ganador y el organizador antes de desbloquear.
                   </p>
                   <button
@@ -195,10 +194,10 @@ export default function PremiosPage() {
           <section className="space-y-3">
             <h2 className="text-lg font-semibold">Premios que ganaste</h2>
             {data.asWinner.length === 0 ? (
-              <div className="rounded-lg border p-4 text-gray-600">Todavía no ganaste ningún sorteo. ¡Suerte!</div>
+              <div className="rounded-xl border border-line bg-card p-4 text-muted">Todavía no ganaste ningún sorteo. ¡Suerte!</div>
             ) : (
               data.asWinner.map((c) => (
-                <div key={c.id} className="rounded-lg border p-4 space-y-3">
+                <div key={c.id} className="rounded-xl border border-line bg-card p-4 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <PrizeTitle claim={c} />
                     <StatusBadge status={c.status} />
@@ -206,7 +205,7 @@ export default function PremiosPage() {
 
                   {c.status === "OFFERED" && (
                     <div className="space-y-2">
-                      <p className="text-sm text-gray-700">
+                      <p className="text-sm text-fg">
                         Tenés <b>{daysLeft(c.claimDeadline)}</b> para reclamarlo (hasta el {fmtDate(c.claimDeadline)}). Si no lo
                         reclamás, pasa al siguiente de la lista.
                       </p>
@@ -228,10 +227,10 @@ export default function PremiosPage() {
                   )}
 
                   {c.status === "CLAIMED" && c.keyword && (
-                    <div className="rounded-lg bg-indigo-50 border border-indigo-200 p-3 space-y-1">
-                      <div className="text-sm text-indigo-900">Tu palabra clave:</div>
-                      <div className="text-2xl font-mono font-bold tracking-wide text-indigo-700">{c.keyword}</div>
-                      <p className="text-sm text-indigo-900">
+                    <div className="rounded-lg bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 p-3 space-y-1">
+                      <div className="text-sm text-indigo-900 dark:text-indigo-100">Tu palabra clave:</div>
+                      <div className="text-2xl font-mono font-bold tracking-wide text-indigo-700 dark:text-indigo-300">{c.keyword}</div>
+                      <p className="text-sm text-indigo-900 dark:text-indigo-100">
                         Decísela al organizador <b>solo cuando tengas el premio en la mano</b>. Con esta palabra se confirma
                         la entrega.
                       </p>
@@ -239,10 +238,10 @@ export default function PremiosPage() {
                   )}
 
                   {c.status === "DELIVERED" && (
-                    <p className="text-sm text-green-700">Entregado el {fmtDate(c.deliveredAt)}. ¡Disfrutalo!</p>
+                    <p className="text-sm text-green-700 dark:text-green-300">Entregado el {fmtDate(c.deliveredAt)}. ¡Disfrutalo!</p>
                   )}
                   {c.status === "EXPIRED" && (
-                    <p className="text-sm text-gray-600">El plazo venció el {fmtDate(c.claimDeadline)}.</p>
+                    <p className="text-sm text-muted">El plazo venció el {fmtDate(c.claimDeadline)}.</p>
                   )}
                   <Msg id={c.id} />
                 </div>
@@ -255,14 +254,14 @@ export default function PremiosPage() {
             <section className="space-y-3">
               <h2 className="text-lg font-semibold">Premios que tenés que entregar</h2>
               {data.asOrganizer.map((c) => (
-                <div key={c.id} className="rounded-lg border p-4 space-y-3">
+                <div key={c.id} className="rounded-xl border border-line bg-card p-4 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <PrizeTitle claim={c} />
                     <StatusBadge status={c.status} />
                   </div>
 
                   {c.status === "OFFERED" && (
-                    <p className="text-sm text-gray-700">
+                    <p className="text-sm text-fg">
                       Esperando que el ganador lo reclame (vence el {fmtDate(c.claimDeadline)}). Si no lo reclama, pasa
                       automáticamente al suplente.
                     </p>
@@ -270,7 +269,7 @@ export default function PremiosPage() {
 
                   {c.status === "CLAIMED" && (
                     <div className="space-y-2">
-                      <p className="text-sm text-gray-700">
+                      <p className="text-sm text-fg">
                         El ganador lo reclamó. Al entregarle el premio, pedile su <b>palabra clave</b> y cargala acá. Así
                         se confirma la entrega y se libera lo recaudado.
                       </p>
@@ -285,7 +284,7 @@ export default function PremiosPage() {
                           onChange={(e) => setInputs((i) => ({ ...i, [c.id]: e.target.value }))}
                           placeholder="ej. faro-mate-47"
                           autoComplete="off"
-                          className="flex-1 border rounded-lg px-3 py-2"
+                          className="flex-1 border border-line rounded-lg px-3 py-2 bg-card text-fg placeholder:text-subtle"
                           disabled={c.attemptsLeft <= 0}
                         />
                         <button
@@ -296,7 +295,7 @@ export default function PremiosPage() {
                           {busy[c.id] ? "Verificando…" : "Confirmar entrega"}
                         </button>
                       </div>
-                      <div className="text-xs text-gray-500">
+                      <div className="text-xs text-muted">
                         {c.attemptsLeft > 0
                           ? `Intentos disponibles: ${c.attemptsLeft}`
                           : "Bloqueado por intentos fallidos. Contactá a soporte."}
@@ -305,7 +304,7 @@ export default function PremiosPage() {
                   )}
 
                   {c.status === "DELIVERED" && (
-                    <p className="text-sm text-green-700">
+                    <p className="text-sm text-green-700 dark:text-green-300">
                       Entregado el {fmtDate(c.deliveredAt)}. Cobro {c.raffle.payoutStatus === "RELEASED" ? "liberado" : "pendiente"}.
                     </p>
                   )}
@@ -316,7 +315,6 @@ export default function PremiosPage() {
           )}
         </>
       )}
-    </div>
     </div>
   );
 }

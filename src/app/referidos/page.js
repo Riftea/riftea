@@ -43,25 +43,24 @@ export default function ReferidosPage() {
   }
 
   return (
-    <div className="light-island">
-<div className="p-6 pt-24 max-w-3xl mx-auto space-y-6">
+    <div className="p-6 pt-24 max-w-3xl mx-auto space-y-6">
       <h1 className="text-2xl font-semibold">Mis referidos</h1>
 
       <WalletCard />
 
-      {error && <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-red-700">{error}</div>}
-      {!data && !error && <div className="rounded-lg border p-4">Cargando…</div>}
+      {error && <div className="rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 p-3 text-red-700 dark:text-red-300">{error}</div>}
+      {!data && !error && <div className="rounded-xl border border-line bg-card p-4">Cargando…</div>}
 
       {data && (
         <>
-          <div className="rounded-lg border p-4 space-y-3">
-            <p className="text-gray-700">
+          <div className="rounded-xl border border-line bg-card p-4 space-y-3">
+            <p className="text-fg">
               Compartí tu link. Por cada compra que entre por él ganás el <b>{data.percent}%</b>. Sirve para cualquier
-              página de Riftea: agregá <code className="bg-gray-100 px-1 rounded">?ref={data.code}</code> al final del link
+              página de Riftea: agregá <code className="bg-hover px-1 rounded">?ref={data.code}</code> al final del link
               de tu sorteo.
             </p>
             <div className="flex flex-col sm:flex-row gap-2">
-              <input readOnly value={link} className="flex-1 border rounded-lg px-3 py-2 font-mono text-sm bg-gray-50" />
+              <input readOnly value={link} className="flex-1 border border-line rounded-lg px-3 py-2 font-mono text-sm bg-app text-fg" />
               <button
                 onClick={copy}
                 className="px-4 py-2 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700"
@@ -71,18 +70,18 @@ export default function ReferidosPage() {
             </div>
           </div>
 
-          <div className="rounded-lg border p-4 flex flex-col sm:flex-row items-center gap-4">
-            <div ref={qrRef} className="bg-white p-3 rounded-lg border">
+          <div className="rounded-xl border border-line bg-card p-4 flex flex-col sm:flex-row items-center gap-4">
+            <div ref={qrRef} className="bg-white p-3 rounded-lg border border-line">
               <QRCodeCanvas value={link} size={180} level="M" marginSize={2} />
             </div>
             <div className="space-y-2 text-center sm:text-left">
-              <p className="text-gray-700">
+              <p className="text-fg">
                 Tu QR lleva al mismo link. Ponelo en el local, en un flyer o en tus historias: cada compra que entre
                 por ahí cuenta para vos.
               </p>
               <button
                 onClick={downloadQR}
-                className="px-4 py-2 rounded-lg border font-medium hover:bg-gray-50"
+                className="px-4 py-2 rounded-lg border border-line font-medium hover:bg-hover"
               >
                 Descargar QR
               </button>
@@ -90,22 +89,22 @@ export default function ReferidosPage() {
           </div>
 
           <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-lg border p-4">
-              <div className="text-sm text-gray-500">Compras con tu link</div>
+            <div className="rounded-xl border border-line bg-card p-4">
+              <div className="text-sm text-muted">Compras con tu link</div>
               <div className="text-2xl font-semibold">{data.sales}</div>
             </div>
-            <div className="rounded-lg border p-4">
-              <div className="text-sm text-gray-500">Ganado (a cobrar)</div>
-              <div className="text-2xl font-semibold text-green-700">{ars(data.earnedCents)}</div>
+            <div className="rounded-xl border border-line bg-card p-4">
+              <div className="text-sm text-muted">Ganado (a cobrar)</div>
+              <div className="text-2xl font-semibold text-green-700 dark:text-green-300">{ars(data.earnedCents)}</div>
             </div>
-            <div className="rounded-lg border p-4">
-              <div className="text-sm text-gray-500">Ya cobrado</div>
+            <div className="rounded-xl border border-line bg-card p-4">
+              <div className="text-sm text-muted">Ya cobrado</div>
               <div className="text-2xl font-semibold">{ars(data.paidCents)}</div>
             </div>
           </div>
 
           {data.recent.length > 0 && (
-            <div className="rounded-lg border divide-y">
+            <div className="rounded-xl border border-line bg-card divide-y divide-line">
               {data.recent.map((r) => (
                 <div key={r.id} className="p-3 flex justify-between text-sm">
                   <span>{new Date(r.createdAt).toLocaleDateString("es-AR")}</span>
@@ -118,7 +117,6 @@ export default function ReferidosPage() {
           )}
         </>
       )}
-    </div>
     </div>
   );
 }

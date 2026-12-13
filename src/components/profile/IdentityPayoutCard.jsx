@@ -8,9 +8,9 @@ function mask(acc) {
 }
 
 const input =
-  "w-full rounded-lg px-4 py-2.5 bg-white/[0.06] border border-white/15 text-white placeholder-white/35 " +
+  "w-full rounded-lg px-4 py-2.5 bg-hover border border-line text-fg placeholder:text-subtle " +
   "focus:outline-none focus:border-orange-400/70 focus:ring-2 focus:ring-orange-500/20 transition";
-const label = "block text-sm font-medium text-white/90 mb-1.5";
+const label = "block text-sm font-medium text-fg mb-1.5";
 
 export default function IdentityPayoutCard() {
   const [data, setData] = useState(null);
@@ -54,18 +54,18 @@ export default function IdentityPayoutCard() {
   if (!data) return null;
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-md p-6 sm:p-7">
-      <h3 className="text-xl sm:text-2xl font-bold text-white">Datos personales y de cobro</h3>
-      <p className="text-white/55 text-sm mt-1 mb-6">Información confidencial para retiros y verificación</p>
+    <section className="rounded-2xl border border-line bg-card backdrop-blur-md p-6 sm:p-7">
+      <h3 className="text-xl sm:text-2xl font-bold text-fg">Datos personales y de cobro</h3>
+      <p className="text-muted text-sm mt-1 mb-6">Información confidencial para retiros y verificación</p>
 
       {/* DNI */}
       <div className="mb-6">
         <span className={label}>
-          DNI <span className="text-white/45 font-normal text-xs">(Se pide para participar. No se muestra a nadie.)</span>
+          DNI <span className="text-subtle font-normal text-xs">(Se pide para participar. No se muestra a nadie.)</span>
         </span>
         {data.dni ? (
-          <p className="text-white/85 text-sm">
-            {data.dni} · <span className="text-white/50">Para cambiarlo, escribí a soporte.</span>
+          <p className="text-fg text-sm">
+            {data.dni} · <span className="text-subtle">Para cambiarlo, escribí a soporte.</span>
           </p>
         ) : (
           <div className="flex gap-3">
@@ -80,7 +80,7 @@ export default function IdentityPayoutCard() {
             <button
               onClick={() => save({ dni })}
               disabled={saving || !dni.trim()}
-              className="shrink-0 px-5 py-2.5 rounded-lg bg-gradient-to-r from-orange-500 to-purple-600 hover:brightness-110 text-white font-semibold shadow-lg shadow-orange-900/30 disabled:opacity-50 transition"
+              className="shrink-0 px-5 py-2.5 rounded-lg bg-gradient-to-r from-orange-500 to-purple-600 hover:brightness-110 text-white font-semibold shadow-lg shadow-orange-500/20 disabled:opacity-50 transition"
             >
               Guardar
             </button>
@@ -90,12 +90,12 @@ export default function IdentityPayoutCard() {
 
       {/* Cobro */}
       <div>
-        <div className="text-sm font-semibold text-white/90 mb-3">Cuenta para cobrar (CBU, CVU o alias)</div>
+        <div className="text-sm font-semibold text-fg mb-3">Cuenta para cobrar (CBU, CVU o alias)</div>
         {data.payoutAccount && !editingPayout ? (
-          <p className="text-white/85 text-sm">
+          <p className="text-fg text-sm">
             {data.payoutAccountType} {data.payoutAccountType === "ALIAS" ? data.payoutAccount : mask(data.payoutAccount)} · titular{" "}
             {data.payoutHolder}
-            <button onClick={() => setEditingPayout(true)} className="ml-3 text-orange-400 hover:text-orange-300 font-medium">
+            <button onClick={() => setEditingPayout(true)} className="ml-3 text-orange-600 dark:text-orange-400 hover:text-orange-800 dark:hover:text-orange-300 font-medium">
               Cambiar
             </button>
           </p>
@@ -124,18 +124,18 @@ export default function IdentityPayoutCard() {
             <button
               onClick={() => save({ payoutAccount: account, payoutHolder: holder })}
               disabled={saving || !account.trim() || !holder.trim()}
-              className="mt-4 px-5 py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-semibold shadow-lg shadow-orange-900/30 disabled:opacity-50 transition"
+              className="mt-4 px-5 py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-semibold shadow-lg shadow-orange-500/20 disabled:opacity-50 transition"
             >
               Guardar datos de cobro
             </button>
           </>
         )}
-        <p className="text-white/45 text-xs mt-3">
+        <p className="text-subtle text-xs mt-3">
           Obligatoria para organizar sorteos o vender contenido. Ahí recibís lo recaudado y las comisiones de referidos.
         </p>
       </div>
 
-      {msg && <p className={`text-sm mt-4 ${msg.ok ? "text-green-300" : "text-red-300"}`}>{msg.text}</p>}
+      {msg && <p className={`text-sm mt-4 ${msg.ok ? "text-green-700 dark:text-green-300" : "text-red-700 dark:text-red-300"}`}>{msg.text}</p>}
     </section>
   );
 }
