@@ -1,6 +1,7 @@
 // Server Component (no "use client")
 
 import Link from "next/link";
+import { typeInfo } from "@/lib/product-catalog";
 
 export default async function Page({ params }) {
   const id = params?.id ?? "";
@@ -24,7 +25,7 @@ export default async function Page({ params }) {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Producto #{id}</h1>
         <Link
-          href={`/admin/products/${id}/edit`}
+          href={`/ventas/publicar?id=${id}`}
           className="px-4 py-2 rounded-lg bg-fg text-app hover:opacity-90"
         >
           Editar
@@ -40,7 +41,7 @@ export default async function Page({ params }) {
           <div className="rounded-lg border border-line p-4 space-y-2">
             <h2 className="text-lg font-medium">Información</h2>
             <p><span className="font-medium">Título:</span> {product.title || "—"}</p>
-            <p><span className="font-medium">Tipo:</span> {product.type || "—"}</p>
+            <p><span className="font-medium">Tipo:</span> {product.type ? typeInfo(product.type).label : "—"}</p>
             <p><span className="font-medium">Estado:</span> {product.status || "—"}</p>
             <p>
               <span className="font-medium">Precio:</span>{" "}

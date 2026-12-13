@@ -1626,13 +1626,13 @@ export default function SorteoPage() {
                       {raffle?.publishedAt && (
                         <p className="mt-1">
                           <span className="text-fg">Publicado:</span>{" "}
-                          {new Date(raffle.publishedAt).toLocaleString()}
+                          {new Date(raffle.publishedAt).toLocaleString("es-AR")}
                         </p>
                       )}
                       {raffle?.endsAt && (
                         <p className="mt-1">
                           <span className="text-fg">Finaliza:</span>{" "}
-                          {new Date(raffle.endsAt).toLocaleString()}
+                          {new Date(raffle.endsAt).toLocaleString("es-AR")}
                         </p>
                       )}
                       {minTicketsRequired > 1 && (

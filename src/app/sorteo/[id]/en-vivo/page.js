@@ -69,7 +69,7 @@ function needsPrizeEnrichment(r) {
 }
 
 function toLocal(dt) {
-  try { return new Date(dt).toLocaleString(); } catch { return null; }
+  try { return new Date(dt).toLocaleString("es-AR"); } catch { return null; }
 }
 
 /* ===================== Página ===================== */
@@ -554,8 +554,8 @@ export default function LiveDrawPage() {
               <div className="pointer-events-none absolute inset-0 [background:radial-gradient(60%_80%_at_50%_0%,rgba(255,255,255,0.25),transparent_60%)]" />
               {prizeImg && (
                 <div
-                  className="pointer-events-none select-none absolute right-6 top-1/2 -translate-y-1/2 
-                             w-36 h-36 md:w-52 md:h-52 opacity-25 -rotate-6"
+                  className="pointer-events-none select-none absolute right-2 top-2 w-16 h-16 opacity-20
+                             md:right-6 md:top-1/2 md:-translate-y-1/2 md:w-52 md:h-52 md:opacity-25 -rotate-6"
                 >
                   <Image
                     src={prizeImg}
@@ -753,7 +753,7 @@ export default function LiveDrawPage() {
                     </div>
                   )}
                   <div className="mt-10 text-muted text-2xl">
-                    id: <span className="font-mono">{id}</span> • {new Date().toLocaleDateString()}
+                    id: <span className="font-mono">{id}</span> • {new Date().toLocaleDateString("es-AR")}
                   </div>
                   <div className="mt-6 text-3xl font-semibold">riftea</div>
                 </div>

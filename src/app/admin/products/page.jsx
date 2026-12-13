@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { typeInfo } from "@/lib/product-catalog";
 
 // Si ya tenés formatARS en "@/lib/commerce", descomentá la import y borra la función local.
 // import { formatARS } from "@/lib/commerce";
@@ -92,7 +93,7 @@ export default function AdminProductsPage() {
                 {items.map((it) => (
                   <tr key={it.id} className="border-t border-line">
                     <td className="px-3 py-2 font-medium">{it.title}</td>
-                    <td className="px-3 py-2">{it.type}</td>
+                    <td className="px-3 py-2">{typeInfo(it.type).label}</td>
                     <td className="px-3 py-2 font-mono">{formatARS(it.priceCents)}</td>
                     <td className="px-3 py-2">{it.isActive ? "Publicado" : "Borrador"}</td>
                     <td className="px-3 py-2 text-right">
@@ -104,7 +105,7 @@ export default function AdminProductsPage() {
                           Ver
                         </Link>
                         <Link
-                          href={`/admin/products/${it.id}/edit`}
+                          href={`/ventas/publicar?id=${it.id}`}
                           className="px-2 py-1 rounded bg-blue-500/20 hover:bg-blue-500/30 text-blue-900 dark:text-blue-100"
                         >
                           Editar

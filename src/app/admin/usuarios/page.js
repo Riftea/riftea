@@ -208,7 +208,7 @@ export default function UsuariosAdminPage() {
           {/* Header */}
           <div className="relative p-6 bg-card border-b border-line">
             <div className="absolute inset-0 bg-gradient-to-r from-orange-500/5 to-transparent pointer-events-none" />
-            <div className="relative flex items-center justify-between">
+            <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h1 className="text-2xl md:text-3xl font-bold text-fg">Gestión de Usuarios</h1>
                 <p className="text-muted mt-2">
@@ -217,7 +217,7 @@ export default function UsuariosAdminPage() {
               </div>
               <button
                 onClick={() => router.push("/admin")}
-                className="px-4 py-2 bg-hover hover:bg-hover border border-line rounded-lg text-sm transition-colors"
+                className="self-start sm:self-auto shrink-0 whitespace-nowrap px-4 py-2 bg-hover hover:bg-black/10 dark:hover:bg-white/10 border border-line rounded-lg text-sm transition-colors"
               >
                 ← Volver al panel
               </button>
@@ -246,8 +246,8 @@ export default function UsuariosAdminPage() {
                 Total: <span className="text-fg font-medium">{total}</span>
               </div>
 
-              <div className="flex items-center gap-3">
-                <label className="text-sm text-muted">
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="text-sm text-muted whitespace-nowrap">
                   Filas por página:{" "}
                   <select
                     value={pageSize}
@@ -277,7 +277,7 @@ export default function UsuariosAdminPage() {
                   >
                     ‹
                   </button>
-                  <span className="px-2 text-sm text-muted">
+                  <span className="px-2 text-sm text-muted whitespace-nowrap">
                     {currentPage} / {totalPages}
                   </span>
                   <button
@@ -331,7 +331,7 @@ export default function UsuariosAdminPage() {
                         Nombre <SortIcon col="name" />
                       </button>
                     </th>
-                    <th className="text-left px-4 py-3 font-semibold text-muted">
+                    <th className="hidden md:table-cell text-left px-4 py-3 font-semibold text-muted">
                       <button onClick={() => handleSort("email")} className="inline-flex items-center hover:text-fg" title="Ordenar por email">
                         Email <SortIcon col="email" />
                       </button>
@@ -360,9 +360,10 @@ export default function UsuariosAdminPage() {
                       <tr key={u.id} className="bg-card hover:bg-hover transition-colors">
                         <td className="px-4 py-3">
                           <div className="text-fg">{u.name || "Sin nombre"}</div>
-                          <div className="text-xs text-subtle mt-0.5">ID: {u.id}</div>
+                          <div className="md:hidden text-xs text-muted mt-0.5 break-all">{u.email}</div>
+                          <div className="text-xs text-subtle mt-0.5 break-all">ID: {u.id}</div>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="hidden md:table-cell px-4 py-3">
                           <div className="text-fg">{u.email}</div>
                         </td>
                         <td className="px-4 py-3">
@@ -513,7 +514,7 @@ export default function UsuariosAdminPage() {
                 >
                   ‹
                 </button>
-                <span className="px-2 text-sm text-muted">
+                <span className="px-2 text-sm text-muted whitespace-nowrap">
                   {currentPage} / {totalPages}
                 </span>
                 <button

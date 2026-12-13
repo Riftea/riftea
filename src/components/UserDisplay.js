@@ -58,7 +58,7 @@ export function ParticipantDisplay({ user, ticketNumber, purchaseDate }) {
         <div className="text-right">
           <div className="text-white font-bold">#{ticketNumber}</div>
           <div className="text-white/60 text-sm">
-            {new Date(purchaseDate).toLocaleDateString()}
+            {new Date(purchaseDate).toLocaleDateString("es-AR")}
           </div>
         </div>
       </div>

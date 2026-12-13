@@ -306,7 +306,7 @@ export default function GenerarTicketsPage() {
                       <div className="font-semibold text-fg">{u.name || "(sin nombre)"}</div>
                       <div className="text-sm text-muted">{u.email}</div>
                       <div className="text-xs text-muted mt-1">
-                        Rol: {u.role} {u.createdAt ? `| Creado: ${new Date(u.createdAt).toLocaleDateString()}` : ""}
+                        Rol: {u.role} {u.createdAt ? `| Creado: ${new Date(u.createdAt).toLocaleDateString("es-AR")}` : ""}
                       </div>
                     </div>
                   </label>
@@ -490,11 +490,11 @@ export default function GenerarTicketsPage() {
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="text-amber-600 dark:text-amber-400 mt-1">•</span>
-                  <span>Puedes seleccionar usuarios individuales, por grupo (rol) o aplicar a todos.</span>
+                  <span>Podés elegir usuarios individuales, por grupo (rol) o aplicar a todos.</span>
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="text-amber-600 dark:text-amber-400 mt-1">•</span>
-                  <span>Los tickets son genéricos (sin rifa) y quedan en estado AVAILABLE.</span>
+                  <span>Los tickets son genéricos (sin sorteo asignado) y quedan disponibles para usar.</span>
                 </div>
               </div>
             </div>

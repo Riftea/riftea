@@ -95,7 +95,7 @@ export async function PATCH(request) {
               {
                 error: "Sólo puedes cambiar el nombre cada 30 días",
                 nextChange: next.toISOString(),
-                nextChangeHuman: next.toLocaleDateString(),
+                nextChangeHuman: next.toLocaleDateString("es-AR"),
               },
               { status: 400 }
             );

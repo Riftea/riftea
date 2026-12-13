@@ -120,7 +120,7 @@ export default function EstadisticasPage() {
             <div className="flex items-center justify-between mb-4">
               <div className="text-purple-600 dark:text-purple-400">💰</div>
               <div className="text-2xl font-bold text-fg">
-                ${stats?.totalRevenue ? stats.totalRevenue.toLocaleString() : '0'}
+                ${stats?.totalRevenue ? stats.totalRevenue.toLocaleString("es-AR") : '0'}
               </div>
             </div>
             <div className="text-fg font-medium">Ingresos Generados</div>
@@ -177,7 +177,7 @@ export default function EstadisticasPage() {
             <div className="flex items-center justify-between mb-4">
               <div className="text-orange-600 dark:text-orange-400">💸</div>
               <div className="text-2xl font-bold text-fg">
-                ${stats?.user?.totalSpent ? stats.user.totalSpent.toLocaleString() : '0'}
+                ${stats?.user?.totalSpent ? stats.user.totalSpent.toLocaleString("es-AR") : '0'}
               </div>
             </div>
             <div className="text-fg font-medium">Total Gastado</div>
@@ -219,7 +219,7 @@ export default function EstadisticasPage() {
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="text-fg font-bold">${raffle.revenue}</p>
+                      <p className="text-fg font-bold">${Number(raffle.revenue || 0).toLocaleString("es-AR")}</p>
                     </div>
                   </div>
                 ))}
@@ -265,9 +265,9 @@ export default function EstadisticasPage() {
                     <p className="text-subtle text-sm mb-2">Compras recientes:</p>
                     {stats.user.purchases.slice(0, 3).map((purchase) => (
                       <div key={purchase.id} className="p-2 bg-card rounded-lg mb-2">
-                        <p className="text-fg text-sm">${purchase.amount}</p>
+                        <p className="text-fg text-sm">${Number(purchase.amount || 0).toLocaleString("es-AR")}</p>
                         <p className="text-subtle text-xs">
-                          {new Date(purchase.createdAt).toLocaleDateString()}
+                          {new Date(purchase.createdAt).toLocaleDateString("es-AR")}
                         </p>
                       </div>
                     ))}
