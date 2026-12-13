@@ -326,7 +326,7 @@ export default function ParticipateModal({
         return;
       }
       if (!selectedCount) {
-        setError("Debes seleccionar al menos un ticket para participar");
+        setError("Elegí al menos un ticket para participar");
         return;
       }
 
@@ -601,7 +601,7 @@ export default function ParticipateModal({
                     e.preventDefault();
                     handleClose();
                   }}
-                  className="px-6 py-2 bg-black/10 dark:bg-white/20 hover:bg-white/30 text-fg rounded-xl transition-colors"
+                  className="px-6 py-2 bg-black/10 dark:bg-white/20 hover:bg-black/15 dark:hover:bg-white/30 text-fg rounded-xl transition-colors"
                 >
                   Cerrar
                 </button>
@@ -613,8 +613,8 @@ export default function ParticipateModal({
           {!isDrawLocked && !loading && !error && userTickets.length === 0 && (
             <div className="text-center py-6">
               <div className="text-6xl mb-4">🎫</div>
-              <h3 className="text-xl font-bold text-fg mb-2">No tienes tickets disponibles</h3>
-              <p className="text-muted mb-6">Necesitas comprar o generar tickets para participar.</p>
+              <h3 className="text-xl font-bold text-fg mb-2">No tenés tickets disponibles</h3>
+              <p className="text-muted mb-6">Necesitás comprar contenido o conseguir tickets para participar.</p>
               <div className="flex flex-wrap gap-3 justify-center">
                 <Link
                   href={shopHref}
@@ -628,7 +628,7 @@ export default function ParticipateModal({
                     e.preventDefault();
                     handleClose();
                   }}
-                  className="px-6 py-2 bg-black/10 dark:bg-white/20 hover:bg-white/30 text-fg rounded-xl transition-colors"
+                  className="px-6 py-2 bg-black/10 dark:bg-white/20 hover:bg-black/15 dark:hover:bg-white/30 text-fg rounded-xl transition-colors"
                 >
                   Cerrar
                 </button>
@@ -737,7 +737,7 @@ export default function ParticipateModal({
 
               {/* Controles de selección */}
               <div className="flex items-center justify-between">
-                <h4 className="text-fg font-bold">Selecciona tus tickets:</h4>
+                <h4 className="text-fg font-bold">Elegí tus tickets:</h4>
                 <button
                   type="button"
                   onClick={(e) => {
@@ -929,7 +929,8 @@ export default function ParticipateModal({
             </div>
           )}
 
-          {/* Footer acciones */}
+          {/* Footer acciones (si arriba ya hay un "Cerrar", no se repite) */}
+          {!(isDrawLocked || (!loading && !error && userTickets.length === 0)) && (
           <div className="flex flex-col sm:flex-row gap-3">
             {/* ⬇️ Oculto en mobile; visible en >=sm */}
             <button
@@ -939,7 +940,7 @@ export default function ParticipateModal({
                 handleClose();
               }}
               disabled={participating}
-              className="hidden sm:flex sm:flex-1 py-3 bg-hover hover:bg-hover disabled:opacity-50 text-fg font-bold rounded-xl transition-colors"
+              className="hidden sm:inline-flex sm:flex-1 items-center justify-center px-4 py-3 bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 disabled:opacity-50 text-fg font-bold rounded-xl transition-colors"
             >
               Cerrar
             </button>
@@ -957,7 +958,7 @@ export default function ParticipateModal({
                 isDrawLocked ||
                 (needsMinimumOverOne && (selectedCount < minTicketsRequired || lacksTicketsToMeetMinimum))
               }
-              className="w-full sm:flex-1 py-3 bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
+              className="w-full sm:flex-1 py-3 bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 disabled:from-gray-200 disabled:to-gray-200 disabled:text-gray-500 dark:disabled:from-white/10 dark:disabled:to-white/10 dark:disabled:text-white/45 disabled:cursor-not-allowed disabled:shadow-none disabled:hover:scale-100 text-white font-bold rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-200"
             >
               {participating ? (
                 <div className="flex items-center justify-center gap-2">
@@ -969,6 +970,7 @@ export default function ParticipateModal({
               )}
             </button>
           </div>
+          )}
         </form>
       </div>
     </div>

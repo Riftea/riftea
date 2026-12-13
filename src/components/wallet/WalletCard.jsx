@@ -96,7 +96,7 @@ export default function WalletCard() {
         <button
           onClick={() => redeem(1)}
           disabled={can < 1 || !!busy}
-          className="rounded-xl py-3 px-4 font-extrabold text-slate-900 bg-gradient-to-r from-yellow-300 via-lime-400 to-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="rounded-xl py-3 px-4 font-extrabold text-slate-900 bg-gradient-to-r from-yellow-300 via-lime-400 to-emerald-400 disabled:via-transparent disabled:from-transparent disabled:to-transparent disabled:bg-black/10 dark:disabled:bg-white/10 disabled:text-subtle disabled:shadow-none disabled:cursor-not-allowed"
         >
           {busy === "redeem" ? "Canjeando…" : "🎟 Canjear por 1 ticket"}
         </button>
@@ -104,7 +104,7 @@ export default function WalletCard() {
           <button
             onClick={() => redeem(can)}
             disabled={!!busy}
-            className="rounded-xl py-3 px-4 font-bold bg-hover hover:bg-white/25 disabled:opacity-40"
+            className="rounded-xl py-3 px-4 font-bold bg-hover hover:bg-black/10 dark:hover:bg-white/20 disabled:opacity-50"
           >
             Canjear todo ({can})
           </button>

@@ -80,7 +80,7 @@ export default function IdentityPayoutCard() {
             <button
               onClick={() => save({ dni })}
               disabled={saving || !dni.trim()}
-              className="shrink-0 px-5 py-2.5 rounded-lg bg-gradient-to-r from-orange-500 to-purple-600 hover:brightness-110 text-white font-semibold shadow-lg shadow-orange-500/20 disabled:opacity-50 transition"
+              className="shrink-0 px-5 py-2.5 rounded-lg bg-gradient-to-r from-orange-500 to-purple-600 hover:brightness-110 text-white font-semibold shadow-lg shadow-orange-500/20 disabled:from-transparent disabled:to-transparent disabled:bg-black/10 dark:disabled:bg-white/10 disabled:text-subtle disabled:shadow-none disabled:cursor-not-allowed transition"
             >
               Guardar
             </button>
@@ -124,7 +124,7 @@ export default function IdentityPayoutCard() {
             <button
               onClick={() => save({ payoutAccount: account, payoutHolder: holder })}
               disabled={saving || !account.trim() || !holder.trim()}
-              className="mt-4 px-5 py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-semibold shadow-lg shadow-orange-500/20 disabled:opacity-50 transition"
+              className="mt-4 px-5 py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-semibold shadow-lg shadow-orange-500/20 disabled:from-transparent disabled:to-transparent disabled:bg-black/10 dark:disabled:bg-white/10 disabled:text-subtle disabled:shadow-none disabled:cursor-not-allowed transition"
             >
               Guardar datos de cobro
             </button>

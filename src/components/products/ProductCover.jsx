@@ -37,8 +37,8 @@ export default function ProductCover({ product, className = "", showBadge = true
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/5 to-white/20" />
 
       {showBadge && (
-        <span className="absolute top-2 right-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur">
-          {info.icon} {info.label}
+        <span className="absolute top-2 right-2 max-w-[85%] truncate whitespace-nowrap rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur" title={info.label}>
+          {info.icon} {info.short || info.label}
         </span>
       )}
       {product?.ageRange && (

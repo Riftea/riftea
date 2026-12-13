@@ -43,8 +43,9 @@ export default function ReferidosPage() {
   }
 
   return (
-    <div className="p-6 pt-24 max-w-3xl mx-auto space-y-6">
-      <h1 className="text-2xl font-semibold">Mis referidos</h1>
+    <div className="min-h-screen bg-app app-glow text-fg">
+    <div className="px-4 sm:px-6 pt-24 pb-16 max-w-3xl mx-auto space-y-6">
+      <h1 className="text-3xl font-bold tracking-tight">Mis referidos</h1>
 
       <WalletCard />
 
@@ -117,6 +118,7 @@ export default function ReferidosPage() {
           )}
         </>
       )}
+    </div>
     </div>
   );
 }

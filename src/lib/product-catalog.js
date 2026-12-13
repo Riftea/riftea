@@ -2,14 +2,14 @@
 // Tipos y categorías de contenido digital (se usan en publicar, marketplace y explorar).
 
 export const PRODUCT_TYPES = [
-  { value: "PDF_COURSE", label: "Curso en PDF", icon: "📘", shape: "book" },
-  { value: "KIDS_BOOK", label: "Libro interactivo para chicos", icon: "🧸", shape: "book" },
-  { value: "EBOOK", label: "Libro / ebook", icon: "📖", shape: "book" },
-  { value: "VIDEO_COURSE", label: "Curso en video", icon: "🎬", shape: "poster" },
-  { value: "TEMPLATE", label: "Plantillas", icon: "🧩", shape: "poster" },
-  { value: "PHOTO", label: "Fondos e imágenes", icon: "🖼️", shape: "poster" },
-  { value: "AUDIO", label: "Audio / música", icon: "🎧", shape: "poster" },
-  { value: "FILE", label: "Otro archivo", icon: "📦", shape: "poster" },
+  { value: "PDF_COURSE", short: "Curso PDF", label: "Curso en PDF", icon: "📘", shape: "book" },
+  { value: "KIDS_BOOK", short: "Libro infantil", label: "Libro interactivo para chicos", icon: "🧸", shape: "book" },
+  { value: "EBOOK", short: "Ebook", label: "Libro / ebook", icon: "📖", shape: "book" },
+  { value: "VIDEO_COURSE", short: "Video", label: "Curso en video", icon: "🎬", shape: "poster" },
+  { value: "TEMPLATE", short: "Plantillas", label: "Plantillas", icon: "🧩", shape: "poster" },
+  { value: "PHOTO", short: "Imágenes", label: "Fondos e imágenes", icon: "🖼️", shape: "poster" },
+  { value: "AUDIO", short: "Audio", label: "Audio / música", icon: "🎧", shape: "poster" },
+  { value: "FILE", short: "Archivo", label: "Otro archivo", icon: "📦", shape: "poster" },
 ];
 
 export const CATEGORIES = [

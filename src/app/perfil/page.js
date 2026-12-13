@@ -298,7 +298,7 @@ export default function PerfilPage() {
   ];
 
   const smallInput = "bg-hover border border-line rounded-lg px-3 py-1.5 text-fg placeholder:text-subtle focus:outline-none focus:border-orange-400/70";
-  const okBtn = "px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold disabled:opacity-50";
+  const okBtn = "px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold disabled:from-transparent disabled:to-transparent disabled:bg-black/10 dark:disabled:bg-white/10 disabled:text-subtle disabled:shadow-none disabled:cursor-not-allowed";
   const cancelBtn = "px-3 py-1.5 rounded-lg bg-hover hover:bg-hover text-fg text-sm";
 
   return (
@@ -522,7 +522,7 @@ export default function PerfilPage() {
               </div>
             )}
             <div className="flex gap-3 mt-6">
-              <button onClick={updatePhoto} disabled={!photoFile || updateLoading} className="flex-1 py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-semibold disabled:opacity-50">
+              <button onClick={updatePhoto} disabled={!photoFile || updateLoading} className="flex-1 py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-semibold disabled:from-transparent disabled:to-transparent disabled:bg-black/10 dark:disabled:bg-white/10 disabled:text-subtle disabled:shadow-none disabled:cursor-not-allowed">
                 {updateLoading ? "Subiendo..." : "Guardar"}
               </button>
               <button

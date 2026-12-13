@@ -14,7 +14,7 @@
   --app-line: #e6e6eb;
   --app-fg: #15141c;
   --app-muted: #5f5d6b;
-  --app-subtle: #9a98a6;
+  --app-subtle: #6f6d7a;
   --app-header: rgba(255, 255, 255, 0.92);
   color-scheme: light;
 }
@@ -68,7 +68,7 @@ body {
 /* Página que todavía no tiene modo oscuro: se ve siempre clara */
 .light-island {
   --app-bg: #f5f5f7; --app-card: #ffffff; --app-elev: #ffffff; --app-hover: rgba(15,15,30,.05);
-  --app-line: #e6e6eb; --app-fg: #15141c; --app-muted: #5f5d6b; --app-subtle: #9a98a6;
+  --app-line: #e6e6eb; --app-fg: #15141c; --app-muted: #5f5d6b; --app-subtle: #6f6d7a;
   color-scheme: light; background: #f5f5f7; color: #15141c; min-height: 100vh;
 }
 

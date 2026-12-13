@@ -94,7 +94,7 @@ export default function CartBar() {
   if (lines.length === 0) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-elev/95 backdrop-blur text-fg shadow-[0_-8px_24px_rgba(0,0,0,0.35)]">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-elev/95 backdrop-blur text-fg shadow-[0_-8px_24px_rgba(0,0,0,0.12)] dark:shadow-[0_-8px_24px_rgba(0,0,0,0.35)]">
       {open && (
         <div className="max-w-6xl mx-auto px-4 pt-3 space-y-2 max-h-[45vh] overflow-y-auto">
           {lines.map((it) => (
@@ -116,8 +116,8 @@ export default function CartBar() {
           <hr className="border-line" />
         </div>
       )}
-      <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
-        <button onClick={() => setOpen((v) => !v)} className="flex items-center gap-2 text-left min-w-0">
+      <div className="max-w-6xl mx-auto px-3 sm:px-4 py-3 flex items-center gap-2 sm:gap-3">
+        <button onClick={() => setOpen((v) => !v)} className="flex items-center gap-2 text-left min-w-0 flex-1 sm:flex-none">
           <span className="relative text-2xl">
             🛒
             <span className="absolute -top-1 -right-2 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center">
@@ -125,20 +125,20 @@ export default function CartBar() {
             </span>
           </span>
           <span className="min-w-0">
-            <span className="block text-sm font-semibold truncate">{open ? "Ocultar detalle" : "Ver carrito"}</span>
-            {tickets > 0 && <span className="block text-xs text-amber-800 dark:text-amber-200">🎟 {tickets} {tickets === 1 ? "ticket" : "tickets"} de regalo</span>}
+            <span className="block text-sm font-semibold whitespace-nowrap">{open ? "Ocultar" : "Carrito"}</span>
+            {tickets > 0 && <span className="block text-xs text-amber-800 dark:text-amber-200 whitespace-nowrap">🎟 +{tickets} {tickets === 1 ? "ticket" : "tickets"}</span>}
           </span>
         </button>
-        <div className="ml-auto text-right">
+        <div className="ml-auto text-right shrink-0">
           <div className="text-[11px] text-muted leading-none">Total</div>
-          <div className="text-lg font-extrabold font-mono">{formatARS(totalCents)}</div>
+          <div className="text-base sm:text-lg font-extrabold font-mono whitespace-nowrap">{formatARS(totalCents)}</div>
         </div>
         <button
           onClick={pay}
           disabled={phase === "starting"}
-          className="px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold shadow disabled:opacity-60"
+          className="shrink-0 whitespace-nowrap px-4 sm:px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold shadow disabled:opacity-60"
         >
-          {phase === "starting" ? "Abriendo…" : "Ir a pagar →"}
+          {phase === "starting" ? "Abriendo…" : "Pagar →"}
         </button>
       </div>
       {phase === "error" && <div className="max-w-6xl mx-auto px-4 pb-3 text-sm text-red-700 dark:text-red-300">{msg}</div>}

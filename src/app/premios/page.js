@@ -52,7 +52,7 @@ function WhatsAppButton({ href, missingText }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#25D366] text-white font-medium hover:brightness-95"
+      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#128C7E] text-white font-semibold hover:bg-[#0f7a6e]"
     >
       💬 Hablar por WhatsApp
     </a>
@@ -155,8 +155,9 @@ export default function PremiosPage() {
     ) : null;
 
   return (
-    <div className="p-6 max-w-3xl mx-auto space-y-8">
-      <h1 className="text-2xl font-semibold">Mis premios</h1>
+    <div className="min-h-screen bg-app app-glow text-fg">
+    <div className="px-4 sm:px-6 pt-24 pb-16 max-w-3xl mx-auto space-y-8">
+      <h1 className="text-3xl font-bold tracking-tight">Mis premios</h1>
       <p className="text-sm text-muted">
         Para coordinar entregas por WhatsApp, cargá tu número en <Link href="/perfil" className="underline">Mi Perfil</Link>.
         Solo se comparte con la otra parte después de que el ganador reclama el premio.
@@ -315,6 +316,7 @@ export default function PremiosPage() {
           )}
         </>
       )}
+    </div>
     </div>
   );
 }

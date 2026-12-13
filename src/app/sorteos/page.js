@@ -9,6 +9,16 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 const PER_PAGE = 12;
 
+const STATUS_ES = {
+  DRAFT: "Borrador",
+  PUBLISHED: "Publicado",
+  ACTIVE: "Activo",
+  READY_TO_DRAW: "Por sortear",
+  FINISHED: "Finalizado",
+  COMPLETED: "Sorteado",
+  CANCELLED: "Cancelado",
+};
+
 /* ===================== Helpers ===================== */
 
 function isHttpUrl(u) {
@@ -322,9 +332,9 @@ export default function SorteosPublicosPage() {
       {/* Header */}
       <div className="border-b border-line">
         <div className="max-w-6xl mx-auto px-4 py-3">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <div className="min-w-0">
-              <h1 className="text-2xl md:text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 to-purple-500 dark:from-indigo-400 dark:to-purple-400 truncate">
+              <h1 className="text-2xl md:text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 to-purple-500 dark:from-indigo-400 dark:to-purple-400">
                 Elegí Premios
               </h1>
               <p className="text-muted text-xs md:text-sm">
@@ -569,7 +579,7 @@ export default function SorteosPublicosPage() {
                           className={`px-2 py-0.5 rounded text-xs whitespace-nowrap shrink-0 ${statusClasses(r?.status)}`}
                           title={r?.status}
                         >
-                          {r?.status || "—"}
+                          {STATUS_ES[r?.status] || r?.status || "—"}
                         </span>
                       </div>
 
