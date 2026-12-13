@@ -240,6 +240,7 @@ export default function AdminPage() {
             desc="Atención a usuarios y reportes"
             badge={reports > 0 ? `${reports} abierta${reports !== 1 ? "s" : ""}` : null}
           />
+          <ActionCard href="/admin/products" tone="teal" icon="list" title="Administrar productos" desc="Listar, editar y aprobar contenido" />
           <ActionCard href="/admin/retiros" tone="sky" icon="swap" title="Transferencias" desc="Pedidos de retiro de billetera" />
           <ActionCard href="/mis-tickets" tone="rose" icon="ticket" title="Mis Tickets" desc="Revisá tus tickets" />
         </div>
