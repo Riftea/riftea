@@ -186,6 +186,7 @@ export default function SorteosPublicosPage() {
         order,
         page: String(page),
         perPage: String(PER_PAGE),
+        show: showMode === "available" || showMode === "finalized" ? showMode : "all",
       });
 
       const res = await fetch(`/api/raffles/public?${params}`, {
@@ -255,15 +256,9 @@ export default function SorteosPublicosPage() {
     return list;
   }, [items, q, showMode, favorites]);
 
-  // Paginación local
-  const totalPages = useMemo(
-    () => Math.max(1, Math.ceil(filteredItems.length / PER_PAGE)),
-    [filteredItems.length],
-  );
-  const pagedItems = useMemo(() => {
-    const start = (page - 1) * PER_PAGE;
-    return filteredItems.slice(start, start + PER_PAGE);
-  }, [filteredItems, page]);
+  // La página ya viene cortada del servidor (12 por página); el total también.
+  const totalPages = useMemo(() => Math.max(1, Math.ceil((total || 0) / PER_PAGE)), [total]);
+  const pagedItems = filteredItems;
 
   const timeLeftText = (endsAt) => {
     if (!endsAt) return "Se sortea al completarse";

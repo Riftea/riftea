@@ -27,6 +27,14 @@ export async function GET(req) {
       ? sortByRaw
       : 'createdAt';
 
+    // show: available (en curso) | finalized | all. En "all", los finalizados van al final.
+    const STATUS_BY_SHOW = {
+      available: ['PUBLISHED', 'ACTIVE', 'READY_TO_DRAW'],
+      finalized: ['FINISHED'],
+      all: ['PUBLISHED', 'ACTIVE', 'READY_TO_DRAW', 'FINISHED'],
+    };
+    const showRaw = String(searchParams.get('show') || 'all');
+    const show = STATUS_BY_SHOW[showRaw] ? showRaw : 'all';
     const page = Math.max(1, toPosInt(searchParams.get('page'), 1));
     const perPage = Math.min(toPosInt(searchParams.get('perPage'), 12), 50);
 
@@ -34,7 +42,7 @@ export async function GET(req) {
     const where = {
       isPrivate: false,
       listingStatus: 'APPROVED',
-      status: { in: ['PUBLISHED', 'ACTIVE', 'READY_TO_DRAW', 'FINISHED'] }, // quitar 'FINISHED' si no querés mostrar finalizados
+      status: { in: STATUS_BY_SHOW[show] },
       ...(qRaw
         ? {
             OR: [
@@ -54,6 +62,9 @@ export async function GET(req) {
     } else if (sortBy === 'createdat' || sortBy === 'created_at' || sortBy === 'createdAt') {
       orderBy = [{ createdAt: order }];
     }
+
+    // Finalizados al final (el enum de estado ordena FINISHED después de los activos)
+    if (show === 'all') orderBy = [{ status: 'asc' }, ...orderBy];
 
     const skip = (page - 1) * perPage;
     const take = perPage;

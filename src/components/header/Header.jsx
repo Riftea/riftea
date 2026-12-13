@@ -711,6 +711,7 @@ export default function Header() {
 
   const navLinks = [
     { href: "/", label: "Inicio" },
+    { href: "/marketplace", label: "Marketplace" },
     { href: "/sorteos", label: "Sorteos" },
     ...(session ? [{ href: "/mis-tickets", label: "Mis Tickets" }] : []),
     ...(isAdmin || isSuper ? [{ href: "/admin", label: "Panel Admin" }] : []),
