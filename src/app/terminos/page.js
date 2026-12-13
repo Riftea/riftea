@@ -1,16 +1,16 @@
 // app/terminos/page.js
 export default function TerminosPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+    <div className="min-h-screen bg-app app-glow text-fg">
       <div className="container mx-auto px-4 py-12">
-        <div className="max-w-4xl mx-auto bg-white/10 backdrop-blur-lg rounded-3xl border border-white/20 shadow-2xl p-8 md:p-12">
+        <div className="max-w-4xl mx-auto bg-card backdrop-blur-lg rounded-3xl border border-line shadow-xl shadow-black/5 dark:shadow-black/40 p-8 md:p-12">
           
           {/* Header */}
           <div className="text-center mb-12">
-            <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
+            <h1 className="text-4xl md:text-5xl font-bold text-fg mb-4">
               📋 Términos y Condiciones
             </h1>
-            <p className="text-xl text-white/80">
+            <p className="text-xl text-fg/85">
               Participación en Sorteos - Riftea
             </p>
             <div className="w-24 h-1 bg-gradient-to-r from-purple-500 to-pink-500 mx-auto mt-6"></div>
@@ -21,10 +21,10 @@ export default function TerminosPage() {
             <div className="flex items-start space-x-4">
               <div className="text-3xl">🎁</div>
               <div>
-                <h2 className="text-2xl font-bold text-white mb-3">
+                <h2 className="text-2xl font-bold text-fg mb-3">
                   ⚡ Importante: Los Tickets son SIEMPRE un Regalo
                 </h2>
-                <p className="text-lg text-white/90 leading-relaxed">
+                <p className="text-lg text-fg leading-relaxed">
                   <strong>Todos los tickets de participación son completamente GRATUITOS</strong> y se otorgan como 
                   muestra de agradecimiento por tu compra en nuestra plataforma. No estás obligado/a a participar 
                   en ningún sorteo. Los tickets son un regalo adicional por confiar en nosotros.
@@ -34,12 +34,12 @@ export default function TerminosPage() {
           </div>
 
           {/* Secciones de Términos */}
-          <div className="space-y-8 text-white/90">
+          <div className="space-y-8 text-fg">
             
             {/* 1. Participación Voluntaria */}
-            <section className="bg-white/5 rounded-2xl p-6 backdrop-blur-sm">
-              <h3 className="text-2xl font-bold text-white mb-4 flex items-center">
-                <span className="text-blue-400 mr-3">🤝</span>
+            <section className="bg-card rounded-2xl p-6 backdrop-blur-sm">
+              <h3 className="text-2xl font-bold text-fg mb-4 flex items-center">
+                <span className="text-blue-600 dark:text-blue-400 mr-3">🤝</span>
                 1. Participación Voluntaria
               </h3>
               <div className="space-y-3 text-lg leading-relaxed">
@@ -59,9 +59,9 @@ export default function TerminosPage() {
             </section>
 
             {/* 2. Sistema de Financiamiento */}
-            <section className="bg-white/5 rounded-2xl p-6 backdrop-blur-sm">
-              <h3 className="text-2xl font-bold text-white mb-4 flex items-center">
-                <span className="text-green-400 mr-3">💰</span>
+            <section className="bg-card rounded-2xl p-6 backdrop-blur-sm">
+              <h3 className="text-2xl font-bold text-fg mb-4 flex items-center">
+                <span className="text-green-600 dark:text-green-400 mr-3">💰</span>
                 2. Sistema de Financiamiento Transparente
               </h3>
               <div className="space-y-3 text-lg leading-relaxed">
@@ -81,9 +81,9 @@ export default function TerminosPage() {
             </section>
 
             {/* 3. Proceso del Sorteo */}
-            <section className="bg-white/5 rounded-2xl p-6 backdrop-blur-sm">
-              <h3 className="text-2xl font-bold text-white mb-4 flex items-center">
-                <span className="text-purple-400 mr-3">🎲</span>
+            <section className="bg-card rounded-2xl p-6 backdrop-blur-sm">
+              <h3 className="text-2xl font-bold text-fg mb-4 flex items-center">
+                <span className="text-purple-600 dark:text-purple-400 mr-3">🎲</span>
                 3. Proceso del Sorteo
               </h3>
               <div className="space-y-3 text-lg leading-relaxed">
@@ -103,9 +103,9 @@ export default function TerminosPage() {
             </section>
 
             {/* 4. Devoluciones y Cancelaciones */}
-            <section className="bg-white/5 rounded-2xl p-6 backdrop-blur-sm">
-              <h3 className="text-2xl font-bold text-white mb-4 flex items-center">
-                <span className="text-orange-400 mr-3">🔄</span>
+            <section className="bg-card rounded-2xl p-6 backdrop-blur-sm">
+              <h3 className="text-2xl font-bold text-fg mb-4 flex items-center">
+                <span className="text-orange-600 dark:text-orange-400 mr-3">🔄</span>
                 4. Devoluciones y Cancelaciones
               </h3>
               <div className="space-y-3 text-lg leading-relaxed">
@@ -125,9 +125,9 @@ export default function TerminosPage() {
             </section>
 
             {/* 5. Responsabilidades y Limitaciones */}
-            <section className="bg-white/5 rounded-2xl p-6 backdrop-blur-sm">
-              <h3 className="text-2xl font-bold text-white mb-4 flex items-center">
-                <span className="text-red-400 mr-3">⚖️</span>
+            <section className="bg-card rounded-2xl p-6 backdrop-blur-sm">
+              <h3 className="text-2xl font-bold text-fg mb-4 flex items-center">
+                <span className="text-red-600 dark:text-red-400 mr-3">⚖️</span>
                 5. Responsabilidades y Limitaciones
               </h3>
               <div className="space-y-3 text-lg leading-relaxed">
@@ -147,9 +147,9 @@ export default function TerminosPage() {
             </section>
 
             {/* 6. Privacidad y Datos */}
-            <section className="bg-white/5 rounded-2xl p-6 backdrop-blur-sm">
-              <h3 className="text-2xl font-bold text-white mb-4 flex items-center">
-                <span className="text-cyan-400 mr-3">🔐</span>
+            <section className="bg-card rounded-2xl p-6 backdrop-blur-sm">
+              <h3 className="text-2xl font-bold text-fg mb-4 flex items-center">
+                <span className="text-cyan-600 dark:text-cyan-400 mr-3">🔐</span>
                 6. Privacidad y Protección de Datos
               </h3>
               <div className="space-y-3 text-lg leading-relaxed">
@@ -172,14 +172,14 @@ export default function TerminosPage() {
 
           {/* Contacto y Soporte */}
           <div className="mt-12 bg-gradient-to-r from-blue-500/20 to-purple-500/20 border border-blue-400/30 rounded-2xl p-6">
-            <h3 className="text-2xl font-bold text-white mb-4 flex items-center">
-              <span className="text-blue-400 mr-3">📧</span>
+            <h3 className="text-2xl font-bold text-fg mb-4 flex items-center">
+              <span className="text-blue-600 dark:text-blue-400 mr-3">📧</span>
               Contacto y Soporte
             </h3>
-            <p className="text-lg text-white/90 mb-4">
+            <p className="text-lg text-fg mb-4">
               Si tienes dudas sobre estos términos o necesitas soporte:
             </p>
-            <div className="grid md:grid-cols-2 gap-4 text-white/80">
+            <div className="grid md:grid-cols-2 gap-4 text-fg/85">
               <div>
                 <strong>Email:</strong> soporte@riftea.com
               </div>
@@ -190,7 +190,7 @@ export default function TerminosPage() {
           </div>
 
           {/* Footer Legal */}
-          <div className="mt-8 pt-6 border-t border-white/20 text-center text-white/60">
+          <div className="mt-8 pt-6 border-t border-line text-center text-muted">
             <p className="text-sm">
               Última actualización: {new Date().toLocaleDateString('es-AR')}<br/>
               Estos términos están sujetos a la legislación argentina y cualquier disputa 

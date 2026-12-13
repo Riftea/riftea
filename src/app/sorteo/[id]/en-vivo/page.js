@@ -463,14 +463,14 @@ export default function LiveDrawPage() {
   }, [winnerId, byId]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#2b265a] via-[#222a6b] to-[#1a1f5d] text-white p-6">
+    <div className="min-h-screen bg-gradient-to-br from-violet-100 via-indigo-50 to-sky-100 dark:from-[#2b265a] dark:via-[#222a6b] dark:to-[#1a1f5d] text-fg p-6">
       <div className="max-w-5xl mx-auto">
         {/* Header */}
         <div className="mb-4 flex items-center justify-between">
           <button onClick={() => router.back()} className="opacity-80 hover:opacity-100">
             ← Volver
           </button>
-          <div className="text-white/60 text-sm">
+          <div className="text-muted text-sm">
             ID: <span className="font-mono">{id}</span>
           </div>
         </div>
@@ -480,16 +480,16 @@ export default function LiveDrawPage() {
         </h1>
 
         {showRaffleTitleChip && (
-          <div className="mb-3 text-sm text-white/85">
-            <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15">
+          <div className="mb-3 text-sm text-fg">
+            <span className="px-3 py-1 rounded-full bg-hover border border-line">
               Sorteo: <b>{raffleTitle}</b>
             </span>
           </div>
         )}
 
-        {loading && !didFirstLoad.current && <p className="text-white/80">Cargando…</p>}
+        {loading && !didFirstLoad.current && <p className="text-fg/85">Cargando…</p>}
         {!loading && refreshing && !finished && (
-          <p className="text-white/50 text-sm">Actualizando…</p>
+          <p className="text-subtle text-sm">Actualizando…</p>
         )}
 
         {error && (
@@ -502,7 +502,7 @@ export default function LiveDrawPage() {
         {!finished && (
           <>
             {raffle && (
-              <div className="bg-white/5 border border-white/10 rounded-xl p-4 mb-4">
+              <div className="bg-card border border-line rounded-xl p-4 mb-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="font-medium truncate">{raffle?.title || "Sorteo"}</div>
                   <div className="ml-auto">
@@ -527,7 +527,7 @@ export default function LiveDrawPage() {
             )}
 
             {!running && (
-              <div className="mt-2 rounded-xl bg-white/5 border border-white/10 p-4 text-white/85 text-sm" role="status" aria-live="polite">
+              <div className="mt-2 rounded-xl bg-card border border-line p-4 text-fg text-sm" role="status" aria-live="polite">
                 {raffle?.drawAt ? (
                   <>🎲 El sorteo se hace <b>solo</b> cuando termina la cuenta regresiva. Quedate en esta página y lo vas a ver en vivo.</>
                 ) : (
@@ -538,8 +538,8 @@ export default function LiveDrawPage() {
             )}
 
             {running && (
-              <div className="mt-4 text-white/90 flex items-center gap-2" role="status" aria-live="polite">
-                <span className="inline-block h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
+              <div className="mt-4 text-fg flex items-center gap-2" role="status" aria-live="polite">
+                <span className="inline-block h-4 w-4 rounded-full border-2 border-current border-t-transparent animate-spin"></span>
                 Sorteando en vivo…
               </div>
             )}
@@ -570,22 +570,22 @@ export default function LiveDrawPage() {
               <div className="flex flex-col items-center text-center gap-2 relative">
                 <div className="text-4xl">🏆</div>
 
-                <div className="text-[11px] uppercase tracking-[0.2em] text-white/80">Premio</div>
+                <div className="text-[11px] uppercase tracking-[0.2em] text-fg/85">Premio</div>
                 {hasRealPrize ? (
                   <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight drop-shadow-sm">
                     {prizeName}
                   </h2>
                 ) : (
-                  <p className="text-sm text-white/70">Premio no informado</p>
+                  <p className="text-sm text-muted">Premio no informado</p>
                 )}
-                {prizeSubtitle && <p className="text-sm text-white/80">{prizeSubtitle}</p>}
+                {prizeSubtitle && <p className="text-sm text-fg/85">{prizeSubtitle}</p>}
 
                 <div className="mt-4" aria-live="polite">
-                  <div className="text-[11px] uppercase tracking-[0.2em] text-white/70">Ganador/a</div>
+                  <div className="text-[11px] uppercase tracking-[0.2em] text-muted">Ganador/a</div>
                   <div className={`font-black leading-tight drop-shadow ${hasRealPrize ? "text-4xl md:text-5xl" : "text-5xl md:text-6xl"}`}>
                     {winnerData.name}
                   </div>
-                  <div className="mt-1 text-white/90 text-sm">
+                  <div className="mt-1 text-fg text-sm">
                     con el ticket <span className="font-mono font-semibold">#{winnerData.ticket}</span>
                   </div>
                 </div>
@@ -601,14 +601,14 @@ export default function LiveDrawPage() {
                   {raffle?.claimUrl && (
                     <a
                       href={raffle.claimUrl}
-                      className="px-4 py-2 text-sm rounded-lg bg-white/20 hover:bg-white/30 font-semibold"
+                      className="px-4 py-2 text-sm rounded-lg bg-black/10 dark:bg-white/20 hover:bg-black/15 dark:hover:bg-white/30 font-semibold"
                     >
                       Reclamar premio
                     </a>
                   )}
                   <button
                     onClick={handleShareClick}
-                    className="px-4 py-2 text-sm rounded-lg bg-black/20 hover:bg-black/30 text-white font-semibold border border-white/25"
+                    className="px-4 py-2 text-sm rounded-lg bg-black/10 dark:bg-black/20 hover:bg-black/15 dark:hover:bg-black/30 text-fg font-semibold border border-line"
                   >
                     Compartir
                   </button>
@@ -618,7 +618,7 @@ export default function LiveDrawPage() {
 
             {/* Tabla final (podio + resto) */}
             {!!finalRanking.length && (
-              <div className="mt-6 bg-white/5 border border-white/10 rounded-2xl p-6">
+              <div className="mt-6 bg-card border border-line rounded-2xl p-6">
                 <h3 className="text-xl font-bold mb-4">Tabla final</h3>
 
                 <div className="space-y-2 mb-4">
@@ -641,7 +641,7 @@ export default function LiveDrawPage() {
                           </span>
                           <span className="font-semibold">{row.name}</span>
                         </div>
-                        <span className="font-mono text-xs px-2 py-0.5 rounded bg-black/20 border border-white/20">
+                        <span className="font-mono text-xs px-2 py-0.5 rounded bg-black/5 dark:bg-black/20 border border-line">
                           #{row.code}
                         </span>
                       </div>
@@ -654,17 +654,17 @@ export default function LiveDrawPage() {
                     {finalRanking.slice(3).map((row, idx) => (
                       <div
                         key={row.id}
-                        className={`flex items-center justify-between rounded-lg px-3 py-2 border transition-colors hover:bg-white/10 ${
-                          idx % 2 === 0 ? "bg-white/5 border-white/10" : "bg-white/7 border-white/10"
+                        className={`flex items-center justify-between rounded-lg px-3 py-2 border transition-colors hover:bg-hover ${
+                          idx % 2 === 0 ? "bg-card border-line" : "bg-white/7 border-line"
                         }`}
                       >
                         <div className="flex items-center gap-3">
-                          <span className="w-8 h-8 rounded-full flex items-center justify-center font-bold bg-white/10 text-white">
+                          <span className="w-8 h-8 rounded-full flex items-center justify-center font-bold bg-hover text-fg">
                             {row.pos}
                           </span>
                           <span className="font-medium">{row.name}</span>
                         </div>
-                        <span className="font-mono text-xs px-2 py-0.5 rounded bg-black/20 border border-white/20">
+                        <span className="font-mono text-xs px-2 py-0.5 rounded bg-black/5 dark:bg-black/20 border border-line">
                           #{row.code}
                         </span>
                       </div>
@@ -676,9 +676,9 @@ export default function LiveDrawPage() {
 
             {/* Transparencia al final */}
             <div className="mt-8">
-              <details className="bg-white/5 border border-white/10 rounded-xl p-4">
+              <details className="bg-card border border-line rounded-xl p-4">
                 <summary className="cursor-pointer font-semibold">🔎 Transparencia y auditoría</summary>
-                <div className="mt-3 space-y-2 text-sm text-white/80">
+                <div className="mt-3 space-y-2 text-sm text-fg/85">
                   {raffle?.status && <div>Estado: <b>{raffle.status}</b></div>}
                   {finished ? (
                     <div>Realizado: <b>{executedAtLoc || drawAtLocal || "—"}</b></div>
@@ -702,7 +702,7 @@ export default function LiveDrawPage() {
                       {raffle.verification.randomness && (
                         <div>
                           Valor de la ronda:{" "}
-                          <code className="bg-black/30 px-2 py-1 rounded break-all">
+                          <code className="bg-black/5 dark:bg-black/30 px-2 py-1 rounded break-all">
                             {raffle.verification.randomness}
                           </code>
                         </div>
@@ -712,7 +712,7 @@ export default function LiveDrawPage() {
                   ) : (
                     commitment && (
                       <div>
-                        Compromiso: <code className="bg-black/30 px-2 py-1 rounded">{commitment}</code>
+                        Compromiso: <code className="bg-black/5 dark:bg-black/30 px-2 py-1 rounded">{commitment}</code>
                       </div>
                     )
                   )}
@@ -727,19 +727,19 @@ export default function LiveDrawPage() {
               className="fixed -left-[9999px] -top-[9999px] pointer-events-none"
               aria-hidden
             >
-              <div className="w-full h-full relative overflow-hidden text-white">
+              <div className="dark w-full h-full relative overflow-hidden text-fg">
                 {/* fondo */}
                 <div className="absolute inset-0 bg-gradient-to-br from-[#2b265a] via-[#222a6b] to-[#1a1f5d]" />
                 <div className="absolute inset-0 opacity-60 bg-gradient-to-t from-amber-400/30 via-fuchsia-400/20 to-transparent" />
                 {/* header */}
                 <div className="absolute top-60 w-full text-center">
                   <div className="text-7xl">🏆</div>
-                  <div className="mt-10 text-3xl tracking-[0.4em] uppercase text-white/85">Premio</div>
+                  <div className="mt-10 text-3xl tracking-[0.4em] uppercase text-fg">Premio</div>
                   <div className="mt-6 text-7xl font-extrabold">{prizeName}</div>
                 </div>
                 {/* ganador */}
                 <div className="absolute top-[880px] w-full text-center">
-                  <div className="text-2xl tracking-[0.3em] uppercase text-white/70">Ganador/a</div>
+                  <div className="text-2xl tracking-[0.3em] uppercase text-muted">Ganador/a</div>
                   <div className="mt-4 text-8xl font-black">{winnerData.name}</div>
                   <div className="mt-4 text-3xl">
                     con el ticket <span className="font-mono font-bold">#{winnerData.ticket}</span>
@@ -748,11 +748,11 @@ export default function LiveDrawPage() {
                 {/* footer */}
                 <div className="absolute bottom-80 w-full text-center px-16">
                   {showRaffleTitleChip && (
-                    <div className="mx-auto inline-flex items-center px-8 py-4 rounded-full border border-white/20 bg-white/10 text-3xl">
+                    <div className="mx-auto inline-flex items-center px-8 py-4 rounded-full border border-line bg-hover text-3xl">
                       Sorteo: <span className="ml-2 font-semibold">{raffleTitle}</span>
                     </div>
                   )}
-                  <div className="mt-10 text-white/70 text-2xl">
+                  <div className="mt-10 text-muted text-2xl">
                     id: <span className="font-mono">{id}</span> • {new Date().toLocaleDateString()}
                   </div>
                   <div className="mt-6 text-3xl font-semibold">riftea</div>

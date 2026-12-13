@@ -53,7 +53,7 @@ export default function CountdownTimer({
   // Mensajes cuando no hay fecha o expiró
   if (!ends) {
     return (
-      <div className={`text-white/70 text-sm ${className}`}>
+      <div className={`text-muted text-sm ${className}`}>
         Se sortea al completarse
       </div>
     );
@@ -63,8 +63,8 @@ export default function CountdownTimer({
     const text = mode === "draw" ? "Listo para sortear" : "Finalizado";
     const style =
       mode === "draw"
-        ? "text-emerald-300"
-        : "text-rose-300";
+        ? "text-emerald-700 dark:text-emerald-300"
+        : "text-rose-700 dark:text-rose-300";
     return (
       <div className={`${style} text-sm font-semibold ${className}`}>
         {text}
@@ -93,20 +93,20 @@ export default function CountdownTimer({
   return (
     <div className={`inline-flex flex-col gap-2 ${className}`}>
       {/* panel traslúcido */}
-      <div className="rounded-xl bg-white/10 border border-white/15 backdrop-blur-md px-3 py-2">
+      <div className="rounded-xl bg-hover border border-line backdrop-blur-md px-3 py-2">
         {compact ? (
-          <div className="text-white font-mono text-sm">
+          <div className="text-fg font-mono text-sm">
             {days > 0 ? `${days}d ` : ""}
             {pad(hours)}:{pad(mins)}:{pad(secs)}
           </div>
         ) : (
-          <div className="flex items-baseline gap-2 text-white">
+          <div className="flex items-baseline gap-2 text-fg">
             <span className="font-mono text-lg">
               {days > 0 ? `${days}d ` : ""}
               {pad(hours)}:{pad(mins)}:{pad(secs)}
             </span>
             {showLabels && (
-              <span className="text-white/60 text-xs">
+              <span className="text-muted text-xs">
                 {days > 0 ? "días" : ""} {days > 0 ? "•" : ""} hh:mm:ss
               </span>
             )}
@@ -115,7 +115,7 @@ export default function CountdownTimer({
       </div>
 
       {progressPct !== null && (
-        <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+        <div className="h-1.5 w-full bg-hover rounded-full overflow-hidden">
           <div
             className={`h-full ${mode === "draw" ? "bg-gradient-to-r from-emerald-400 to-cyan-400" : "bg-gradient-to-r from-indigo-400 to-purple-400"}`}
             style={{ width: `${progressPct}%` }}

@@ -18,7 +18,7 @@ const MAX_FILE_MB = 50;
 
 export default function PublicarProductoPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen pt-24 text-center text-white/70">Cargando…</div>}>
+    <Suspense fallback={<div className="min-h-screen pt-24 text-center text-muted">Cargando…</div>}>
       <PublicarProductoForm />
     </Suspense>
   );
@@ -180,10 +180,10 @@ function PublicarProductoForm() {
     }
   }
 
-  if (status === "loading" || !loadedEdit) return <div className="min-h-screen pt-24 text-center text-white/70">Cargando…</div>;
+  if (status === "loading" || !loadedEdit) return <div className="min-h-screen pt-24 text-center text-muted">Cargando…</div>;
   if (status !== "authenticated") {
     return (
-      <div className="min-h-screen pt-24 text-center text-white space-y-4">
+      <div className="min-h-screen pt-24 text-center text-fg space-y-4">
         <p>Para publicar contenido tenés que entrar.</p>
         <button onClick={() => signIn("google", { callbackUrl: "/ventas/publicar" })} className="px-5 py-2 rounded-xl bg-emerald-600 font-semibold">
           Entrar con Google
@@ -193,16 +193,16 @@ function PublicarProductoForm() {
   }
 
   const preview = { title: title || "Tu título", type, coverUrl, category };
-  const inputCls = "w-full rounded-xl bg-white/10 border border-white/20 px-4 py-2.5 text-white placeholder-white/40";
+  const inputCls = "w-full rounded-xl bg-hover border border-line px-4 py-2.5 text-fg placeholder:text-subtle";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 pt-24 pb-16 text-white">
+    <div className="min-h-screen bg-app app-glow pt-24 pb-16 text-fg">
       <div className="max-w-5xl mx-auto px-4">
         <h1 className="text-3xl font-extrabold mb-1">{editId ? "Editar contenido" : "Publicar contenido digital"}</h1>
-        <p className="text-white/70 mb-6">Cada compra le regala tickets al comprador para participar en sorteos.</p>
+        <p className="text-muted mb-6">Cada compra le regala tickets al comprador para participar en sorteos.</p>
 
         {needsPayout && (
-          <div className="mb-6 rounded-xl border border-amber-300/50 bg-amber-400/15 p-4 text-amber-100 text-sm">
+          <div className="mb-6 rounded-xl border border-amber-300/50 bg-amber-400/15 p-4 text-amber-900 dark:text-amber-100 text-sm">
             Para vender necesitás cargar dónde cobrar (CBU/CVU o alias).{" "}
             <Link href="/perfil" className="underline font-semibold">Ir a Mi Perfil → Datos de cobro</Link>
           </div>
@@ -220,7 +220,7 @@ function PublicarProductoForm() {
                     key={t.value}
                     onClick={() => setType(t.value)}
                     className={`rounded-xl border px-3 py-2 text-left text-sm transition ${
-                      type === t.value ? "border-emerald-400 bg-emerald-500/20" : "border-white/15 bg-white/5 hover:bg-white/10"
+                      type === t.value ? "border-emerald-400 bg-emerald-500/20" : "border-line bg-card hover:bg-hover"
                     }`}
                   >
                     <div className="text-lg">{t.icon}</div>
@@ -235,9 +235,9 @@ function PublicarProductoForm() {
               <label className="block">
                 <span className="block text-sm font-semibold mb-2">Categoría</span>
                 <select value={category} onChange={(e) => setCategory(e.target.value)} className={inputCls}>
-                  <option value="" className="text-black">Elegí una…</option>
+                  <option value="">Elegí una…</option>
                   {CATEGORIES.map((c) => (
-                    <option key={c.value} value={c.value} className="text-black">{c.label}</option>
+                    <option key={c.value} value={c.value}>{c.label}</option>
                   ))}
                 </select>
               </label>
@@ -245,9 +245,9 @@ function PublicarProductoForm() {
                 <label className="block">
                   <span className="block text-sm font-semibold mb-2">Edad recomendada</span>
                   <select value={ageRange} onChange={(e) => setAgeRange(e.target.value)} className={inputCls}>
-                    <option value="" className="text-black">Todas</option>
+                    <option value="">Todas</option>
                     {AGE_RANGES.map((a) => (
-                      <option key={a} value={a} className="text-black">{a} años</option>
+                      <option key={a} value={a}>{a} años</option>
                     ))}
                   </select>
                 </label>
@@ -267,7 +267,7 @@ function PublicarProductoForm() {
             <label className="block">
               <span className="block text-sm font-semibold mb-2">Precio (ARS)</span>
               <input inputMode="numeric" value={priceARS} onChange={(e) => setPriceARS(onlyDigits(e.target.value))} placeholder={ticketPrice ? String(ticketPrice) : "10000"} className={inputCls} />
-              <span className={`block text-xs mt-1 ${belowMin ? "text-red-300" : "text-white/70"}`}>
+              <span className={`block text-xs mt-1 ${belowMin ? "text-red-700 dark:text-red-300" : "text-muted"}`}>
                 {belowMin
                   ? `El mínimo es ${money.format(ticketPrice)} (el valor de un ticket).`
                   : tickets > 0
@@ -277,24 +277,24 @@ function PublicarProductoForm() {
             </label>
 
             {/* Archivos */}
-            <div className="rounded-xl border border-white/15 bg-white/5 p-4 space-y-3">
+            <div className="rounded-xl border border-line bg-card p-4 space-y-3">
               <div>
                 <span className="block text-sm font-semibold mb-1">Archivo que recibe el comprador *</span>
-                <span className="block text-xs text-white/60 mb-2">PDF, ePub, ZIP, HTML interactivo, audio o video. Hasta {MAX_FILE_MB} MB. Se guarda privado.</span>
-                <input type="file" accept={FILE_ACCEPT} onChange={(e) => uploadPrivate(e, "file")} disabled={busy.file} className="block w-full text-sm file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-white/15 file:text-white" />
-                {busy.file && <span className="text-xs text-white/70">Subiendo…</span>}
-                {filePath && !busy.file && <span className="text-xs text-emerald-300">✓ {fileName || "Archivo subido"}</span>}
+                <span className="block text-xs text-muted mb-2">PDF, ePub, ZIP, HTML interactivo, audio o video. Hasta {MAX_FILE_MB} MB. Se guarda privado.</span>
+                <input type="file" accept={FILE_ACCEPT} onChange={(e) => uploadPrivate(e, "file")} disabled={busy.file} className="block w-full text-sm file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-black/10 dark:file:bg-white/15 file:text-fg" />
+                {busy.file && <span className="text-xs text-muted">Subiendo…</span>}
+                {filePath && !busy.file && <span className="text-xs text-emerald-700 dark:text-emerald-300">✓ {fileName || "Archivo subido"}</span>}
               </div>
               <div>
                 <span className="block text-sm font-semibold mb-1">Bonus (opcional)</span>
-                <input type="file" accept={FILE_ACCEPT} onChange={(e) => uploadPrivate(e, "bonus")} disabled={busy.bonus} className="block w-full text-sm file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-white/15 file:text-white" />
-                {busy.bonus && <span className="text-xs text-white/70">Subiendo…</span>}
-                {bonusFilePath && !busy.bonus && <span className="text-xs text-emerald-300">✓ Bonus subido</span>}
+                <input type="file" accept={FILE_ACCEPT} onChange={(e) => uploadPrivate(e, "bonus")} disabled={busy.bonus} className="block w-full text-sm file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-black/10 dark:file:bg-white/15 file:text-fg" />
+                {busy.bonus && <span className="text-xs text-muted">Subiendo…</span>}
+                {bonusFilePath && !busy.bonus && <span className="text-xs text-emerald-700 dark:text-emerald-300">✓ Bonus subido</span>}
               </div>
             </div>
 
             {msg && (
-              <div className={`rounded-xl p-3 text-sm ${msg.type === "error" ? "bg-red-500/20 text-red-100" : "bg-emerald-500/20 text-emerald-100"}`}>
+              <div className={`rounded-xl p-3 text-sm ${msg.type === "error" ? "bg-red-500/20 text-red-900 dark:text-red-100" : "bg-emerald-500/20 text-emerald-900 dark:text-emerald-100"}`}>
                 {msg.text}
               </div>
             )}
@@ -308,8 +308,8 @@ function PublicarProductoForm() {
           <div className="space-y-3">
             <span className="block text-sm font-semibold">Tapa</span>
             <ProductCover product={preview} className="w-full" />
-            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadCover} disabled={busy.cover} className="block w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-white/15 file:text-white" />
-            <p className="text-xs text-white/60">
+            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadCover} disabled={busy.cover} className="block w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-black/10 dark:file:bg-white/15 file:text-fg" />
+            <p className="text-xs text-muted">
               {busy.cover ? "Subiendo…" : "Imagen vertical, ideal 800×1200 (como un libro o afiche). Si no subís, se arma una con el título."}
             </p>
           </div>
