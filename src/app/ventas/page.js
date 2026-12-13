@@ -141,7 +141,7 @@ export default function VentasPage() {
                 ) : (
                   <span className="rounded-full bg-hover text-muted px-2 py-0.5 text-[11px]">Directa</span>
                 )}
-                <span className="w-28 text-right font-mono font-semibold">{formatARS(s.amountCents)}</span>
+                <span className="w-28 text-right font-semibold tabular-nums">{formatARS(s.amountCents)}</span>
               </div>
             ))}
           </div>

@@ -151,11 +151,73 @@ export async function privateFileInfo(relPath) {
   return { size: Number(hit.metadata?.size ?? hit.metadata?.contentLength ?? 0) };
 }
 
-/** Valida un archivo privado recién subido: extensión permitida, que exista y tamaño real. Devuelve texto de error o null. */
+/** Primeros bytes del archivo guardado (para ver qué es de verdad, no por el nombre). */
+async function privateFileHead(rel, n = 16) {
+  if (storageMode() === "disk") {
+    const { open } = await import("fs/promises");
+    const fh = await open(path.join(DISK_ROOT, rel), "r");
+    try {
+      const buf = Buffer.alloc(n);
+      const { bytesRead } = await fh.read(buf, 0, n, 0);
+      return buf.subarray(0, bytesRead);
+    } finally {
+      await fh.close();
+    }
+  }
+  const url = await signedUrl(rel, 60);
+  const res = await fetch(url, { headers: { Range: `bytes=0-${n - 1}` } });
+  if (!res.ok && res.status !== 206) return null;
+  return Buffer.from(await res.arrayBuffer()).subarray(0, n);
+}
+
+const ascii = (b, from, to) => b.subarray(from, to).toString("latin1");
+
+/** ¿El contenido coincide con la extensión? (un .exe renombrado a .pdf no pasa) */
+export function contentMatchesExtension(name, b) {
+  if (!b || b.length < 4) return false;
+  const ext = String(name).toLowerCase().slice(String(name).lastIndexOf("."));
+  // Ejecutables nunca, se llamen como se llamen
+  if (ascii(b, 0, 2) === "MZ" || ascii(b, 0, 4) === "\x7fELF" || (b[0] === 0x7f && ascii(b, 1, 4) === "ELF")) return false;
+  switch (ext) {
+    case ".pdf":
+      return ascii(b, 0, 5) === "%PDF-";
+    case ".zip":
+    case ".epub":
+    case ".pptx":
+    case ".docx":
+    case ".xlsx":
+      return b[0] === 0x50 && b[1] === 0x4b && (b[2] === 0x03 || b[2] === 0x05 || b[2] === 0x07);
+    case ".png":
+      return b[0] === 0x89 && ascii(b, 1, 4) === "PNG";
+    case ".jpg":
+    case ".jpeg":
+      return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+    case ".webp":
+      return ascii(b, 0, 4) === "RIFF" && ascii(b, 8, 12) === "WEBP";
+    case ".wav":
+      return ascii(b, 0, 4) === "RIFF" && ascii(b, 8, 12) === "WAVE";
+    case ".mp3":
+      return ascii(b, 0, 3) === "ID3" || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0);
+    case ".mp4":
+      return ascii(b, 4, 8) === "ftyp";
+    case ".html": {
+      // Texto: sin bytes de control raros al principio
+      const t = b.toString("utf8").replace(/^\uFEFF/, "").trimStart();
+      return t.length === 0 || t.startsWith("<");
+    }
+    default:
+      return false;
+  }
+}
+
+/** Valida un archivo privado recién subido: extensión permitida, que exista, tamaño real y contenido. Devuelve texto de error o null. */
 export async function checkPrivateFile(relPath) {
   if (!hasAllowedExtension(relPath)) return "Tipo de archivo no permitido.";
+  const rel = safeRelPath(relPath);
   const info = await privateFileInfo(relPath);
-  if (!info) return "No encontramos el archivo subido: volvé a subirlo.";
+  if (!info || !rel) return "No encontramos el archivo subido: volvé a subirlo.";
   if (!info.size || info.size > PRIVATE_MAX_BYTES) return "El archivo tiene que pesar menos de 200 MB.";
+  const head = await privateFileHead(rel).catch(() => null);
+  if (!contentMatchesExtension(rel, head)) return "El archivo no es lo que dice su nombre (por ejemplo, un programa renombrado). Subí el archivo original.";
   return null;
 }

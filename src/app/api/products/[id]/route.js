@@ -103,7 +103,10 @@ export async function PATCH(req, { params }) {
     // Verificamos ownership
     const existing = await prisma.product.findUnique({
       where: { id },
-      select: { sellerId: true, type: true, priceCents: true, filePath: true, bonusFilePath: true, listingStatus: true },
+      select: {
+        sellerId: true, type: true, priceCents: true, filePath: true, bonusFilePath: true, listingStatus: true,
+        title: true, description: true, coverUrl: true, previews: true, category: true, ageRange: true,
+      },
     });
     const isSuperPatch = String(session.user.role || "").toUpperCase() === "SUPERADMIN";
     if (!existing || (existing.sellerId !== session.user.id && !isSuperPatch)) {
@@ -167,7 +170,13 @@ export async function PATCH(req, { params }) {
     // Si el vendedor cambia lo que se vende o cómo se muestra, vuelve a revisión de un admin
     // (cambiar solo la visibilidad o pausarlo no hace falta revisarlo; el superadmin no pasa por revisión)
     const CONTENT_KEYS = ["title", "description", "coverUrl", "filePath", "bonusFilePath", "previews", "type", "category", "ageRange", "priceCents"];
-    const changedContent = CONTENT_KEYS.some((k) => data[k] !== undefined);
+    // Solo cuenta si el valor cambió de verdad (el formulario manda todo aunque no lo toques)
+    const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+    const changedContent = CONTENT_KEYS.some((k) => {
+      if (data[k] === undefined) return false;
+      const next = k === "previews" && data[k] === Prisma.JsonNull ? null : data[k];
+      return !same(next, existing[k]);
+    });
     if (changedContent && !isSuperPatch && existing.listingStatus !== "PENDING") {
       data.listingStatus = "PENDING";
       data.listingReason = null;
