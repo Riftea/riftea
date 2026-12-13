@@ -581,7 +581,7 @@ export default function LiveDrawPage() {
                 {prizeSubtitle && <p className="text-sm text-fg/85">{prizeSubtitle}</p>}
 
                 <div className="mt-4" aria-live="polite">
-                  <div className="text-[11px] uppercase tracking-[0.2em] text-muted">Ganador/a</div>
+                  <div className="text-[11px] uppercase tracking-[0.2em] text-amber-950/75 font-semibold">Ganador/a</div>
                   <div className={`font-black leading-tight drop-shadow ${hasRealPrize ? "text-4xl md:text-5xl" : "text-5xl md:text-6xl"}`}>
                     {winnerData.name}
                   </div>

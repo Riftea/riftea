@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import useRaffleConfig from "@/hooks/useRaffleConfig";
 import Image from "next/image";
-import SimpleCropper from "@/components/ui/SimpleCropper";
 
 /* =======================
    Zona horaria (AR)
@@ -226,7 +225,6 @@ export default function CrearSorteoAdminPage() {
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState("");
   const [croppedDataUrl, setCroppedDataUrl] = useState("");
-  const [cropOpen, setCropOpen] = useState(false);
 
   const [imageError, setImageError] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -608,17 +606,6 @@ export default function CrearSorteoAdminPage() {
     <div className="min-h-screen bg-app app-glow text-fg">
       <TermsModal open={termsOpen} onClose={() => setTermsOpen(false)} />
 
-      {/* Modal de recorte */}
-      <SimpleCropper
-        open={cropOpen}
-        onClose={() => setCropOpen(false)}
-        file={file ? file : (preview ? { src: preview } : null)}
-        onCropped={(dataUrl) => setCroppedDataUrl(dataUrl)}
-        outputWidth={1200}
-        rememberAspectKey="raffles.cropAspect"
-        minOutputWidth={700}
-      />
-
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="bg-card backdrop-blur-sm border border-line rounded-2xl overflow-hidden shadow-2xl">
           {/* Header */}
@@ -948,13 +935,13 @@ export default function CrearSorteoAdminPage() {
                       value={promoInput}
                       onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
                       placeholder="Ej. LANZAMIENTO"
-                      className="flex-1 rounded-lg bg-hover border border-line px-3 py-2 text-fg uppercase"
+                      className="flex-1 min-w-0 rounded-lg bg-hover border border-line px-3 py-2 text-fg uppercase"
                     />
                     <button
                       type="button"
                       onClick={applyPromo}
                       disabled={!promoInput.trim() || promoBusy}
-                      className="rounded-lg bg-amber-500 hover:bg-amber-600 px-4 py-2 font-semibold text-slate-900 disabled:opacity-50"
+                      className="shrink-0 rounded-lg bg-amber-500 hover:bg-amber-600 px-4 py-2 font-semibold text-slate-900 disabled:from-transparent disabled:to-transparent disabled:bg-black/10 dark:disabled:bg-white/10 disabled:text-subtle disabled:shadow-none disabled:cursor-not-allowed"
                     >
                       {promoBusy ? "…" : "Aplicar"}
                     </button>
@@ -1149,7 +1136,7 @@ export default function CrearSorteoAdminPage() {
                 <button
                   type="submit"
                   disabled={loading || !canSubmit}
-                  className="group flex-1 px-6 py-3.5 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-xl font-medium hover:from-orange-600 hover:to-orange-700 focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 focus:ring-offset-gray-900 disabled:opacity-60 disabled:cursor-not-allowed transition-all"
+                  className="group flex-1 px-6 py-3.5 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-xl font-medium hover:from-orange-600 hover:to-orange-700 focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 focus:ring-offset-[var(--app-bg)] disabled:from-transparent disabled:to-transparent disabled:bg-black/10 dark:disabled:bg-white/10 disabled:text-subtle disabled:shadow-none disabled:cursor-not-allowed transition-all"
                   title={!canSubmit ? disabledReason : undefined}
                 >
                   {loading ? "Creando sorteo..." : "Crear Sorteo"}
@@ -1164,7 +1151,7 @@ export default function CrearSorteoAdminPage() {
                   type="button"
                   onClick={() => router.push("/mis-sorteos")}
                   disabled={loading}
-                  className="px-6 py-3.5 border border-line text-muted rounded-xl font-medium hover:bg-hover focus:ring-2 focus:ring-fg/20 focus:ring-offset-2 focus:ring-offset-gray-900 disabled:bg-hover disabled:cursor-not-allowed transition-all"
+                  className="px-6 py-3.5 border border-line text-muted rounded-xl font-medium hover:bg-hover focus:ring-2 focus:ring-fg/20 focus:ring-offset-2 focus:ring-offset-[var(--app-bg)] disabled:bg-hover disabled:cursor-not-allowed transition-all"
                 >
                   Cancelar
                 </button>
