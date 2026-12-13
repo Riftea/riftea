@@ -84,17 +84,17 @@ function RejectModal({ open, onClose, onSubmit, raffleTitle }) {
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onClick={onClose}>
       <div
-        className="w-full max-w-lg rounded-2xl border border-gray-700 bg-gray-900 text-gray-100 shadow-2xl"
+        className="w-full max-w-lg rounded-2xl border border-line bg-elev text-fg shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="border-b border-gray-800 p-4">
+        <div className="border-b border-line p-4">
           <h3 className="text-lg font-semibold">Rechazar publicación</h3>
-          {raffleTitle && <p className="mt-1 text-sm text-gray-400 line-clamp-1">“{raffleTitle}”</p>}
+          {raffleTitle && <p className="mt-1 text-sm text-muted line-clamp-1">“{raffleTitle}”</p>}
         </div>
 
         <div className="p-4 space-y-4">
           <div>
-            <p className="mb-2 text-sm text-gray-300">Elegí un motivo:</p>
+            <p className="mb-2 text-sm text-muted">Elegí un motivo:</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {PRESET_REASONS.map((r) => (
                 <label
@@ -103,7 +103,7 @@ function RejectModal({ open, onClose, onSubmit, raffleTitle }) {
                     "cursor-pointer rounded-lg border px-3 py-2 text-sm transition-colors",
                     selected === r.value
                       ? "border-red-500/60 bg-red-500/10"
-                      : "border-gray-700 bg-gray-800 hover:bg-gray-750"
+                      : "border-line bg-card hover:bg-hover"
                   )}
                 >
                   <input
@@ -121,7 +121,7 @@ function RejectModal({ open, onClose, onSubmit, raffleTitle }) {
           </div>
 
           <div>
-            <label className="mb-1 block text-sm text-gray-300">
+            <label className="mb-1 block text-sm text-muted">
               Nota (opcional){isOther ? " — requerido si elegís 'Otro'" : ""}
             </label>
             <textarea
@@ -131,24 +131,24 @@ function RejectModal({ open, onClose, onSubmit, raffleTitle }) {
                 setNote(v);
               }}
               placeholder={isOther ? "Escribí el motivo…" : "Podés agregar un detalle si querés…"}
-              className="w-full rounded-lg border border-gray-700 bg-gray-800 p-2 text-sm outline-none focus:border-gray-500"
+              className="w-full rounded-lg border border-line bg-card p-2 text-sm outline-none focus:border-fg/30"
               rows={3}
             />
-            <div className="mt-1 text-right text-xs text-gray-500">{remaining} caracteres</div>
+            <div className="mt-1 text-right text-xs text-subtle">{remaining} caracteres</div>
           </div>
 
           {error && (
-            <div className="rounded-lg border border-red-800 bg-red-900/30 p-2 text-sm text-red-200">
+            <div className="rounded-lg border border-red-800 bg-red-500/15 p-2 text-sm text-red-800 dark:text-red-200">
               {error}
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-gray-800 p-4">
+        <div className="flex items-center justify-end gap-2 border-t border-line p-4">
           <button
             onClick={onClose}
             disabled={submitting}
-            className="rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm hover:bg-gray-750 disabled:opacity-50"
+            className="rounded-lg border border-line bg-card px-3 py-2 text-sm hover:bg-hover disabled:opacity-50"
           >
             Cancelar
           </button>
@@ -326,7 +326,7 @@ function AdminPublicacionesPendientesContent() {
   // UI
   if (isAuthLoading) {
     return (
-      <div className="min-h-screen grid place-items-center bg-gray-950 text-gray-200">
+      <div className="min-h-screen grid place-items-center bg-app text-fg">
         <div className="text-center">
           <div className="w-14 h-14 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <div>Verificando permisos…</div>
@@ -337,8 +337,8 @@ function AdminPublicacionesPendientesContent() {
 
   if (!isAdmin) {
     return (
-      <div className="min-h-screen grid place-items-center bg-gray-950 text-gray-100">
-        <div className="bg-gray-900 border border-gray-800 p-6 rounded-xl max-w-md text-center">
+      <div className="min-h-screen grid place-items-center bg-app text-fg">
+        <div className="bg-app border border-line p-6 rounded-xl max-w-md text-center">
           <h1 className="text-xl font-semibold mb-2">403 • Acceso restringido</h1>
           <p>Necesitás permisos de <b>admin</b> para ver publicaciones.</p>
         </div>
@@ -347,11 +347,11 @@ function AdminPublicacionesPendientesContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-950 to-gray-900 text-gray-100">
+    <div className="min-h-screen bg-app app-glow text-fg">
       <div className="max-w-5xl mx-auto p-6">
         <div className="mb-6">
           <h1 className="text-2xl font-bold">Publicaciones</h1>
-          <p className="text-gray-400">Revisión de sorteos listados para el feed público.</p>
+          <p className="text-muted">Revisión de sorteos listados para el feed público.</p>
         </div>
 
         {/* Tabs */}
@@ -362,7 +362,7 @@ function AdminPublicacionesPendientesContent() {
               onClick={() => setTabAndPush(s)}
               className={classNames(
                 "px-4 py-2 rounded-lg border",
-                tab === s ? "bg-orange-600 border-orange-500" : "bg-gray-800 border-gray-700 hover:bg-gray-750"
+                tab === s ? "bg-orange-600 border-orange-500" : "bg-card border-line hover:bg-hover"
               )}
             >
               {s === "PENDING" ? "Pendientes" : s === "APPROVED" ? "Aprobadas" : "Rechazadas"}
@@ -372,30 +372,30 @@ function AdminPublicacionesPendientesContent() {
 
         {/* Estado de carga / error */}
         {err && (
-          <div className="mb-4 p-3 rounded-lg border border-red-800 bg-red-900/30 text-red-200">
+          <div className="mb-4 p-3 rounded-lg border border-red-800 bg-red-500/15 text-red-800 dark:text-red-200">
             {err}
           </div>
         )}
         {loading ? (
-          <div className="p-10 text-center text-gray-300">Cargando…</div>
+          <div className="p-10 text-center text-muted">Cargando…</div>
         ) : rows.length === 0 ? (
-          <div className="p-10 text-center text-gray-400">No hay resultados.</div>
+          <div className="p-10 text-center text-muted">No hay resultados.</div>
         ) : (
           <div className="space-y-3">
             {rows.map((r) => (
               <div
                 key={r.id}
-                className="border border-gray-800 bg-gray-900 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-4"
+                className="border border-line bg-app rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-4"
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <h3 className="font-semibold truncate">{r.title}</h3>
                     {r.isPrivate ? (
-                      <span className="text-xs px-2 py-0.5 rounded bg-gray-700 border border-gray-600">No listado</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-hover border border-line">No listado</span>
                     ) : (
-                      <span className="text-xs px-2 py-0.5 rounded bg-gray-700 border border-gray-600">Listado</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-hover border border-line">Listado</span>
                     )}
-                    <span className="text-xs px-2 py-0.5 rounded bg-gray-700 border border-gray-600">
+                    <span className="text-xs px-2 py-0.5 rounded bg-hover border border-line">
                       {r.listingStatus === "PENDING"
                         ? "Pendiente"
                         : r.listingStatus === "APPROVED"
@@ -403,8 +403,8 @@ function AdminPublicacionesPendientesContent() {
                         : "Rechazada"}
                     </span>
                   </div>
-                  <div className="text-sm text-gray-400 line-clamp-2">{r.description}</div>
-                  <div className="mt-1 text-xs text-gray-500">
+                  <div className="text-sm text-muted line-clamp-2">{r.description}</div>
+                  <div className="mt-1 text-xs text-subtle">
                     <span>Creado: {fmtDate(r.createdAt)}</span>
                     {" • "}
                     <span>Premio: ${r.prizeValue?.toLocaleString("es-AR")}</span>
@@ -417,7 +417,7 @@ function AdminPublicacionesPendientesContent() {
                     </span>
                   </div>
                   {r.listingReason && r.listingStatus === "REJECTED" && (
-                    <div className="mt-1 text-xs text-red-300">
+                    <div className="mt-1 text-xs text-red-700 dark:text-red-300">
                       Motivo rechazo: {r.listingReason}
                     </div>
                   )}
@@ -429,7 +429,7 @@ function AdminPublicacionesPendientesContent() {
                     href={raffleUrl(r.id)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-3 py-2 rounded-lg border border-gray-700 bg-gray-800 hover:bg-gray-750"
+                    className="px-3 py-2 rounded-lg border border-line bg-card hover:bg-hover"
                     title="Abrir sorteo en una nueva pestaña"
                   >
                     Ver
@@ -442,7 +442,7 @@ function AdminPublicacionesPendientesContent() {
                       "px-3 py-2 rounded-lg border",
                       copiedId === r.id
                         ? "bg-green-700 border-green-600"
-                        : "bg-transparent border-gray-600 text-gray-300 hover:bg-gray-700/40"
+                        : "bg-transparent border-line text-muted hover:bg-hover"
                     )}
                     title="Copiar enlace público del sorteo"
                   >
@@ -490,8 +490,8 @@ function AdminPublicacionesPendientesContent() {
                       className={classNames(
                         "px-3 py-2 rounded-lg border",
                         deletingId === r.id
-                          ? "bg-gray-700 border-gray-600 cursor-wait opacity-70"
-                          : "bg-transparent border-red-600 text-red-400 hover:bg-red-600/10"
+                          ? "bg-hover border-line cursor-wait opacity-70"
+                          : "bg-transparent border-red-600 text-red-600 dark:text-red-400 hover:bg-red-600/10"
                       )}
                       title="Eliminar definitivamente"
                       disabled={deletingId === r.id}
@@ -502,7 +502,7 @@ function AdminPublicacionesPendientesContent() {
 
                   {/* Leyenda para no listados */}
                   {r.isPrivate && (
-                    <span className="self-center text-xs text-gray-400">
+                    <span className="self-center text-xs text-muted">
                       (No listado: no requiere aprobación)
                     </span>
                   )}
@@ -517,17 +517,17 @@ function AdminPublicacionesPendientesContent() {
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page <= 1 || loading}
-            className="px-3 py-2 rounded-lg border border-gray-700 bg-gray-800 disabled:opacity-50"
+            className="px-3 py-2 rounded-lg border border-line bg-card disabled:opacity-50"
           >
             Anterior
           </button>
-          <span className="text-sm text-gray-300">
+          <span className="text-sm text-muted">
             Página {page} / {totalPages}
           </span>
           <button
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page >= totalPages || loading}
-            className="px-3 py-2 rounded-lg border border-gray-700 bg-gray-800 disabled:opacity-50"
+            className="px-3 py-2 rounded-lg border border-line bg-card disabled:opacity-50"
           >
             Siguiente
           </button>
@@ -548,7 +548,7 @@ function AdminPublicacionesPendientesContent() {
 export default function AdminPublicacionesPendientesPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen grid place-items-center bg-gray-950 text-gray-200">
+      <div className="min-h-screen grid place-items-center bg-app text-fg">
         <div className="text-center">
           <div className="w-14 h-14 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <div>Cargando página...</div>

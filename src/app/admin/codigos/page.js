@@ -58,24 +58,24 @@ export default function CodigosPage() {
     load();
   }
 
-  if (status === "loading") return <div className="min-h-screen pt-24 text-center text-white/70">Cargando…</div>;
-  if (!isSuper) return <div className="min-h-screen pt-24 text-center text-white/70">Solo el superadmin puede ver esto.</div>;
+  if (status === "loading") return <div className="min-h-screen pt-24 text-center text-muted">Cargando…</div>;
+  if (!isSuper) return <div className="min-h-screen pt-24 text-center text-muted">Solo el superadmin puede ver esto.</div>;
 
   const pot = parseInt(form.potPerTicket || "0", 10) || 0;
   const pct = ticketPrice ? Math.round((pot / ticketPrice) * 100) : 0;
-  const input = "w-full rounded-lg bg-white/10 border border-white/20 px-3 py-2 text-white";
+  const input = "w-full rounded-lg bg-hover border border-line px-3 py-2 text-fg";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-gray-900 to-zinc-900 pt-24 pb-16 text-white">
+    <div className="min-h-screen bg-app app-glow pt-24 pb-16 text-fg">
       <div className="max-w-3xl mx-auto px-4 space-y-8">
         <div>
           <h1 className="text-3xl font-bold">🎟 Códigos amigo</h1>
-          <p className="text-white/70 text-sm mt-1">
+          <p className="text-muted text-sm mt-1">
             El organizador lo escribe al crear el sorteo. Cambia cuánto de cada ticket va al premio en ese sorteo.
           </p>
         </div>
 
-        <form onSubmit={create} className="rounded-2xl border border-white/10 bg-white/5 p-5 grid sm:grid-cols-2 gap-4">
+        <form onSubmit={create} className="rounded-2xl border border-line bg-card p-5 grid sm:grid-cols-2 gap-4">
           <label className="space-y-1">
             <span className="text-sm">Código</span>
             <input className={input} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} />
@@ -83,7 +83,7 @@ export default function CodigosPage() {
           <label className="space-y-1">
             <span className="text-sm">Al premio por ticket (de {money(ticketPrice)})</span>
             <input className={input} inputMode="numeric" value={form.potPerTicket} onChange={(e) => setForm({ ...form, potPerTicket: e.target.value.replace(/\D/g, "") })} />
-            <span className="text-xs text-amber-200">{pct}% del ticket va al premio · Riftea se queda {money(ticketPrice - pot)}</span>
+            <span className="text-xs text-amber-800 dark:text-amber-200">{pct}% del ticket va al premio · Riftea se queda {money(ticketPrice - pot)}</span>
           </label>
           <label className="space-y-1 sm:col-span-2">
             <span className="text-sm">Descripción (la ve el organizador)</span>
@@ -106,22 +106,22 @@ export default function CodigosPage() {
               {busy ? "Creando…" : "Crear código"}
             </button>
           </div>
-          {msg && <p className={`sm:col-span-2 text-sm ${msg.ok ? "text-emerald-300" : "text-red-300"}`}>{msg.text}</p>}
+          {msg && <p className={`sm:col-span-2 text-sm ${msg.ok ? "text-emerald-700 dark:text-emerald-300" : "text-red-700 dark:text-red-300"}`}>{msg.text}</p>}
         </form>
 
         <div className="space-y-2">
-          {items.length === 0 && <p className="text-white/60">Todavía no hay códigos.</p>}
+          {items.length === 0 && <p className="text-muted">Todavía no hay códigos.</p>}
           {items.map((it) => (
-            <div key={it.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
-              <code className="rounded bg-white/10 px-2 py-1 font-bold">{it.code}</code>
+            <div key={it.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-card p-3">
+              <code className="rounded bg-hover px-2 py-1 font-bold">{it.code}</code>
               <span className="text-sm">{Math.round((it.potPerTicket / ticketPrice) * 100)}% al premio</span>
-              <span className="text-sm text-white/60">
+              <span className="text-sm text-muted">
                 {it.uses}{it.maxUses ? `/${it.maxUses}` : ""} usos
                 {it.expiresAt ? ` · vence ${new Date(it.expiresAt).toLocaleDateString("es-AR")}` : ""}
               </span>
               <button
                 onClick={() => toggle(it)}
-                className={`ml-auto rounded-lg px-3 py-1.5 text-sm font-semibold ${it.active ? "bg-emerald-600" : "bg-white/10"}`}
+                className={`ml-auto rounded-lg px-3 py-1.5 text-sm font-semibold ${it.active ? "bg-emerald-600" : "bg-hover"}`}
               >
                 {it.active ? "Activo" : "Pausado"}
               </button>

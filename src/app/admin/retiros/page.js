@@ -43,31 +43,31 @@ export default function RetirosPage() {
     load();
   }
 
-  if (status === "loading") return <div className="min-h-screen pt-24 text-center text-white/70">Cargando…</div>;
-  if (!allowed) return <div className="min-h-screen pt-24 text-center text-white/70">No tenés acceso.</div>;
+  if (status === "loading") return <div className="min-h-screen pt-24 text-center text-muted">Cargando…</div>;
+  if (!allowed) return <div className="min-h-screen pt-24 text-center text-muted">No tenés acceso.</div>;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-gray-900 to-zinc-900 pt-24 pb-16 text-white">
+    <div className="min-h-screen bg-app app-glow pt-24 pb-16 text-fg">
       <div className="max-w-4xl mx-auto px-4 space-y-6">
         <h1 className="text-3xl font-bold">💸 Transferencias de billetera</h1>
-        <p className="text-sm text-white/60">
+        <p className="text-sm text-muted">
           Antes de transferir, verificá que el titular de la cuenta coincida con el DNI del usuario. Después marcá como pagado.
         </p>
         {meta.totals && (
           <div className="grid sm:grid-cols-2 gap-3">
-            <div className="rounded-xl bg-white/5 ring-1 ring-white/10 p-4">
-              <div className="text-xs text-white/60">Riftea le debe a usuarios (todas las billeteras)</div>
+            <div className="rounded-xl bg-card ring-1 ring-line p-4">
+              <div className="text-xs text-muted">Riftea le debe a usuarios (todas las billeteras)</div>
               <div className="text-2xl font-extrabold font-mono">{formatARS(meta.totals.owedCents)}</div>
-              <div className="text-[11px] text-white/50">Tiene que haber al menos esto en tu cuenta real. Si no, frená los retiros.</div>
+              <div className="text-[11px] text-subtle">Tiene que haber al menos esto en tu cuenta real. Si no, frená los retiros.</div>
             </div>
-            <div className="rounded-xl bg-white/5 ring-1 ring-white/10 p-4">
-              <div className="text-xs text-white/60">Transferencias pendientes</div>
+            <div className="rounded-xl bg-card ring-1 ring-line p-4">
+              <div className="text-xs text-muted">Transferencias pendientes</div>
               <div className="text-2xl font-extrabold font-mono">{formatARS(meta.totals.pendingWithdrawCents)}</div>
-              <div className="text-[11px] text-white/50">Desde {formatARS(meta.dual)} hacen falta dos admins.</div>
+              <div className="text-[11px] text-subtle">Desde {formatARS(meta.dual)} hacen falta dos admins.</div>
             </div>
           </div>
         )}
-        {err && <div className="rounded-lg bg-red-500/20 p-3 text-red-100 text-sm">{err}</div>}
+        {err && <div className="rounded-lg bg-red-500/20 p-3 text-red-900 dark:text-red-100 text-sm">{err}</div>}
 
         <div className="flex gap-2">
           {[
@@ -75,22 +75,22 @@ export default function RetirosPage() {
             ["PAID", "Pagadas"],
             ["REJECTED", "Rechazadas"],
           ].map(([v, t]) => (
-            <button key={v} onClick={() => setTab(v)} className={`px-4 py-2 rounded-lg text-sm font-semibold ${tab === v ? "bg-white text-slate-900" : "bg-white/10"}`}>
+            <button key={v} onClick={() => setTab(v)} className={`px-4 py-2 rounded-lg text-sm font-semibold ${tab === v ? "bg-orange-500 text-white shadow-sm" : "bg-card ring-1 ring-line text-muted hover:text-fg"}`}>
               {t}
             </button>
           ))}
         </div>
-        {items.length === 0 && <p className="text-white/60">No hay nada acá.</p>}
+        {items.length === 0 && <p className="text-muted">No hay nada acá.</p>}
         <div className="space-y-3">
           {items.map((it) => (
-            <div key={it.id} className="rounded-xl bg-white/5 ring-1 ring-white/10 p-4 space-y-2">
+            <div key={it.id} className="rounded-xl bg-card ring-1 ring-line p-4 space-y-2">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-2xl font-extrabold font-mono">{formatARS(it.amountCents)}</span>
-                <span className="text-sm text-white/70">{it.user?.name} · {it.user?.email}</span>
-                <span className="ml-auto text-xs text-white/50">{new Date(it.createdAt).toLocaleString("es-AR")}</span>
+                <span className="text-sm text-muted">{it.user?.name} · {it.user?.email}</span>
+                <span className="ml-auto text-xs text-subtle">{new Date(it.createdAt).toLocaleString("es-AR")}</span>
               </div>
               <div className="flex flex-wrap items-center gap-3 text-sm">
-                <span>Cuenta: <code className="rounded bg-white/10 px-2 py-0.5">{it.payoutAccount || it.payoutAccountMasked}</code></span>
+                <span>Cuenta: <code className="rounded bg-hover px-2 py-0.5">{it.payoutAccount || it.payoutAccountMasked}</code></span>
                 {it.payoutAccount && (
                 <button
                   onClick={() => {
@@ -103,11 +103,11 @@ export default function RetirosPage() {
                   {copied === it.id ? "¡Copiada!" : "Copiar"}
                 </button>
                 )}
-                <span className="text-white/60">Titular: {it.user?.holder || "—"} · DNI {it.user?.dniMasked || "—"}</span>
+                <span className="text-muted">Titular: {it.user?.holder || "—"} · DNI {it.user?.dniMasked || "—"}</span>
               </div>
-              {it.note && <p className="text-xs text-white/60">Nota: {it.note}</p>}
+              {it.note && <p className="text-xs text-muted">Nota: {it.note}</p>}
               {it.status === "APPROVED" && (
-                <p className="text-xs text-amber-200">
+                <p className="text-xs text-amber-800 dark:text-amber-200">
                   Primera firma hecha{it.approvedById === meta.me ? " por vos: falta la de otro admin" : ". Falta la segunda"}.
                 </p>
               )}
@@ -116,7 +116,7 @@ export default function RetirosPage() {
                   <button onClick={() => resolve(it, "PAID")} disabled={busy[it.id]} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold disabled:opacity-50">
                     {!meta.isSuper || (it.amountCents >= meta.dual && it.status === "PENDING") ? "✓ Aprobar (1ª firma)" : "✓ Ya transferí"}
                   </button>
-                  <button onClick={() => resolve(it, "REJECTED")} disabled={busy[it.id]} className="rounded-lg bg-white/10 px-3 py-1.5 text-sm disabled:opacity-50">
+                  <button onClick={() => resolve(it, "REJECTED")} disabled={busy[it.id]} className="rounded-lg bg-hover px-3 py-1.5 text-sm disabled:opacity-50">
                     Rechazar (devuelve el saldo)
                   </button>
                 </div>

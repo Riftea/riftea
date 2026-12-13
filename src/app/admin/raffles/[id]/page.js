@@ -2,7 +2,6 @@
 "use client";
 
 import { stripAutoLines } from "@/lib/description";
-import { normalizeImageFile } from "@/components/ui/ImagePasteDrop";
 import ImageFramer from "@/components/ui/ImageFramer";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
@@ -117,37 +116,6 @@ function buildRulesFooter(minTicketsPerParticipant, minTicketsIsMandatory) {
 }
 
 /* =======================
-   CROP LIGERO (cuadrado 1:1)
-   ======================= */
-
-function useHTMLImageObject(url) {
-  const [img, setImg] = useState(null);
-  useEffect(() => {
-    if (!url) return setImg(null);
-    const i = new window.Image();
-    i.crossOrigin = "anonymous";
-    i.onload = () => setImg(i);
-    i.onerror = () => setImg(null);
-    i.src = url;
-    return () => {
-      setImg(null);
-    };
-  }, [url]);
-  return img;
-}
-
-async function blobFromUrl(url) {
-  const res = await fetch(url, { cache: "no-store" });
-  const blob = await res.blob();
-  return blob;
-}
-
-async function fileFromUrl(url, filename = "image.webp") {
-  const blob = await blobFromUrl(url);
-  return new File([blob], filename, { type: blob.type || "image/webp" });
-}
-
-/* =======================
    Page
    ======================= */
 
@@ -188,16 +156,6 @@ export default function AdminRaffleEditPage() {
   const [uploading, setUploading] = useState(false);
   const [imageError, setImageError] = useState("");
 
-  // === Crop modal state
-  const [cropOpen, setCropOpen] = useState(false);
-  const [cropSrc, setCropSrc] = useState(""); // ObjectURL
-  const [cropZoom, setCropZoom] = useState(1.2); // 1..3
-  const [cropX, setCropX] = useState(0); // -1..1
-  const [cropY, setCropY] = useState(0); // -1..1
-  const [cropWorking, setCropWorking] = useState(false);
-  const cropCanvasRef = useRef(null);
-  const cropSizePx = 640; // tamaño de salida cuadrado (suficiente para web)
-  const cropImg = useHTMLImageObject(cropSrc);
 
   // Reglas: mínimo tickets + obligatoriedad
   const [minTicketsPerParticipant, setMinTickets] = useState(1);
@@ -556,99 +514,6 @@ export default function AdminRaffleEditPage() {
     return probabilityPct(minTicketsPerParticipant, totalParticipantsEstimado);
   }, [minTicketsPerParticipant, totalParticipantsEstimado]);
 
-  /* =======================
-     CROP: helpers UI
-     ======================= */
-
-  const openCropWithFile = async (raw) => {
-    if (!raw) return;
-    const f = await normalizeImageFile(raw);
-    if (!f) {
-      setImageError("No pude leer esa imagen. Probá con JPG o PNG.");
-      return;
-    }
-    if (!ALLOWED_TYPES.includes(f.type)) {
-      setImageError("Formato de imagen no soportado (usa JPG/PNG/WebP/AVIF)");
-      return;
-    }
-    if (f.size > MAX_FILE_BYTES) {
-      setImageError("La imagen supera el tamaño máximo (10MB)");
-      return;
-    }
-    setImageError("");
-    if (cropSrc) URL.revokeObjectURL(cropSrc);
-    const url = URL.createObjectURL(f);
-    setCropSrc(url);
-    setCropZoom(1.2);
-    setCropX(0);
-    setCropY(0);
-    setCropOpen(true);
-  };
-
-  const openCropWithCurrent = async () => {
-    try {
-      if (!currentImageUrl) return;
-      const f = await fileFromUrl(currentImageUrl, "actual.webp");
-      await openCropWithFile(f);
-    } catch (e) {
-      setImageError("No se pudo abrir la imagen actual para recortar (puede ser de otra página). Pegá o subí una nueva.");
-    }
-  };
-
-  const applyCrop = async () => {
-    if (!cropImg) return;
-    setCropWorking(true);
-    try {
-      // Canvas destino cuadrado
-      const size = cropSizePx;
-      const canvas = cropCanvasRef.current || document.createElement("canvas");
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext("2d");
-
-      // Fondo negro transparente
-      ctx.clearRect(0, 0, size, size);
-
-      // Calcular escala y offsets
-      const imgW = cropImg.naturalWidth || cropImg.width;
-      const imgH = cropImg.naturalHeight || cropImg.height;
-
-      // Queremos cubrir el square (cover) con zoom adicional
-      const baseScale = Math.max(size / imgW, size / imgH);
-      const scale = baseScale * cropZoom;
-
-      const drawW = imgW * scale;
-      const drawH = imgH * scale;
-
-      // cropX/cropY en rango -1..1 -> desplazamiento máximo hasta 25% del lado
-      const maxShift = 0.25; // más de esto suele cortar demasiado
-      const shiftX = cropX * maxShift * drawW;
-      const shiftY = cropY * maxShift * drawH;
-
-      const dx = (size - drawW) / 2 + shiftX;
-      const dy = (size - drawH) / 2 + shiftY;
-
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(cropImg, dx, dy, drawW, drawH);
-
-      const blob = await new Promise((r) =>
-        canvas.toBlob(r, "image/webp", 0.9)
-      );
-      if (!blob) throw new Error("No se pudo generar el recorte");
-
-      const outFile = new File([blob], "raffle-image.webp", { type: "image/webp" });
-      setFile(outFile);
-      // actualizamos preview local
-      if (preview) URL.revokeObjectURL(preview);
-      const purl = URL.createObjectURL(outFile);
-      setPreview(purl);
-      setCropOpen(false);
-    } catch (e) {
-      setImageError(e.message || "Error al recortar la imagen");
-    } finally {
-      setCropWorking(false);
-    }
-  };
 
   /* =======================
      UI
@@ -656,11 +521,11 @@ export default function AdminRaffleEditPage() {
 
   if (loadError) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 text-slate-50 p-6">
+      <div className="min-h-screen bg-app app-glow text-fg p-6">
         <div className="max-w-2xl mx-auto">
-          <div className="bg-gradient-to-br from-rose-900/10 to-slate-800/50 border border-rose-900/20 rounded-2xl p-8 backdrop-blur-sm">
-            <h1 className="text-xl font-semibold text-rose-300 mb-2">No se pudo cargar el sorteo</h1>
-            <p className="text-slate-300">{loadError}</p>
+          <div className="bg-rose-500/5 border border-rose-500/30 rounded-2xl p-8 backdrop-blur-sm">
+            <h1 className="text-xl font-semibold text-rose-700 dark:text-rose-300 mb-2">No se pudo cargar el sorteo</h1>
+            <p className="text-muted">{loadError}</p>
           </div>
         </div>
       </div>
@@ -669,12 +534,12 @@ export default function AdminRaffleEditPage() {
 
   if (!loaded) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 text-slate-50 p-6">
+      <div className="min-h-screen bg-app app-glow text-fg p-6">
         <div className="max-w-2xl mx-auto">
           <div className="animate-pulse space-y-6">
-            <div className="h-10 bg-slate-800/40 rounded-xl border border-slate-700/30"></div>
-            <div className="h-40 bg-slate-800/40 rounded-xl border border-slate-700/30"></div>
-            <div className="h-12 bg-slate-800/40 rounded-xl border border-slate-700/30"></div>
+            <div className="h-10 bg-card rounded-xl border border-line"></div>
+            <div className="h-40 bg-card rounded-xl border border-line"></div>
+            <div className="h-12 bg-card rounded-xl border border-line"></div>
           </div>
         </div>
       </div>
@@ -687,11 +552,11 @@ export default function AdminRaffleEditPage() {
   const cannotEnableMandatory = hasParticipants && !prevMandatory && minTicketsMandatory;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-950 to-gray-900 text-gray-100">
+    <div className="min-h-screen bg-app app-glow text-fg">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="bg-gray-800/50 backdrop-blur-sm border border-gray-700 rounded-2xl overflow-hidden shadow-2xl">
+        <div className="bg-card backdrop-blur-sm border border-line rounded-2xl overflow-hidden shadow-2xl">
           {/* Header */}
-          <div className="relative p-8 bg-gradient-to-r from-gray-800 to-gray-800/90 border-b border-gray-700">
+          <div className="relative p-8 bg-card border-b border-line">
             <div className="absolute inset-0 bg-gradient-to-r from-orange-500/5 to-transparent pointer-events-none"></div>
             <div className="relative">
               <div className="flex items-center mb-4">
@@ -700,25 +565,25 @@ export default function AdminRaffleEditPage() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                   </svg>
                 </div>
-                <h1 className="text-2xl font-bold text-white">Editar Sorteo</h1>
+                <h1 className="text-2xl font-bold text-fg">Editar Sorteo</h1>
               </div>
-              <p className="text-gray-300">ID: <span className="font-mono text-orange-300">{id}</span></p>
+              <p className="text-muted">ID: <span className="font-mono text-orange-700 dark:text-orange-300">{id}</span></p>
             </div>
           </div>
 
           <div className="p-8">
             {/* Error */}
             {(error || cannotIncreaseMin || cannotEnableMandatory) && (
-              <div className="mb-6 p-5 bg-red-900/30 border border-red-800 rounded-xl">
+              <div className="mb-6 p-5 bg-red-500/15 border border-red-800 rounded-xl">
                 <div className="flex items-start">
-                  <svg className="h-5 w-5 text-red-400 mt-0.5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                  <svg className="h-5 w-5 text-red-600 dark:text-red-400 mt-0.5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                     <path
                       fillRule="evenodd"
                       d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1H9z"
                       clipRule="evenodd"
                     />
                   </svg>
-                  <div className="text-red-300">
+                  <div className="text-red-700 dark:text-red-300">
                     {error && <p className="mb-1">{error}</p>}
                     {cannotEnableMandatory && (
                       <p className="mb-1">No podés activar la obligatoriedad de tickets porque ya hay participantes.</p>
@@ -733,7 +598,7 @@ export default function AdminRaffleEditPage() {
 
             {/* Aviso amarillo: solo si NO es super */}
             {hasParticipants && (
-              <div className="mb-6 p-4 bg-amber-900/20 border border-amber-800 rounded-xl text-amber-200 text-sm">
+              <div className="mb-6 p-4 bg-amber-500/15 border border-amber-800 rounded-xl text-amber-800 dark:text-amber-200 text-sm">
                 Este sorteo ya tiene participantes. Solo podés <b>mantener o reducir</b> el mínimo de tickets por participante y no podés <b>activar</b> la obligatoriedad si no lo estaba.
               </div>
             )}
@@ -742,14 +607,14 @@ export default function AdminRaffleEditPage() {
               {/* Título */}
               <div>
                 <div className="flex justify-between items-center mb-2">
-                  <label className="block text-sm font-medium text-gray-200">
-                    Título del Sorteo <span className="text-orange-400">*</span>
+                  <label className="block text-sm font-medium text-fg">
+                    Título del Sorteo <span className="text-orange-600 dark:text-orange-400">*</span>
                   </label>
-                  <span className="text-xs text-gray-400">{title.length}/100</span>
+                  <span className="text-xs text-muted">{title.length}/100</span>
                 </div>
                 <input
                   type="text"
-                  className="w-full bg-gray-700/50 border border-gray-600 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-white placeholder-gray-400"
+                  className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg placeholder:text-subtle"
                   placeholder="Ej: iPhone 15 Pro Max"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -761,13 +626,13 @@ export default function AdminRaffleEditPage() {
               {/* Descripción */}
               <div>
                 <div className="flex justify-between items-center mb-2">
-                  <label className="block text-sm font-medium text-gray-200">
-                    Descripción <span className="text-orange-400">*</span>
+                  <label className="block text-sm font-medium text-fg">
+                    Descripción <span className="text-orange-600 dark:text-orange-400">*</span>
                   </label>
-                  <span className="text-xs text-gray-400">{description.length}/{DESC_MAX}</span>
+                  <span className="text-xs text-muted">{description.length}/{DESC_MAX}</span>
                 </div>
                 <textarea
-                  className={`w-full bg-gray-700/50 border ${description.trim() ? "border-gray-600" : "border-amber-600"} rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-white placeholder-gray-400 min-h-[140px]`}
+                  className={`w-full bg-hover border ${description.trim() ? "border-line" : "border-amber-600"} rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg placeholder:text-subtle min-h-[140px]`}
                   placeholder="Describe el premio y las condiciones del sorteo..."
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -778,73 +643,73 @@ export default function AdminRaffleEditPage() {
 
               {/* Video (YouTube) */}
               <div>
-                <label className="block text-sm font-medium text-gray-200 mb-2">Video de YouTube (opcional)</label>
+                <label className="block text-sm font-medium text-fg mb-2">Video de YouTube (opcional)</label>
                 <input
                   type="url"
                   placeholder="https://www.youtube.com/watch?v=..."
                   value={youtubeUrl}
                   onChange={(e) => setYoutubeUrl(e.target.value)}
-                  className="w-full bg-gray-700/50 border border-gray-600 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-white placeholder-gray-400"
+                  className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg placeholder:text-subtle"
                 />
-                <p className="text-xs text-gray-400 mt-1">Se valida y se muestra embebido en la página del sorteo.</p>
+                <p className="text-xs text-muted mt-1">Se valida y se muestra embebido en la página del sorteo.</p>
               </div>
 
               {/* Premio / objetivo / visibilidad */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-200 mb-2">
-                    Valor del premio <span className="text-orange-400">*</span>
+                  <label className="block text-sm font-medium text-fg mb-2">
+                    Valor del premio <span className="text-orange-600 dark:text-orange-400">*</span>
                   </label>
                   <input
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
-                    className="w-full bg-gray-700/50 border border-gray-600 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-white placeholder-gray-400"
+                    className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg placeholder:text-subtle"
                     placeholder="Ej: 500 (→ $500.000) o 1000 literal"
                     value={prizeValueInput}
                     onChange={onChangePrize}
                     required
                   />
-                  <p className="text-xs text-gray-400 mt-1">
+                  <p className="text-xs text-muted mt-1">
                     Se enviará: {moneyFmt.format(prizeValueNormalized || 0)}
                   </p>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-200 mb-2">
+                  <label className="block text-sm font-medium text-fg mb-2">
                     Objetivo de participantes (opcional)
                   </label>
                   <input
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
-                    className="w-full bg-gray-700/50 border border-gray-600 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-white placeholder-gray-400"
+                    className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg placeholder:text-subtle"
                     placeholder={minParticipantsUX ? `≥ ${minParticipantsUX}` : "Ej: 100"}
                     value={participantGoal}
                     onChange={onChangeGoal}
                     title="Si lo dejás vacío, se usará automáticamente el mínimo requerido"
                   />
                   {minParticipantsUX && (
-                    <p className="text-xs mt-1 text-gray-300">
-                      Mínimo requerido para realizar el sorteo: <b className="text-orange-300">{minParticipantsUX}</b>
+                    <p className="text-xs mt-1 text-muted">
+                      Mínimo requerido para realizar el sorteo: <b className="text-orange-700 dark:text-orange-300">{minParticipantsUX}</b>
                       {minTicketsMandatory && minTicketsPerParticipant > 1 ? (
-                        <span className="text-gray-400"> (con mínimo {minTicketsPerParticipant} ticket(s) por usuario)</span>
+                        <span className="text-muted"> (con mínimo {minTicketsPerParticipant} ticket(s) por usuario)</span>
                       ) : null}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-200 mb-2">Visibilidad</label>
-                  <div className="flex items-center h-[52px] bg-gray-700/50 border border-gray-600 rounded-xl px-4">
+                  <label className="block text-sm font-medium text-fg mb-2">Visibilidad</label>
+                  <div className="flex items-center h-[52px] bg-hover border border-line rounded-xl px-4">
                     <input
                       id="isPrivate"
                       type="checkbox"
                       checked={isPrivate}
                       onChange={(e) => setIsPrivate(e.target.checked)}
-                      className="h-4 w-4 text-orange-600 rounded border-gray-600"
+                      className="h-4 w-4 text-orange-600 rounded border-line"
                     />
-                    <label htmlFor="isPrivate" className="ml-3 text-sm text-gray-300">
+                    <label htmlFor="isPrivate" className="ml-3 text-sm text-muted">
                       Hacer sorteo privado
                     </label>
                   </div>
@@ -853,16 +718,16 @@ export default function AdminRaffleEditPage() {
 
               {/* Entrega */}
               <div>
-                <label className="block text-sm font-medium text-gray-200 mb-2">Entrega</label>
-                <div className="flex items-center h-[52px] bg-gray-700/50 border border-gray-600 rounded-xl px-4">
+                <label className="block text-sm font-medium text-fg mb-2">Entrega</label>
+                <div className="flex items-center h-[52px] bg-hover border border-line rounded-xl px-4">
                   <input
                     id="freeShipping"
                     type="checkbox"
                     checked={freeShipping}
                     onChange={(e) => setFreeShipping(e.target.checked)}
-                    className="h-4 w-4 text-orange-600 rounded border-gray-600"
+                    className="h-4 w-4 text-orange-600 rounded border-line"
                   />
-                  <label htmlFor="freeShipping" className="ml-3 text-sm text-gray-300">
+                  <label htmlFor="freeShipping" className="ml-3 text-sm text-muted">
                     Envío gratis (si no, se acuerda entrega)
                   </label>
                 </div>
@@ -871,11 +736,11 @@ export default function AdminRaffleEditPage() {
               {/* Categoría + mínimo tickets (stepper + toggle obligatoriedad) */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-200 mb-2">Categoría</label>
+                  <label className="block text-sm font-medium text-fg mb-2">Categoría</label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full bg-gray-700/50 border border-gray-600 rounded-xl px-4 py-3.5 text-white"
+                    className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 text-fg"
                   >
                     {[
                       { value: "", label: "Sin categoría" },
@@ -896,11 +761,11 @@ export default function AdminRaffleEditPage() {
 
                 <div>
                   <div className="flex items-center justify-between mb-2 gap-4">
-                    <label className="block text-sm font-medium text-gray-200">
+                    <label className="block text-sm font-medium text-fg">
                       Cantidad de tickets por participante
                     </label>
                     <div className="flex items-center gap-3">
-                      <label htmlFor="minTicketsMandatory" className="text-xs text-gray-300 whitespace-nowrap">
+                      <label htmlFor="minTicketsMandatory" className="text-xs text-muted whitespace-nowrap">
                         Hacer obligatorio
                       </label>
                       <input
@@ -908,25 +773,25 @@ export default function AdminRaffleEditPage() {
                         type="checkbox"
                         checked={minTicketsMandatory}
                         onChange={(e) => setMinTicketsMandatory(e.target.checked)}
-                        className="h-4 w-4 text-orange-600 rounded border-gray-600"
+                        className="h-4 w-4 text-orange-600 rounded border-line"
                         disabled={!isSuperAdmin && (hasParticipants && !prevMandatory)}
                         title={!isSuperAdmin && (hasParticipants && !prevMandatory) ? "No podés activar obligatoriedad con participantes existentes" : ""}
                       />
                     </div>
                   </div>
 
-                  <div className="inline-flex items-center bg-gray-700/50 border border-gray-600 rounded-xl overflow-hidden">
+                  <div className="inline-flex items-center bg-hover border border-line rounded-xl overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setMinTickets((v) => Math.max(1, v - 1))}
                       aria-label="Disminuir"
-                      className="px-4 py-3.5 hover:bg-gray-700 disabled:opacity-50"
+                      className="px-4 py-3.5 hover:bg-hover disabled:opacity-50"
                       disabled={minTicketsPerParticipant <= 1}
                     >
                       <svg viewBox="0 0 24 24" className="w-5 h-5" fill="currentColor"><path d="M5 12h14"></path></svg>
                     </button>
 
-                    <div className="min-w-[64px] text-center px-3 py-3.5 font-semibold text-white select-none">
+                    <div className="min-w-[64px] text-center px-3 py-3.5 font-semibold text-fg select-none">
                       {minTicketsPerParticipant}
                     </div>
 
@@ -934,7 +799,7 @@ export default function AdminRaffleEditPage() {
                       type="button"
                       onClick={() => setMinTickets((v) => Math.min(maxMinTickets, v + 1))}
                       aria-label="Aumentar"
-                      className="px-4 py-3.5 hover:bg-gray-700 disabled:opacity-50"
+                      className="px-4 py-3.5 hover:bg-hover disabled:opacity-50"
                       disabled={!isSuperAdmin && (minTicketsPerParticipant >= maxMinTickets || (hasParticipants && minTicketsPerParticipant >= prevMinTickets))}
                       title={!isSuperAdmin && (hasParticipants && minTicketsPerParticipant >= prevMinTickets) ? `No podés aumentar por encima de ${prevMinTickets} con participantes` : ""}
                     >
@@ -942,22 +807,22 @@ export default function AdminRaffleEditPage() {
                     </button>
                   </div>
 
-                  <div className="mt-2 text-xs text-gray-400">
-                    Máxima por usuario: <b className="text-gray-300">{maxMinTickets}</b> {maxMinTickets <= 1 ? "" : "(para asegurar al menos 2 participantes)"}
+                  <div className="mt-2 text-xs text-muted">
+                    Máxima por usuario: <b className="text-muted">{maxMinTickets}</b> {maxMinTickets <= 1 ? "" : "(para asegurar al menos 2 participantes)"}
                     {minTicketsMandatory ? (
-                      <div className="mt-1 text-orange-300">Esta regla será obligatoria.</div>
+                      <div className="mt-1 text-orange-700 dark:text-orange-300">Esta regla será obligatoria.</div>
                     ) : (
                       <div className="mt-1">Esta regla será una sugerencia.</div>
                     )}
                     {!isSuperAdmin && hasParticipants && (
-                      <div className="mt-1 text-amber-300">
+                      <div className="mt-1 text-amber-700 dark:text-amber-300">
                         Con participantes: solo podés mantener o disminuir el mínimo actual ({prevMinTickets}).
                       </div>
                     )}
                   </div>
 
                   {minTicketsProb != null && totalParticipantsEstimado != null && (
-                    <p className="text-xs text-gray-400 mt-2">
+                    <p className="text-xs text-muted mt-2">
                       Con <b>{minTicketsPerParticipant} ticket(s)</b> y ~<b>{totalParticipantsEstimado}</b> participantes, tu prob. ≈{" "}
                       <b>{minTicketsProb.toFixed(1)}%</b>
                     </p>
@@ -968,10 +833,10 @@ export default function AdminRaffleEditPage() {
               {/* Fechas */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-200 mb-2">Fecha de inicio (opcional)</label>
+                  <label className="block text-sm font-medium text-fg mb-2">Fecha de inicio (opcional)</label>
                   <input
                     type="datetime-local"
-                    className="w-full bg-gray-700/50 border border-gray-600 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-white"
+                    className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg"
                     value={startsAt}
                     onChange={(e) => setStartsAt(e.target.value)}
                     min={new Date().toISOString().slice(0, 16)}
@@ -979,10 +844,10 @@ export default function AdminRaffleEditPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-200 mb-2">Fecha de finalización</label>
+                  <label className="block text-sm font-medium text-fg mb-2">Fecha de finalización</label>
                   <input
                     type="datetime-local"
-                    className="w-full bg-gray-700/50 border border-gray-600 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-white"
+                    className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg"
                     value={endsAt}
                     onChange={(e) => setEndsAt(e.target.value)}
                     min={new Date().toISOString().slice(0, 16)}
@@ -1004,16 +869,16 @@ export default function AdminRaffleEditPage() {
                     }
                   }}
                 />
-                {imageError && <p className="mt-2 text-sm text-red-300">{imageError}</p>}
-                {uploading && <p className="mt-2 text-xs text-gray-400">Subiendo y optimizando imagen…</p>}
+                {imageError && <p className="mt-2 text-sm text-red-700 dark:text-red-300">{imageError}</p>}
+                {uploading && <p className="mt-2 text-xs text-muted">Subiendo y optimizando imagen…</p>}
               </div>
 
               {/* Botones */}
-              <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-gray-700">
+              <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-line">
                 <button
                   type="submit"
                   disabled={!canSubmit || (!isSuperAdmin && (cannotIncreaseMin || cannotEnableMandatory))}
-                  className="group flex-1 px-6 py-3.5 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-xl font-medium hover:from-orange-600 hover:to-orange-700 focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 focus:ring-offset-gray-900 disabled:opacity-60 disabled:cursor-not-allowed transition-all"
+                  className="group flex-1 px-6 py-3.5 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-xl font-medium hover:from-orange-600 hover:to-orange-700 focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 focus:ring-offset-[var(--app-bg)] disabled:from-transparent disabled:to-transparent disabled:bg-black/10 dark:disabled:bg-white/10 disabled:text-subtle disabled:shadow-none disabled:cursor-not-allowed transition-all"
                   title={
                     !canSubmit
                       ? disabledReason
@@ -1033,7 +898,7 @@ export default function AdminRaffleEditPage() {
                 <button
                   type="button"
                   onClick={() => router.push(`/sorteo/${id}`)}
-                  className="px-6 py-3.5 border border-gray-600 text-gray-300 rounded-xl font-medium hover:bg-gray-700/50 transition-all"
+                  className="px-6 py-3.5 border border-line text-muted rounded-xl font-medium hover:bg-hover transition-all"
                 >
                   Cancelar
                 </button>
@@ -1051,10 +916,10 @@ export default function AdminRaffleEditPage() {
           </div>
 
           {/* Footer info */}
-          <div className="px-8 pb-6 bg-gray-800/30 border-t border-gray-700">
-            <div className="flex items-start p-4 bg-gray-700/30 rounded-xl border border-gray-600">
+          <div className="px-8 pb-6 bg-card border-t border-line">
+            <div className="flex items-start p-4 bg-hover rounded-xl border border-line">
               <div className="flex-shrink-0 mt-0.5">
-                <svg className="h-5 w-5 text-orange-400" fill="currentColor" viewBox="0 0 20 20">
+                <svg className="h-5 w-5 text-orange-600 dark:text-orange-400" fill="currentColor" viewBox="0 0 20 20">
                   <path
                     fillRule="evenodd"
                     d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
@@ -1062,11 +927,11 @@ export default function AdminRaffleEditPage() {
                   />
                 </svg>
               </div>
-              <div className="ml-3 flex-1 text-sm text-gray-300">
+              <div className="ml-3 flex-1 text-sm text-muted">
                 <p>Si dejás vacío el objetivo, se aplicará automáticamente el mínimo requerido para cubrir el premio.</p>
                 <p>El mínimo de tickets por participante tiene tope dinámico para asegurar ≥2 participantes (mitad del total estimado).</p>
                 {!isSuperAdmin && hasParticipants && (
-                  <p className="mt-1 text-amber-200">
+                  <p className="mt-1 text-amber-800 dark:text-amber-200">
                     Con participantes: solo se permite reducir el mínimo o mantenerlo; no se puede volver obligatorio si no lo era.
                   </p>
                 )}
@@ -1077,121 +942,6 @@ export default function AdminRaffleEditPage() {
         </div>
       </div>
 
-      {/* ======= MODAL DE CROP ======= */}
-      {cropOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-2xl bg-gray-900 border border-gray-700 rounded-2xl overflow-hidden shadow-2xl">
-            <div className="px-5 py-3 border-b border-gray-700 flex items-center justify-between">
-              <h3 className="text-gray-100 font-semibold">Recortar imagen (1:1)</h3>
-              <button
-                onClick={() => setCropOpen(false)}
-                className="text-gray-300 hover:text-white px-2 py-1 rounded"
-                aria-label="Cerrar"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="p-5 space-y-4">
-              <div className="relative w-full aspect-square bg-gray-800 rounded-xl overflow-hidden border border-gray-700">
-                {/* Área de “preview de recorte” */}
-                <div className="absolute inset-0">
-                  {/* Imagen con transform segun zoom y desplazamiento */}
-                  {cropSrc && (
-                    <NextImage
-                      src={cropSrc}
-                      alt="Crop source"
-                      fill
-                      unoptimized
-                      className="absolute left-1/2 top-1/2 will-change-transform select-none pointer-events-none"
-                      style={{
-                        transform: `translate(-50%, -50%) translate(${cropX * 25}%, ${cropY * 25}%) scale(${cropZoom})`,
-                        transformOrigin: "center center",
-                        objectFit: "cover",
-                        userSelect: "none",
-                      }}
-                      sizes="(max-width: 768px) 100vw, 512px"
-                    />
-                  )}
-                </div>
-
-                {/* Marco cuadrado (borde) */}
-                <div className="absolute inset-0 border-2 border-white/30 pointer-events-none rounded-none"></div>
-              </div>
-
-              {/* Controles */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs text-gray-300 mb-1">Zoom</label>
-                  <input
-                    type="range"
-                    min={1}
-                    max={3}
-                    step={0.01}
-                    value={cropZoom}
-                    onChange={(e) => setCropZoom(Number(e.target.value))}
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-gray-300 mb-1">Desplazamiento X</label>
-                  <input
-                    type="range"
-                    min={-1}
-                    max={1}
-                    step={0.01}
-                    value={cropX}
-                    onChange={(e) => setCropX(Number(e.target.value))}
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-gray-300 mb-1">Desplazamiento Y</label>
-                  <input
-                    type="range"
-                    min={-1}
-                    max={1}
-                    step={0.01}
-                    value={cropY}
-                    onChange={(e) => setCropY(Number(e.target.value))}
-                    className="w-full"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="px-5 py-4 border-t border-gray-700 flex items-center justify-end gap-3">
-              <button
-                onClick={() => {
-                  setCropZoom(1.2);
-                  setCropX(0);
-                  setCropY(0);
-                }}
-                className="px-4 py-2 text-sm rounded-lg border border-gray-600 bg-gray-800 hover:bg-gray-700 text-gray-200"
-              >
-                Reiniciar
-              </button>
-              <button
-                onClick={() => setCropOpen(false)}
-                className="px-4 py-2 text-sm rounded-lg border border-gray-600 bg-gray-800 hover:bg-gray-700 text-gray-200"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={applyCrop}
-                disabled={!cropImg || cropWorking}
-                className="px-5 py-2 text-sm rounded-lg bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white font-medium"
-              >
-                {cropWorking ? "Aplicando..." : "Aplicar recorte"}
-              </button>
-            </div>
-
-            {/* Canvas oculto para generar el recorte */}
-            <canvas ref={cropCanvasRef} width={cropSizePx} height={cropSizePx} className="hidden" />
-          </div>
-        </div>
-      )}
-      {/* ======= /MODAL DE CROP ======= */}
     </div>
   );
 }
