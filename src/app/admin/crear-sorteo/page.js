@@ -143,13 +143,13 @@ function TermsModal({ open, onClose }) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4">
-      <div className="max-w-2xl w-full bg-gray-900 text-gray-100 rounded-2xl border border-gray-700 shadow-xl overflow-hidden">
-        <div className="px-5 py-3 border-b border-gray-800 flex items-center justify-between">
+      <div className="max-w-2xl w-full bg-elev text-fg rounded-2xl border border-line shadow-xl overflow-hidden">
+        <div className="px-5 py-3 border-b border-line flex items-center justify-between">
           <h3 className="text-lg font-semibold">Términos y condiciones del sorteo</h3>
-          <button onClick={onClose} className="px-3 py-1 bg-gray-800 rounded-lg hover:bg-gray-700">Cerrar</button>
+          <button onClick={onClose} className="px-3 py-1 bg-card rounded-lg hover:bg-hover">Cerrar</button>
         </div>
-        <div className="p-5 space-y-3 text-sm leading-relaxed text-gray-200 max-h-[70vh] overflow-y-auto">
-          <p className="text-xs text-amber-300">Borrador de bases y condiciones. Pendiente de revisión legal.</p>
+        <div className="p-5 space-y-3 text-sm leading-relaxed text-fg max-h-[70vh] overflow-y-auto">
+          <p className="text-xs text-amber-700 dark:text-amber-300">Borrador de bases y condiciones. Pendiente de revisión legal.</p>
           <p><b>1. Organizador.</b> Quien crea el sorteo es responsable del premio: que exista, que sea legal y que se entregue tal como se describe. Riftea es la plataforma que administra la participación y el sorteo.</p>
           <p><b>2. Revisión.</b> Todo sorteo queda en revisión hasta que un administrador lo aprueba. Antes de eso no acepta participaciones.</p>
           <p><b>3. Participación.</b> Se participa con tickets obtenidos al comprar productos digitales en Riftea. Cada ticket es una chance. Una persona no puede tener más del 50% de los tickets de un sorteo.</p>
@@ -592,7 +592,7 @@ export default function CrearSorteoAdminPage() {
   const decMin = () => setMinTickets((v) => Math.max(1, v - 1));
 
   return isAuthLoading ? (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 to-gray-800 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-app app-glow flex items-center justify-center p-4">
       <div className="text-center">
         <div className="relative mb-6">
           <div className="w-16 h-16 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
@@ -600,12 +600,12 @@ export default function CrearSorteoAdminPage() {
             <div className="w-12 h-12 border-4 border-orange-400 border-t-transparent rounded-full animate-spin-reverse"></div>
           </div>
         </div>
-        <h2 className="text-xl font-semibold text-white mb-2">Verificando sesión</h2>
-        <p className="text-gray-400">Preparando el panel de creación de sorteos...</p>
+        <h2 className="text-xl font-semibold text-fg mb-2">Verificando sesión</h2>
+        <p className="text-muted">Preparando el panel de creación de sorteos...</p>
       </div>
     </div>
   ) : (
-    <div className="min-h-screen bg-gradient-to-br from-gray-950 to-gray-900 text-gray-100">
+    <div className="min-h-screen bg-app app-glow text-fg">
       <TermsModal open={termsOpen} onClose={() => setTermsOpen(false)} />
 
       {/* Modal de recorte */}
@@ -620,9 +620,9 @@ export default function CrearSorteoAdminPage() {
       />
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="bg-gray-800/50 backdrop-blur-sm border border-gray-700 rounded-2xl overflow-hidden shadow-2xl">
+        <div className="bg-card backdrop-blur-sm border border-line rounded-2xl overflow-hidden shadow-2xl">
           {/* Header */}
-          <div className="relative p-8 bg-gradient-to-r from-gray-800 to-gray-800/90 border-b border-gray-700">
+          <div className="relative p-8 bg-card border-b border-line">
             <div className="absolute inset-0 bg-gradient-to-r from-orange-500/5 to-transparent pointer-events-none"></div>
             <div className="relative">
               <div className="flex items-center mb-4">
@@ -631,17 +631,17 @@ export default function CrearSorteoAdminPage() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                   </svg>
                 </div>
-                <h1 className="text-2xl font-bold text-white">Crear Nuevo Sorteo</h1>
+                <h1 className="text-2xl font-bold text-fg">Crear Nuevo Sorteo</h1>
               </div>
-              <p className="text-gray-300 mb-4 max-w-2xl">
+              <p className="text-muted mb-4 max-w-2xl">
                 Completá los datos. El inicio se fija automáticamente si el sorteo empieza hoy; si lo programás para otro día, podrás elegir el horario.
               </p>
-              <div className="flex items-center bg-gray-700/50 border border-gray-600 rounded-lg p-3">
+              <div className="flex items-center bg-hover border border-line rounded-lg p-3">
                 <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
-                <span className="text-gray-200 font-medium">Sesión: </span>
-                <span className="text-orange-400 ml-2">{session?.user?.name || "Usuario"}</span>
+                <span className="text-fg font-medium">Sesión: </span>
+                <span className="text-orange-600 dark:text-orange-400 ml-2">{session?.user?.name || "Usuario"}</span>
                 {session?.user?.role && (
-                  <span className="ml-3 px-2 py-0.5 bg-orange-500/20 text-orange-300 text-xs rounded-full">
+                  <span className="ml-3 px-2 py-0.5 bg-orange-500/20 text-orange-700 dark:text-orange-300 text-xs rounded-full">
                     {String(session.user.role).toLowerCase()}
                   </span>
                 )}
@@ -652,9 +652,9 @@ export default function CrearSorteoAdminPage() {
           <div className="p-8">
             {/* Mensaje de error */}
             {error && (
-              <div className="mb-6 p-5 bg-red-900/30 border border-red-800 rounded-xl">
+              <div className="mb-6 p-5 bg-red-500/15 border border-red-800 rounded-xl">
                 <div className="flex items-start">
-                  <svg className="h-5 w-5 text-red-400 mt-0.5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                  <svg className="h-5 w-5 text-red-600 dark:text-red-400 mt-0.5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                     <path
                       fillRule="evenodd"
                       d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1H9z"
@@ -662,8 +662,8 @@ export default function CrearSorteoAdminPage() {
                     />
                   </svg>
                   <div>
-                    <h3 className="text-lg font-medium text-red-200">Error al crear sorteo</h3>
-                    <div className="mt-2 text-red-300">
+                    <h3 className="text-lg font-medium text-red-800 dark:text-red-200">Error al crear sorteo</h3>
+                    <div className="mt-2 text-red-700 dark:text-red-300">
                       <p>{error}</p>
                     </div>
                   </div>
@@ -675,14 +675,14 @@ export default function CrearSorteoAdminPage() {
               {/* Título */}
               <div>
                 <div className="flex justify-between items-center mb-2">
-                  <label className="block text-sm font-medium text-gray-200">
-                    Título del Sorteo <span className="text-orange-400">*</span>
+                  <label className="block text-sm font-medium text-fg">
+                    Título del Sorteo <span className="text-orange-600 dark:text-orange-400">*</span>
                   </label>
-                  <span className="text-xs text-gray-400">{title.length}/100</span>
+                  <span className="text-xs text-muted">{title.length}/100</span>
                 </div>
                 <input
                   type="text"
-                  className="w-full bg-gray-700/50 border border-gray-600 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-white placeholder-gray-400"
+                  className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg placeholder:text-subtle"
                   placeholder="Ej: iPhone 15 Pro Max"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -696,13 +696,13 @@ export default function CrearSorteoAdminPage() {
               {/* Descripción */}
               <div>
                 <div className="flex justify-between items-center mb-2">
-                  <label className="block text-sm font-medium text-gray-200">
-                    Descripción <span className="text-orange-400">*</span>
+                  <label className="block text-sm font-medium text-fg">
+                    Descripción <span className="text-orange-600 dark:text-orange-400">*</span>
                   </label>
-                  <span className="text-xs text-gray-400">{description.length}/{DESC_MAX}</span>
+                  <span className="text-xs text-muted">{description.length}/{DESC_MAX}</span>
                 </div>
                 <textarea
-                  className={`w-full bg-gray-700/50 border ${description.trim() ? "border-gray-600" : "border-amber-600"} rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-white placeholder-gray-400 min-h-[140px]`}
+                  className={`w-full bg-hover border ${description.trim() ? "border-line" : "border-amber-600"} rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg placeholder:text-subtle min-h-[140px]`}
                   placeholder="Describe el premio y las condiciones del sorteo..."
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
@@ -716,14 +716,14 @@ export default function CrearSorteoAdminPage() {
               {/* Premio / objetivo / visibilidad */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-200 mb-2">
-                    Quiero recibir <span className="text-orange-400">*</span>
+                  <label className="block text-sm font-medium text-fg mb-2">
+                    Quiero recibir <span className="text-orange-600 dark:text-orange-400">*</span>
                   </label>
                   <input
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
-                    className="w-full bg-gray-700/50 border border-gray-600 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-white placeholder-gray-400"
+                    className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg placeholder:text-subtle"
                     placeholder="Ej: 500 (se interpreta $500.000) o 1000 literal"
                     value={prizeValueInput}
                     onChange={onChangePrize}
@@ -731,20 +731,20 @@ export default function CrearSorteoAdminPage() {
                     required
                     title={!prizeValueNormalized ? "Ingresá el valor del premio" : undefined}
                   />
-                  <p className="text-xs text-gray-400 mt-1">
+                  <p className="text-xs text-muted mt-1">
                     Valor del premio: {moneyFmt.format(prizeValueNormalized || 0)}
                   </p>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-200 mb-2">
+                  <label className="block text-sm font-medium text-fg mb-2">
                     Cantidad de tickets (cupo)
                   </label>
                   <input
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
-                    className="w-full bg-gray-700/50 border border-gray-600 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-white placeholder-gray-400"
+                    className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg placeholder:text-subtle"
                     placeholder={minParticipantsUX ? `≥ ${minParticipantsUX}` : "Ej: 100"}
                     value={participantGoal}
                     onChange={onChangeGoal}
@@ -752,32 +752,32 @@ export default function CrearSorteoAdminPage() {
                     title="Si lo dejás vacío, se usará automáticamente el mínimo requerido"
                   />
                   {minParticipantsUX && (
-                    <p className="text-xs mt-1 text-gray-300">
+                    <p className="text-xs mt-1 text-muted">
                       Mínimo requerido para cubrir el sorteo:{" "}
-                      <b className="text-orange-300">{minParticipantsUX}</b>
+                      <b className="text-orange-700 dark:text-orange-300">{minParticipantsUX}</b>
                       {minTicketsMandatory && minTicketsPerParticipant > 1 ? (
-                        <span className="text-gray-400"> (con mínimo {minTicketsPerParticipant} ticket(s) por usuario)</span>
+                        <span className="text-muted"> (con mínimo {minTicketsPerParticipant} ticket(s) por usuario)</span>
                       ) : null}
                     </p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-200 mb-2">Visibilidad</label>
-                  <div className="flex items-center h-[52px] bg-gray-700/50 border border-gray-600 rounded-xl px-4">
+                  <label className="block text-sm font-medium text-fg mb-2">Visibilidad</label>
+                  <div className="flex items-center h-[52px] bg-hover border border-line rounded-xl px-4">
                     <input
                       id="isPrivate"
                       type="checkbox"
                       checked={isPrivate}
                       onChange={(e) => setIsPrivate(e.target.checked)}
-                      className="h-4 w-4 text-orange-600 rounded border-gray-600"
+                      className="h-4 w-4 text-orange-600 rounded border-line"
                       disabled={loading}
                     />
-                    <label htmlFor="isPrivate" className="ml-3 text-sm text-gray-300">
+                    <label htmlFor="isPrivate" className="ml-3 text-sm text-muted">
                       No listado (acceso por link)
                     </label>
                   </div>
-                  <p className="text-xs text-gray-400 mt-2">
+                  <p className="text-xs text-muted mt-2">
                     {isPrivate
                       ? "No aparecerá en 'Explorar'; cualquiera con el link podrá verlo."
                       : "Se solicitará aprobación de un admin para aparecer públicamente en 'Explorar'."}
@@ -788,11 +788,11 @@ export default function CrearSorteoAdminPage() {
               {/* Categoría + mínimo de tickets */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-200 mb-2">Categoría</label>
+                  <label className="block text-sm font-medium text-fg mb-2">Categoría</label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full bg-gray-700/50 border border-gray-600 rounded-xl px-4 py-3.5 text-white"
+                    className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 text-fg"
                     disabled={loading}
                   >
                     {[
@@ -810,18 +810,18 @@ export default function CrearSorteoAdminPage() {
                       </option>
                     ))}
                   </select>
-                  <p className="text-xs text-gray-400 mt-2">
+                  <p className="text-xs text-muted mt-2">
                     La categoría se guarda como metadato (<b>no</b> se agrega a la descripción).
                   </p>
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-2 gap-4">
-                    <label className="block text-sm font-medium text-gray-200">
+                    <label className="block text-sm font-medium text-fg">
                       Cantidad de tickets por participante
                     </label>
                     <div className="flex items-center gap-3">
-                      <label htmlFor="minTicketsMandatory" className="text-xs text-gray-300 whitespace-nowrap">
+                      <label htmlFor="minTicketsMandatory" className="text-xs text-muted whitespace-nowrap">
                         Hacer obligatorio
                       </label>
                       <input
@@ -829,25 +829,25 @@ export default function CrearSorteoAdminPage() {
                         type="checkbox"
                         checked={minTicketsMandatory}
                         onChange={(e) => setMinTicketsMandatory(e.target.checked)}
-                        className="h-4 w-4 text-orange-600 rounded border-gray-600"
+                        className="h-4 w-4 text-orange-600 rounded border-line"
                         disabled={loading}
                       />
                     </div>
                   </div>
 
                   {/* Stepper */}
-                  <div className="inline-flex items-center bg-gray-700/50 border border-gray-600 rounded-xl overflow-hidden">
+                  <div className="inline-flex items-center bg-hover border border-line rounded-xl overflow-hidden">
                     <button
                       type="button"
                       onClick={decMin}
                       disabled={loading || minTicketsPerParticipant <= 1}
                       aria-label="Disminuir"
-                      className="px-4 py-3.5 hover:bg-gray-700 disabled:opacity-50"
+                      className="px-4 py-3.5 hover:bg-hover disabled:opacity-50"
                     >
                       <svg viewBox="0 0 24 24" className="w-5 h-5" fill="currentColor"><path d="M5 12h14"></path></svg>
                     </button>
 
-                    <div className="min-w-[64px] text-center px-3 py-3.5 font-semibold text-white select-none">
+                    <div className="min-w-[64px] text-center px-3 py-3.5 font-semibold text-fg select-none">
                       {minTicketsPerParticipant}
                     </div>
 
@@ -856,23 +856,23 @@ export default function CrearSorteoAdminPage() {
                       onClick={incMin}
                       disabled={loading || minTicketsPerParticipant >= maxMinTickets}
                       aria-label="Aumentar"
-                      className="px-4 py-3.5 hover:bg-gray-700 disabled:opacity-50"
+                      className="px-4 py-3.5 hover:bg-hover disabled:opacity-50"
                     >
                       <svg viewBox="0 0 24 24" className="w-5 h-5" fill="currentColor"><path d="M12 5v14M5 12h14"></path></svg>
                     </button>
                   </div>
 
-                  <div className="mt-2 text-xs text-gray-400">
-                    Máxima por usuario: <b className="text-gray-300">{maxMinTickets}</b> {maxMinTickets <= 1 ? "" : "(para asegurar al menos 2 participantes)"}
+                  <div className="mt-2 text-xs text-muted">
+                    Máxima por usuario: <b className="text-muted">{maxMinTickets}</b> {maxMinTickets <= 1 ? "" : "(para asegurar al menos 2 participantes)"}
                     {minTicketsMandatory ? (
-                      <div className="mt-1 text-orange-300">Esta regla será obligatoria.</div>
+                      <div className="mt-1 text-orange-700 dark:text-orange-300">Esta regla será obligatoria.</div>
                     ) : (
                       <div className="mt-1">Esta regla será una sugerencia.</div>
                     )}
                   </div>
 
                   {minTicketsProb != null && totalParticipantsEstimado != null && (
-                    <p className="text-xs text-gray-400 mt-2">
+                    <p className="text-xs text-muted mt-2">
                       Con <b>{minTicketsPerParticipant} ticket(s)</b> y ~<b>{totalParticipantsEstimado}</b> participantes, tu prob. ≈{" "}
                       <b>{minTicketsProb.toFixed(1)}%</b>
                     </p>
@@ -883,12 +883,12 @@ export default function CrearSorteoAdminPage() {
               {/* 🚚 Envío / Entrega */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-200 mb-2">Entrega del premio</label>
-                  <div className="inline-flex bg-gray-700/50 border border-gray-600 rounded-xl overflow-hidden">
+                  <label className="block text-sm font-medium text-fg mb-2">Entrega del premio</label>
+                  <div className="inline-flex bg-hover border border-line rounded-xl overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setFreeShipping(true)}
-                      className={`px-4 py-3.5 text-sm ${freeShipping ? "bg-orange-600 text-white" : "text-gray-200 hover:bg-gray-700"}`}
+                      className={`px-4 py-3.5 text-sm ${freeShipping ? "bg-orange-600 text-white" : "text-fg hover:bg-hover"}`}
                       aria-pressed={freeShipping}
                     >
                       Envío gratis
@@ -896,13 +896,13 @@ export default function CrearSorteoAdminPage() {
                     <button
                       type="button"
                       onClick={() => setFreeShipping(false)}
-                      className={`px-4 py-3.5 text-sm ${!freeShipping ? "bg-orange-600 text-white" : "text-gray-200 hover:bg-gray-700"}`}
+                      className={`px-4 py-3.5 text-sm ${!freeShipping ? "bg-orange-600 text-white" : "text-fg hover:bg-hover"}`}
                       aria-pressed={!freeShipping}
                     >
                       Acordar entrega
                     </button>
                   </div>
-                  <p className="text-xs text-gray-400 mt-2">
+                  <p className="text-xs text-muted mt-2">
                     Esta preferencia se guarda como metadato del sorteo.
                   </p>
                 </div>
@@ -911,11 +911,11 @@ export default function CrearSorteoAdminPage() {
               {/* 🔁 Sorteo en loop */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-200 mb-2">Repetir el sorteo</label>
+                  <label className="block text-sm font-medium text-fg mb-2">Repetir el sorteo</label>
                   <select
                     value={loopTotal}
                     onChange={(e) => setLoopTotal(Number(e.target.value))}
-                    className="w-full md:w-64 bg-gray-700/50 border border-gray-600 rounded-xl px-4 py-3.5 text-white"
+                    className="w-full md:w-64 bg-hover border border-line rounded-xl px-4 py-3.5 text-fg"
                   >
                     <option value={1}>No, un solo sorteo</option>
                     {[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
@@ -924,7 +924,7 @@ export default function CrearSorteoAdminPage() {
                       </option>
                     ))}
                   </select>
-                  <p className="text-xs text-gray-400 mt-2">
+                  <p className="text-xs text-muted mt-2">
                     Ideal para servicios. Cada vez que se completa el cupo y sale el ganador, se abre solo otro sorteo igual,
                     hasta llegar a la cantidad elegida. Cada vuelta tiene su ganador y su entrega por separado.
                   </p>
@@ -933,14 +933,14 @@ export default function CrearSorteoAdminPage() {
 
               {/* Código amigo */}
               <div className="rounded-xl border border-amber-400/30 bg-amber-400/5 p-4 space-y-2">
-                <label className="block text-sm font-medium text-gray-200">¿Tenés un código amigo?</label>
+                <label className="block text-sm font-medium text-fg">¿Tenés un código amigo?</label>
                 {promo ? (
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="rounded-lg bg-emerald-600/20 border border-emerald-400/40 px-3 py-1.5 text-emerald-200 text-sm font-semibold">
+                    <span className="rounded-lg bg-emerald-600/20 border border-emerald-400/40 px-3 py-1.5 text-emerald-800 dark:text-emerald-200 text-sm font-semibold">
                       ✓ {promo.code}
                     </span>
-                    <span className="text-sm text-amber-100">{promo.text}</span>
-                    <button type="button" onClick={() => setPromo(null)} className="text-xs text-gray-400 underline">Quitar</button>
+                    <span className="text-sm text-amber-900 dark:text-amber-100">{promo.text}</span>
+                    <button type="button" onClick={() => setPromo(null)} className="text-xs text-muted underline">Quitar</button>
                   </div>
                 ) : (
                   <div className="flex gap-2">
@@ -948,7 +948,7 @@ export default function CrearSorteoAdminPage() {
                       value={promoInput}
                       onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
                       placeholder="Ej. LANZAMIENTO"
-                      className="flex-1 rounded-lg bg-gray-700/60 border border-gray-600 px-3 py-2 text-white uppercase"
+                      className="flex-1 rounded-lg bg-hover border border-line px-3 py-2 text-fg uppercase"
                     />
                     <button
                       type="button"
@@ -960,12 +960,12 @@ export default function CrearSorteoAdminPage() {
                     </button>
                   </div>
                 )}
-                {promoMsg && <p className="text-xs text-red-300">{promoMsg}</p>}
+                {promoMsg && <p className="text-xs text-red-700 dark:text-red-300">{promoMsg}</p>}
               </div>
 
               {/* INICIO: ahora o programado */}
               <div>
-                <label className="block text-sm font-medium text-gray-200 mb-2">Inicio</label>
+                <label className="block text-sm font-medium text-fg mb-2">Inicio</label>
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { v: "now", t: "▶️ Iniciar ahora", d: "Arranca apenas se aprueba" },
@@ -983,8 +983,8 @@ export default function CrearSorteoAdminPage() {
                       }}
                       className={`rounded-xl border px-4 py-3 text-left transition ${
                         startMode === o.v
-                          ? "border-orange-500 bg-orange-500/15 text-white"
-                          : "border-gray-600 bg-gray-700/40 text-gray-300 hover:bg-gray-700/70"
+                          ? "border-orange-500 bg-orange-500/15 text-fg"
+                          : "border-line bg-hover text-muted hover:bg-hover"
                       }`}
                     >
                       <div className="font-semibold">{o.t}</div>
@@ -998,12 +998,12 @@ export default function CrearSorteoAdminPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label className="block text-sm font-medium text-gray-200">Fecha de inicio</label>
-                    <span className="text-[11px] px-2 py-0.5 rounded bg-gray-700 text-gray-300 border border-gray-600">{tzBadge()}</span>
+                    <label className="block text-sm font-medium text-fg">Fecha de inicio</label>
+                    <span className="text-[11px] px-2 py-0.5 rounded bg-hover text-muted border border-line">{tzBadge()}</span>
                   </div>
                   <input
                     type="date"
-                    className="w-full bg-gray-700/50 border border-gray-600 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-white"
+                    className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg"
                     value={startsDate}
                     onChange={(e) => {
                       const v = e.target.value;
@@ -1013,31 +1013,31 @@ export default function CrearSorteoAdminPage() {
                     min={todayArStr}
                     disabled={loading}
                   />
-                  <p className="text-xs text-gray-400 mt-2">
+                  <p className="text-xs text-muted mt-2">
                     Elegí un día futuro y el horario de inicio.
                   </p>
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label className={`block text-sm font-medium ${isFutureStartDay ? "text-gray-200" : "text-gray-500"}`}>
+                    <label className={`block text-sm font-medium ${isFutureStartDay ? "text-fg" : "text-subtle"}`}>
                       Horario de inicio (solo si la fecha es futura)
                     </label>
-                    <span className="text-[11px] px-2 py-0.5 rounded bg-gray-700 text-gray-300 border border-gray-600">{tzBadge()}</span>
+                    <span className="text-[11px] px-2 py-0.5 rounded bg-hover text-muted border border-line">{tzBadge()}</span>
                   </div>
                   <input
                     type="time"
-                    className={`w-full bg-gray-700/50 border ${isFutureStartDay ? "border-gray-600" : "border-gray-700"} rounded-xl px-4 py-3.5 focus:ring-2 ${isFutureStartDay ? "focus:ring-orange-500 focus:border-orange-500" : "focus:ring-gray-700 focus:border-gray-700"} text-white placeholder-gray-400`}
+                    className={`w-full bg-hover border ${isFutureStartDay ? "border-line" : "border-line"} rounded-xl px-4 py-3.5 focus:ring-2 ${isFutureStartDay ? "focus:ring-orange-500 focus:border-orange-500" : "focus:ring-line focus:border-line"} text-fg placeholder:text-subtle`}
                     value={startsTime}
                     onChange={(e) => setStartsTime(e.target.value)}
                     disabled={loading || !isFutureStartDay}
                   />
                   {isFutureStartDay ? (
-                    <p className="text-xs text-gray-400 mt-2">
+                    <p className="text-xs text-muted mt-2">
                       Requerido para programar el inicio en un día futuro.
                     </p>
                   ) : (
-                    <p className="text-xs text-gray-500 mt-2">
+                    <p className="text-xs text-subtle mt-2">
                       Se habilita al elegir una fecha posterior a hoy.
                     </p>
                   )}
@@ -1049,18 +1049,18 @@ export default function CrearSorteoAdminPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="md:col-span-2">
                   <div className="flex items-center justify-between mb-2">
-                    <label className="block text-sm font-medium text-gray-200">Fecha de finalización (opcional)</label>
-                    <span className="text-[11px] px-2 py-0.5 rounded bg-gray-700 text-gray-300 border border-gray-600">{tzBadge()}</span>
+                    <label className="block text-sm font-medium text-fg">Fecha de finalización (opcional)</label>
+                    <span className="text-[11px] px-2 py-0.5 rounded bg-hover text-muted border border-line">{tzBadge()}</span>
                   </div>
                   <input
                     type="datetime-local"
-                    className="w-full bg-gray-700/50 border border-gray-600 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-white"
+                    className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg"
                     value={endsAt}
                     onChange={(e) => setEndsAt(e.target.value)}
                     disabled={loading}
                     min={minEndInputAR}
                   />
-                  <p className="text-xs text-gray-400 mt-2">
+                  <p className="text-xs text-muted mt-2">
                     Debe ser futura. Si programaste inicio futuro, la finalización debe ser posterior al inicio.
                   </p>
                 </div>
@@ -1069,17 +1069,17 @@ export default function CrearSorteoAdminPage() {
               {/* Video YouTube (opcional) */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label className="block text-sm font-medium text-gray-200">
+                  <label className="block text-sm font-medium text-fg">
                     Enlace de YouTube (opcional)
                   </label>
-                  <span className="text-xs text-gray-400">
+                  <span className="text-xs text-muted">
                     Sugerido: poner el video como <b>Oculto (Unlisted)</b>, no Privado.
                   </span>
                 </div>
                 <input
                   type="url"
                   placeholder="https://www.youtube.com/watch?v=XXXXXXXXXXX"
-                  className="w-full bg-gray-700/50 border border-gray-600 rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-white placeholder-gray-400"
+                  className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg placeholder:text-subtle"
                   value={youtubeUrl}
                   onChange={(e) => {
                     setYoutubeUrl(e.target.value);
@@ -1087,11 +1087,11 @@ export default function CrearSorteoAdminPage() {
                   }}
                   disabled={loading}
                 />
-                {youtubeError && <p className="mt-2 text-sm text-red-300">{youtubeError}</p>}
+                {youtubeError && <p className="mt-2 text-sm text-red-700 dark:text-red-300">{youtubeError}</p>}
 
                 {youtubeUrl.trim() && isValidYouTubeUrl(youtubeUrl.trim()) && (
                   <div className="mt-3">
-                    <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-gray-700 bg-black">
+                    <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-line bg-app">
                       <iframe
                         src={toEmbedUrl(youtubeUrl.trim())}
                         className="absolute inset-0 w-full h-full"
@@ -1101,7 +1101,7 @@ export default function CrearSorteoAdminPage() {
                         title="Vista previa del video"
                       />
                     </div>
-                    <p className="text-xs text-gray-400 mt-2">
+                    <p className="text-xs text-muted mt-2">
                       Si el video es <b>Privado</b>, no se podrá reproducir aquí. Usá <b>Oculto</b> y compartí el link.
                     </p>
                   </div>
@@ -1117,8 +1117,8 @@ export default function CrearSorteoAdminPage() {
                     setCroppedDataUrl("");
                   }}
                 />
-                {imageError && <p className="mt-2 text-sm text-red-300">{imageError}</p>}
-                {uploading && <p className="mt-2 text-xs text-gray-400">Subiendo y optimizando imagen…</p>}
+                {imageError && <p className="mt-2 text-sm text-red-700 dark:text-red-300">{imageError}</p>}
+                {uploading && <p className="mt-2 text-xs text-muted">Subiendo y optimizando imagen…</p>}
               </div>
 
               {/* Términos */}
@@ -1128,14 +1128,14 @@ export default function CrearSorteoAdminPage() {
                   type="checkbox"
                   checked={termsAccepted}
                   onChange={(e) => setTermsAccepted(e.target.checked)}
-                  className="mt-1 h-4 w-4 text-orange-600 rounded border-gray-600"
+                  className="mt-1 h-4 w-4 text-orange-600 rounded border-line"
                   disabled={loading}
                 />
-                <label htmlFor="termsAccepted" className="text-sm text-gray-300">
+                <label htmlFor="termsAccepted" className="text-sm text-muted">
                   Acepto los{" "}
                   <button
                     type="button"
-                    className="text-orange-400 hover:underline"
+                    className="text-orange-600 dark:text-orange-400 hover:underline"
                     onClick={() => setTermsOpen(true)}
                   >
                     términos y condiciones
@@ -1145,7 +1145,7 @@ export default function CrearSorteoAdminPage() {
               </div>
 
               {/* Botones */}
-              <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-gray-700">
+              <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-line">
                 <button
                   type="submit"
                   disabled={loading || !canSubmit}
@@ -1164,7 +1164,7 @@ export default function CrearSorteoAdminPage() {
                   type="button"
                   onClick={() => router.push("/mis-sorteos")}
                   disabled={loading}
-                  className="px-6 py-3.5 border border-gray-600 text-gray-300 rounded-xl font-medium hover:bg-gray-700/50 focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 focus:ring-offset-gray-900 disabled:bg-gray-800/50 disabled:cursor-not-allowed transition-all"
+                  className="px-6 py-3.5 border border-line text-muted rounded-xl font-medium hover:bg-hover focus:ring-2 focus:ring-fg/20 focus:ring-offset-2 focus:ring-offset-gray-900 disabled:bg-hover disabled:cursor-not-allowed transition-all"
                 >
                   Cancelar
                 </button>
@@ -1194,7 +1194,7 @@ export default function CrearSorteoAdminPage() {
                     setFreeShipping(false);
                   }}
                   disabled={loading}
-                  className="px-4 py-3.5 text-gray-400 hover:text-white hover:bg-gray-700/50 rounded-xl transition-all"
+                  className="px-4 py-3.5 text-muted hover:text-fg hover:bg-hover rounded-xl transition-all"
                   title="Limpiar formulario"
                 >
                   Limpiar
@@ -1204,10 +1204,10 @@ export default function CrearSorteoAdminPage() {
           </div>
 
           {/* Tips */}
-          <div className="px-8 pb-6 bg-gray-800/30 border-t border-gray-700">
-            <div className="flex items-start p-4 bg-gray-700/30 rounded-xl border border-gray-600">
+          <div className="px-8 pb-6 bg-card border-t border-line">
+            <div className="flex items-start p-4 bg-hover rounded-xl border border-line">
               <div className="flex-shrink-0 mt-0.5">
-                <svg className="h-5 w-5 text-orange-400" fill="currentColor" viewBox="0 0 20 20">
+                <svg className="h-5 w-5 text-orange-600 dark:text-orange-400" fill="currentColor" viewBox="0 0 20 20">
                   <path
                     fillRule="evenodd"
                     d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
@@ -1216,8 +1216,8 @@ export default function CrearSorteoAdminPage() {
                 </svg>
               </div>
               <div className="ml-3 flex-1">
-                <p className="text-sm font-medium text-orange-200">Consejos para sorteos exitosos</p>
-                <ul className="mt-1 text-sm text-gray-300 space-y-1">
+                <p className="text-sm font-medium text-orange-800 dark:text-orange-200">Consejos para sorteos exitosos</p>
+                <ul className="mt-1 text-sm text-muted space-y-1">
                   <li className="flex items-start">
                     <span className="h-1.5 w-1.5 bg-orange-400 rounded-full mt-1.5 mr-2 flex-shrink-0"></span>
                     <span>Usá títulos claros y una buena imagen del premio. Podés recortarla en 1:1, 4:3 o 16:9.</span>

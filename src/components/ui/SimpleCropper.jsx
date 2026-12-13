@@ -217,18 +217,18 @@ export default function SimpleCropper({
 
   return (
     <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm grid place-items-center p-4">
-      <div className="w-full max-w-xl bg-gray-900 border border-gray-700 rounded-2xl overflow-hidden">
+      <div className="w-full max-w-xl bg-elev text-fg border border-line rounded-2xl overflow-hidden">
         {/* Header */}
-        <div className="px-4 py-3 border-b border-gray-800 flex items-center justify-between">
-          <h3 className="text-gray-100 font-semibold">Recortar imagen</h3>
-          <button onClick={onClose} className="px-3 py-1 bg-gray-800 rounded-lg hover:bg-gray-700">
+        <div className="px-4 py-3 border-b border-line flex items-center justify-between">
+          <h3 className="text-fg font-semibold">Recortar imagen</h3>
+          <button onClick={onClose} className="px-3 py-1 bg-card rounded-lg hover:bg-hover">
             Cerrar
           </button>
         </div>
 
         {/* Selector de aspecto */}
-        <div className="px-4 py-3 border-b border-gray-800 flex items-center gap-2">
-          <span className="text-sm text-gray-300 mr-2">Relación:</span>
+        <div className="px-4 py-3 border-b border-line flex items-center gap-2">
+          <span className="text-sm text-muted mr-2">Relación:</span>
           {["1:1", "4:3", "16:9"].map((r) => (
             <button
               key={r}
@@ -240,13 +240,13 @@ export default function SimpleCropper({
               className={`px-3 py-1.5 rounded-lg text-sm border ${
                 ratioKey === r
                   ? "bg-orange-600 text-white border-orange-600"
-                  : "bg-gray-800 text-gray-200 border-gray-700 hover:bg-gray-700"
+                  : "bg-card text-fg border-line hover:bg-hover"
               }`}
             >
               {r}
             </button>
           ))}
-          <div className="ml-auto text-xs text-gray-400">
+          <div className="ml-auto text-xs text-muted">
             Salida: {outW}×{Math.round(outH)} px
           </div>
         </div>
@@ -264,12 +264,12 @@ export default function SimpleCropper({
             onTouchMove={onTouchMove}
             onTouchEnd={onTouchEnd}
           >
-            <canvas ref={canvasRef} className="bg-black rounded-xl w-full h-full block" />
+            <canvas ref={canvasRef} className="bg-app rounded-xl w-full h-full block" />
           </div>
 
           {/* Zoom */}
           <div className="mt-4 flex items-center gap-3">
-            <span className="text-sm text-gray-300 w-16">Zoom</span>
+            <span className="text-sm text-muted w-16">Zoom</span>
             <input
               type="range"
               min={1}
@@ -279,12 +279,12 @@ export default function SimpleCropper({
               onChange={(e) => setZoom(parseFloat(e.target.value))}
               className="flex-1"
             />
-            <span className="text-sm text-gray-400 w-10 text-right">{zoom.toFixed(2)}x</span>
+            <span className="text-sm text-muted w-10 text-right">{zoom.toFixed(2)}x</span>
           </div>
 
           {/* Aviso de tamaño insuficiente */}
           {!canApply && (
-            <div className="mt-3 p-3 rounded-lg border border-amber-700 bg-amber-900/30 text-amber-200 text-sm">
+            <div className="mt-3 p-3 rounded-lg border border-amber-700 bg-amber-500/15 text-amber-800 dark:text-amber-200 text-sm">
               El recorte resultante es muy chico para esta relación. Probá bajar el zoom o usar otra imagen.
               (Mínimo recomendado: {minOutputWidth}px de ancho efectivo)
             </div>
@@ -292,14 +292,14 @@ export default function SimpleCropper({
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-3 border-t border-gray-800 flex justify-end gap-3">
-          <button onClick={onClose} className="px-4 py-2 rounded-lg border border-gray-700 text-gray-300 hover:bg-gray-800">
+        <div className="px-4 py-3 border-t border-line flex justify-end gap-3">
+          <button onClick={onClose} className="px-4 py-2 rounded-lg border border-line text-muted hover:bg-hover">
             Cancelar
           </button>
           <button
             onClick={handleConfirm}
             disabled={!canApply}
-            className={`px-4 py-2 rounded-lg ${canApply ? "bg-orange-600 hover:bg-orange-700 text-white" : "bg-gray-700 text-gray-300 cursor-not-allowed"}`}
+            className={`px-4 py-2 rounded-lg ${canApply ? "bg-orange-600 hover:bg-orange-700 text-white" : "bg-hover text-muted cursor-not-allowed"}`}
           >
             Aplicar recorte
           </button>

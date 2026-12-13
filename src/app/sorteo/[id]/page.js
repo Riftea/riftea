@@ -380,7 +380,7 @@ function MediaCarousel({ imageUrl, youtubeEmbedUrl, title = "Sorteo" }) {
                     unoptimized
                   />
                   <div className="absolute inset-0 grid place-items-center">
-                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-black/60 text-fg text-xs">
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-black/60 text-white text-xs">
                       ▶
                     </span>
                   </div>
@@ -1507,7 +1507,7 @@ export default function SorteoPage() {
                         />
                         {raffle?.owner?.verified && (
                           <div className="absolute -top-1 -right-1 w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
-                            <svg className="w-3 h-3 text-fg" fill="currentColor" viewBox="0 0 20 20">
+                            <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
                               <path
                                 fillRule="evenodd"
                                 d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"

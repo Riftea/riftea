@@ -392,7 +392,7 @@ export default function MisSorteosContent() {
 
   if (loading)
     return (
-      <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-app app-glow flex items-center justify-center p-4">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-indigo-600 mx-auto mb-4"></div>
           <h2 className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-purple-600">
@@ -404,9 +404,9 @@ export default function MisSorteosContent() {
 
   if (error)
     return (
-      <div className="min-h-screen bg-gradient-to-br from-red-50 to-pink-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-app app-glow flex items-center justify-center p-4">
         <div className="text-center max-w-md">
-          <div className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-lg mb-4">
+          <div className="bg-red-100 dark:bg-red-500/15 border-l-4 border-red-500 text-red-700 dark:text-red-300 p-4 rounded-lg mb-4">
             <div className="flex">
               <div className="ml-3">
                 <p className="font-medium">Error</p>
@@ -456,17 +456,17 @@ export default function MisSorteosContent() {
         }
       `}</style>
 
-      <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-50 py-8 px-4 sm:px-6 lg:px-8">
+      <div className="min-h-screen bg-app app-glow py-8 px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto">
           {/* Header */}
-          <div className="relative mb-4 bg-white/80 backdrop-blur-lg rounded-2xl shadow-xl overflow-hidden border border-white/20">
+          <div className="relative mb-4 bg-white/80 dark:bg-white/[0.04] backdrop-blur-lg rounded-2xl shadow-xl overflow-hidden border border-line">
             <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/10 to-purple-500/10"></div>
             <div className="relative flex items-center justify-between p-6">
               <div>
                 <h1 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-purple-700">
                   Mis Sorteos
                 </h1>
-                <p className="text-gray-600 mt-1">
+                <p className="text-muted mt-1">
                   {isSuperAdmin && asUser
                     ? "Viendo los sorteos del perfil seleccionado (incluye privados)"
                     : "Administra y comparte tus sorteos"}
@@ -489,7 +489,7 @@ export default function MisSorteosContent() {
 
           {/* Filtros por estado */}
           <div className="mb-6">
-            <div className="inline-flex bg-white/80 backdrop-blur-lg rounded-xl shadow border border-white/20 overflow-hidden">
+            <div className="inline-flex bg-white/80 dark:bg-white/[0.04] backdrop-blur-lg rounded-xl shadow border border-line overflow-hidden">
               {[
                 { key: "todos", label: "Todos" },
                 { key: "activos", label: "Activos" },
@@ -501,7 +501,7 @@ export default function MisSorteosContent() {
                     key={t.key}
                     onClick={() => setEstadoAndURL(t.key)}
                     className={`px-4 py-2 text-sm font-medium transition-colors ${
-                      active ? "bg-indigo-600 text-white" : "text-gray-700 hover:bg-gray-100"
+                      active ? "bg-indigo-600 text-white" : "text-fg hover:bg-hover"
                     } ${i !== 0 ? "border-l border-gray-200/70" : ""}`}
                   >
                     {t.label}
@@ -513,10 +513,10 @@ export default function MisSorteosContent() {
 
           {/* Banner de impersonación */}
           {isSuperAdmin && asUser && (
-            <div className="mb-6 p-4 bg-blue-50 border border-blue-200 text-blue-800 rounded-xl flex items-center justify-between">
+            <div className="mb-6 p-4 bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 text-blue-800 dark:text-blue-200 rounded-xl flex items-center justify-between">
               <div>
                 <strong>Viendo como:</strong>{" "}
-                <code className="px-1.5 py-0.5 bg-white/70 border border-blue-200 rounded">{asUser}</code>{" "}
+                <code className="px-1.5 py-0.5 bg-white/70 dark:bg-white/[0.04] border border-blue-200 dark:border-blue-500/30 rounded">{asUser}</code>{" "}
                 <span className="text-sm">(incluye sorteos privados)</span>
               </div>
               <button
@@ -533,10 +533,10 @@ export default function MisSorteosContent() {
             <div
               className={`mb-6 p-4 rounded-xl border-l-4 transition-all duration-300 transform ${
                 msgType === "success"
-                  ? "bg-green-50 border-green-500 text-green-700 animate-fadeIn"
+                  ? "bg-green-50 dark:bg-green-500/10 border-green-500 text-green-700 dark:text-green-300 animate-fadeIn"
                   : msgType === "error"
-                  ? "bg-red-50 border-red-500 text-red-600 animate-fadeIn"
-                  : "bg-blue-50 border-blue-500 text-blue-700 animate-fadeIn"
+                  ? "bg-red-50 dark:bg-red-500/10 border-red-500 text-red-600 dark:text-red-400 animate-fadeIn"
+                  : "bg-blue-50 dark:bg-blue-500/10 border-blue-500 text-blue-700 dark:text-blue-300 animate-fadeIn"
               }`}
             >
               <div className="flex">
@@ -549,8 +549,8 @@ export default function MisSorteosContent() {
 
           {/* Lista */}
           {rafflesFiltradas.length === 0 ? (
-            <div className="text-center py-12 bg-white/80 backdrop-blur-sm rounded-2xl shadow-lg border border-white/20">
-              <div className="text-gray-400 mb-4">
+            <div className="text-center py-12 bg-white/80 dark:bg-white/[0.04] backdrop-blur-sm rounded-2xl shadow-lg border border-line">
+              <div className="text-subtle mb-4">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path
                     strokeLinecap="round"
@@ -560,8 +560,8 @@ export default function MisSorteosContent() {
                   />
                 </svg>
               </div>
-              <h3 className="text-lg font-medium text-gray-900">No hay sorteos para mostrar</h3>
-              <p className="mt-1 text-gray-500">Crea un sorteo para comenzar</p>
+              <h3 className="text-lg font-medium text-fg">No hay sorteos para mostrar</h3>
+              <p className="mt-1 text-muted">Crea un sorteo para comenzar</p>
               <div className="mt-6">
                 <button
                   onClick={() => router.push("/admin/crear-sorteo")}
@@ -587,24 +587,24 @@ export default function MisSorteosContent() {
                 const status = String(r?.status || "").toUpperCase();
                 const statusChip =
                   ACTIVE_STATES.has(status)
-                    ? { text: "Activo", cls: "bg-emerald-50 text-emerald-700" }
+                    ? { text: "Activo", cls: "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" }
                     : FINISHED_STATES.has(status)
-                    ? { text: "Finalizado", cls: "bg-amber-50 text-amber-700" }
+                    ? { text: "Finalizado", cls: "bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300" }
                     : status === "DRAFT"
-                    ? { text: "Borrador", cls: "bg-gray-100 text-gray-700" }
-                    : { text: status, cls: "bg-indigo-50 text-indigo-700" };
+                    ? { text: "Borrador", cls: "bg-hover text-fg" }
+                    : { text: status, cls: "bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300" };
 
                 return (
                   <div
                     key={r.id}
-                    className="group relative bg-white/80 backdrop-blur-sm rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 border border-white/20 overflow-hidden"
+                    className="group relative bg-white/80 dark:bg-white/[0.04] backdrop-blur-sm rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 border border-line overflow-hidden"
                   >
-                    <div className="absolute inset-0 bg-gradient-to-r from-indigo-50/0 to-purple-50/0 group-hover:from-indigo-50/50 group-hover:to-purple-50/50 transition-all duration-300"></div>
+                    <div className="absolute inset-0 bg-gradient-to-r from-indigo-50/0 to-purple-50/0 group-hover:from-indigo-50/50 group-hover:to-purple-50/50 dark:group-hover:from-indigo-500/5 dark:group-hover:to-purple-500/5 transition-all duration-300"></div>
                     <div className="relative p-6">
                       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="text-lg font-bold text-gray-900 truncate group-hover:text-indigo-600 transition-colors">
+                            <h3 className="text-lg font-bold text-fg truncate group-hover:text-indigo-600 transition-colors">
                               {r.title}
                             </h3>
 
@@ -615,7 +615,7 @@ export default function MisSorteosContent() {
                             )}
 
                             {r.isFeatured && (
-                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-200">
                                 Destacado
                               </span>
                             )}
@@ -625,16 +625,16 @@ export default function MisSorteosContent() {
                             </span>
                           </div>
 
-                          <p className="mt-1 text-gray-600 text-sm line-clamp-2">{r.description}</p>
+                          <p className="mt-1 text-muted text-sm line-clamp-2">{r.description}</p>
 
                           <div className="mt-3 flex flex-wrap gap-3 text-xs">
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">
                               <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                               </svg>
                               Tickets: {r._count?.tickets ?? 0}
                             </span>
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300">
                               <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path
                                   strokeLinecap="round"
@@ -647,7 +647,7 @@ export default function MisSorteosContent() {
                             </span>
 
                             {typeof derivedUnitPrice === "number" && (
-                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                   <path
                                     strokeLinecap="round"
@@ -661,7 +661,7 @@ export default function MisSorteosContent() {
                             )}
 
                             {r.endsAt && (
-                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700">
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300">
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
@@ -674,11 +674,11 @@ export default function MisSorteosContent() {
                         <div className="flex flex-col sm:flex-row sm:items-center gap-2 min-w-[200px]">
                           <Link
                             href={`/sorteo/${r.id}`}
-                            className="group/view inline-flex items-center justify-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 transition-all duration-200 hover:shadow focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                            className="group/view inline-flex items-center justify-center px-4 py-2 border border-line shadow-sm text-sm font-medium rounded-lg text-fg bg-card hover:bg-hover transition-all duration-200 hover:shadow focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
                           >
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
-                              className="h-4 w-4 mr-2 text-gray-500 group-hover/view:text-indigo-600 transition-colors"
+                              className="h-4 w-4 mr-2 text-muted group-hover/view:text-indigo-600 transition-colors"
                               fill="none"
                               viewBox="0 0 24 24"
                               stroke="currentColor"
@@ -713,7 +713,7 @@ export default function MisSorteosContent() {
                           ) : (
                             <button
                               disabled
-                              className="group/edit inline-flex items-center justify-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg text-gray-400 bg-gray-50 cursor-not-allowed"
+                              className="group/edit inline-flex items-center justify-center px-4 py-2 border border-line text-sm font-medium rounded-lg text-subtle bg-app cursor-not-allowed"
                               title="No tenés permisos para editar este sorteo"
                             >
                               <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-2 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -780,7 +780,7 @@ export default function MisSorteosContent() {
                           ) : (
                             <button
                               disabled
-                              className="group/delete inline-flex items-center justify-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg text-gray-400 bg-gray-50 cursor-not-allowed"
+                              className="group/delete inline-flex items-center justify-center px-4 py-2 border border-line text-sm font-medium rounded-lg text-subtle bg-app cursor-not-allowed"
                               title="No se puede eliminar: hay participantes o no tenés permisos"
                             >
                               <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-2 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -801,10 +801,10 @@ export default function MisSorteosContent() {
           {/* Modal Compartir */}
           {shareOpen && (
             <div className="fixed inset-0 z-50 overflow-y-auto" aria-modal="true" role="dialog">
-              <div className="fixed inset-0 bg-black bg-opacity-50 transition-opacity duration-300" onClick={closeShare}></div>
+              <div className="fixed inset-0 bg-black/50 transition-opacity duration-300" onClick={closeShare}></div>
               <div className="min-h-screen flex items-center justify-center p-4">
                 <div className="relative w-full max-w-md transform transition-all duration-300 ease-out">
-                  <div className="bg-white rounded-2xl shadow-2xl overflow-hidden">
+                  <div className="bg-elev text-fg rounded-2xl shadow-2xl overflow-hidden">
                     <div className="bg-gradient-to-r from-indigo-600 to-purple-600 p-5">
                       <div className="flex items-start justify-between">
                         <h2 className="text-xl font-bold text-white">Compartir sorteo</h2>
@@ -824,15 +824,15 @@ export default function MisSorteosContent() {
                     <div className="p-6">
                       {shareRaffle && (
                         <div className="mb-5">
-                          <div className="font-bold text-gray-800 text-lg mb-1">{shareRaffle.title}</div>
-                          <div className="text-gray-500 text-sm break-all bg-gray-50 p-3 rounded-lg border border-gray-100">
+                          <div className="font-bold text-fg text-lg mb-1">{shareRaffle.title}</div>
+                          <div className="text-muted text-sm break-all bg-app p-3 rounded-lg border border-line">
                             {shareUrl}
                           </div>
                         </div>
                       )}
 
                       <div className="mb-6 flex justify-center">
-                        <div ref={qrWrapRef} className="p-4 bg-white rounded-xl shadow-inner border border-gray-100">
+                        <div ref={qrWrapRef} className="p-4 bg-card rounded-xl shadow-inner border border-line">
                           {qrDataUrl ? (
                             <Image
                               src={qrDataUrl}
@@ -844,10 +844,10 @@ export default function MisSorteosContent() {
                               priority
                             />
                           ) : (
-                            <div className="w-44 h-44 flex items-center justify-center border-2 border-dashed border-gray-300 rounded-xl">
+                            <div className="w-44 h-44 flex items-center justify-center border-2 border-dashed border-line rounded-xl">
                               <div className="text-center">
                                 <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-indigo-500 mx-auto mb-2"></div>
-                                <span className="text-sm text-gray-500">Generando QR</span>
+                                <span className="text-sm text-muted">Generando QR</span>
                               </div>
                             </div>
                           )}
@@ -860,7 +860,7 @@ export default function MisSorteosContent() {
                           disabled={copying || !shareUrl}
                           className={`w-full py-3 px-4 rounded-xl font-medium transition-all duration-200 transform hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-offset-2 ${
                             copying
-                              ? "bg-gray-300 text-gray-600 cursor-not-allowed"
+                              ? "bg-gray-300 text-muted cursor-not-allowed"
                               : "bg-indigo-600 text-white hover:bg-indigo-700 focus:ring-indigo-500"
                           }`}
                         >
@@ -890,7 +890,7 @@ export default function MisSorteosContent() {
                           href={shareUrl || "#"}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-full py-3 px-4 rounded-xl font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-all duration-200 text-center"
+                          className="w-full py-3 px-4 rounded-xl font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-500/10 hover:bg-indigo-100 dark:hover:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 transition-all duration-200 text-center"
                         >
                           <span className="flex items-center justify-center">
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -910,8 +910,8 @@ export default function MisSorteosContent() {
                           disabled={!qrDataUrl}
                           className={`w-full py-3 px-4 rounded-xl font-medium transition-all duration-200 text-center ${
                             qrDataUrl
-                              ? "text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200"
-                              : "text-gray-400 bg-gray-50 border border-gray-200 cursor-not-allowed"
+                              ? "text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-500/10 hover:bg-purple-100 dark:hover:bg-purple-500/15 border border-purple-200 dark:border-purple-500/30"
+                              : "text-subtle bg-app border border-line cursor-not-allowed"
                           }`}
                         >
                           <span className="flex items-center justify-center">
@@ -925,7 +925,7 @@ export default function MisSorteosContent() {
 
                       {shareUrl && (
                         <div className="mt-4">
-                          <div className="text-sm text-gray-600 mb-2">Compartir en:</div>
+                          <div className="text-sm text-muted mb-2">Compartir en:</div>
                           {(() => {
                             const links = getShareLinks({ url: shareUrl, title: shareRaffle?.title || "Sorteo" });
                             return (
@@ -942,7 +942,7 @@ export default function MisSorteosContent() {
                                 <a href={links.telegram} target="_blank" rel="noopener noreferrer" className="px-3 py-2 text-sm rounded bg-cyan-600 text-white hover:bg-cyan-700 transition-colors">
                                   Telegram
                                 </a>
-                                <a href={links.email} className="px-3 py-2 text-sm rounded bg-gray-100 text-gray-800 border hover:bg-gray-200 transition-colors">
+                                <a href={links.email} className="px-3 py-2 text-sm rounded bg-hover text-fg border border-line hover:bg-black/10 dark:hover:bg-white/10 transition-colors">
                                   Email
                                 </a>
                               </div>
@@ -951,10 +951,10 @@ export default function MisSorteosContent() {
                         </div>
                       )}
 
-                      <div className="text-center py-3 bg-gray-50 rounded-lg border border-gray-100 mt-4">
-                        <div className="text-sm text-gray-600">
+                      <div className="text-center py-3 bg-app rounded-lg border border-line mt-4">
+                        <div className="text-sm text-muted">
                           Copias del enlace:{" "}
-                          <span className="font-bold text-indigo-600 transition-all duration-300 hover:scale-105 inline-block">
+                          <span className="font-bold text-indigo-600 dark:text-indigo-400 transition-all duration-300 hover:scale-105 inline-block">
                             {copyCount}
                           </span>
                         </div>

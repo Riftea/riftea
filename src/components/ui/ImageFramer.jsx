@@ -188,8 +188,8 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-gray-200">{label}</span>
-        {src && <span className="text-xs text-gray-400">Arrastrá para encuadrar · ruedita para zoom</span>}
+        <span className="text-sm font-medium text-fg">{label}</span>
+        {src && <span className="text-xs text-muted">Arrastrá para encuadrar · ruedita para zoom</span>}
       </div>
 
       <div
@@ -204,8 +204,8 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
         onDragLeave={() => setOver(false)}
         onDrop={onDrop}
         className={`group relative aspect-square w-full max-w-sm overflow-hidden rounded-2xl border-2 select-none touch-none ${
-          over ? "border-orange-400 ring-4 ring-orange-400/30" : showing ? "border-gray-600" : "border-dashed border-gray-600"
-        } ${src ? "cursor-grab active:cursor-grabbing bg-white" : "cursor-pointer bg-gray-800/50"} ${disabled ? "opacity-50 pointer-events-none" : ""}`}
+          over ? "border-orange-400 ring-4 ring-orange-400/30" : showing ? "border-line" : "border-dashed border-line"
+        } ${src ? "cursor-grab active:cursor-grabbing bg-white" : "cursor-pointer bg-card"} ${disabled ? "opacity-50 pointer-events-none" : ""}`}
         title={src ? "Arrastrá para encuadrar" : "Hacé clic para elegir una imagen, o soltala acá"}
       >
         {src ? (
@@ -231,10 +231,10 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
           // eslint-disable-next-line @next/next/no-img-element
           <img src={initialUrl} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover pointer-events-none" />
         ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-center text-gray-300 px-6">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-center text-muted px-6">
             <span className="text-4xl">🖼️</span>
             <b>Hacé clic o soltá una imagen</b>
-            <span className="text-xs text-gray-400">También podés pegarla con Ctrl+V</span>
+            <span className="text-xs text-muted">También podés pegarla con Ctrl+V</span>
           </div>
         )}
 
@@ -276,7 +276,7 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
 
       {src && nat.w > 0 && (
         <div className="flex max-w-sm items-center gap-3">
-          <span className="text-xs text-gray-400">−</span>
+          <span className="text-xs text-muted">−</span>
           <input
             type="range"
             min={1}
@@ -287,10 +287,10 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
             className="flex-1 accent-orange-500"
             aria-label="Zoom"
           />
-          <span className="text-xs text-gray-400">+</span>
+          <span className="text-xs text-muted">+</span>
         </div>
       )}
-      {msg && <p className="text-xs text-amber-300">{msg}</p>}
+      {msg && <p className="text-xs text-amber-700 dark:text-amber-300">{msg}</p>}
 
       <input
         ref={inputRef}
