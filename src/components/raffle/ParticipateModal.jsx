@@ -498,14 +498,14 @@ export default function ParticipateModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="pm-title"
-        className="bg-gradient-to-br from-purple-900/95 via-blue-900/95 to-indigo-900/95 backdrop-blur-lg rounded-3xl border border-white/20 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden"
+        className="bg-elev dark:bg-gradient-to-br dark:from-purple-900/95 dark:via-blue-900/95 dark:to-indigo-900/95 backdrop-blur-lg rounded-3xl border border-line text-fg shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-6 border-b border-white/10">
+        <div className="p-6 border-b border-line">
           <div className="flex justify-between items-center">
             <div>
-              <h2 id="pm-title" className="text-2xl font-bold text-white mb-1">
+              <h2 id="pm-title" className="text-2xl font-bold text-fg mb-1">
                 {`Participar por ${prettyTitle}`}
               </h2>
             </div>
@@ -516,7 +516,7 @@ export default function ParticipateModal({
                 handleClose();
               }}
               disabled={participating}
-              className="text-white/60 hover:text-white transition-colors disabled:opacity-50"
+              className="text-muted hover:text-fg transition-colors disabled:opacity-50"
               aria-label="Cerrar"
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -540,8 +540,8 @@ export default function ParticipateModal({
               <div className="flex items-start gap-3">
                 <span className="text-2xl">⏳</span>
                 <div>
-                  <h4 className="text-yellow-300 font-bold mb-1">Participación deshabilitada</h4>
-                  <p className="text-yellow-200/80 text-sm">
+                  <h4 className="text-yellow-700 dark:text-yellow-300 font-bold mb-1">Participación deshabilitada</h4>
+                  <p className="text-yellow-800 dark:text-yellow-200/80 text-sm">
                     Este sorteo ya fue programado o finalizado. No se pueden agregar más participaciones.
                   </p>
                 </div>
@@ -555,7 +555,7 @@ export default function ParticipateModal({
               <div className="flex items-start gap-3">
                 <span className="text-2xl">⚠️</span>
                 <div>
-                  <h4 className="text-amber-200 font-bold mb-1">Límite alcanzado</h4>
+                  <h4 className="text-amber-800 dark:text-amber-200 font-bold mb-1">Límite alcanzado</h4>
                   <p className="text-amber-100/90 text-sm">
                     {capAlert}
                   </p>
@@ -568,7 +568,7 @@ export default function ParticipateModal({
           {!isDrawLocked && loading && (
             <div className="text-center py-6">
               <div className="animate-spin w-8 h-8 border-4 border-white/30 border-t-white rounded-full mx-auto mb-4"></div>
-              <p className="text-white/70">Cargando tus tickets...</p>
+              <p className="text-muted">Cargando tus tickets...</p>
             </div>
           )}
 
@@ -576,8 +576,8 @@ export default function ParticipateModal({
           {!isDrawLocked && !loading && error && userTickets.length === 0 && (
             <div className="text-center py-6">
               <div className="text-6xl mb-4">⚠️</div>
-              <h3 className="text-xl font-bold text-white mb-2">Error al cargar tickets</h3>
-              <p className="text-white/70 mb-6 text-sm">{error}</p>
+              <h3 className="text-xl font-bold text-fg mb-2">Error al cargar tickets</h3>
+              <p className="text-muted mb-6 text-sm">{error}</p>
               <div className="flex flex-wrap gap-3 justify-center">
                 <button
                   type="button"
@@ -591,7 +591,7 @@ export default function ParticipateModal({
                 </button>
                 <Link
                   href={shopHref}
-                  className="px-6 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 rounded-xl transition-colors"
+                  className="px-6 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-900 dark:text-emerald-100 rounded-xl transition-colors"
                 >
                   Comprar tickets
                 </Link>
@@ -601,7 +601,7 @@ export default function ParticipateModal({
                     e.preventDefault();
                     handleClose();
                   }}
-                  className="px-6 py-2 bg-white/20 hover:bg-white/30 text-white rounded-xl transition-colors"
+                  className="px-6 py-2 bg-black/10 dark:bg-white/20 hover:bg-white/30 text-fg rounded-xl transition-colors"
                 >
                   Cerrar
                 </button>
@@ -613,12 +613,12 @@ export default function ParticipateModal({
           {!isDrawLocked && !loading && !error && userTickets.length === 0 && (
             <div className="text-center py-6">
               <div className="text-6xl mb-4">🎫</div>
-              <h3 className="text-xl font-bold text-white mb-2">No tienes tickets disponibles</h3>
-              <p className="text-white/70 mb-6">Necesitas comprar o generar tickets para participar.</p>
+              <h3 className="text-xl font-bold text-fg mb-2">No tienes tickets disponibles</h3>
+              <p className="text-muted mb-6">Necesitas comprar o generar tickets para participar.</p>
               <div className="flex flex-wrap gap-3 justify-center">
                 <Link
                   href={shopHref}
-                  className="px-6 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 rounded-xl transition-colors"
+                  className="px-6 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-900 dark:text-emerald-100 rounded-xl transition-colors"
                 >
                   Comprar tickets
                 </Link>
@@ -628,7 +628,7 @@ export default function ParticipateModal({
                     e.preventDefault();
                     handleClose();
                   }}
-                  className="px-6 py-2 bg-white/20 hover:bg-white/30 text-white rounded-xl transition-colors"
+                  className="px-6 py-2 bg-black/10 dark:bg-white/20 hover:bg-white/30 text-fg rounded-xl transition-colors"
                 >
                   Cerrar
                 </button>
@@ -639,26 +639,26 @@ export default function ParticipateModal({
           {/* 🪪 Paso de DNI (una sola vez) */}
           {!isDrawLocked && needDni === true && (
             <div className="rounded-2xl p-5 border bg-indigo-500/15 border-indigo-400/30 space-y-3">
-              <h4 className="font-bold text-white">Antes de participar (una sola vez)</h4>
+              <h4 className="font-bold text-fg">Antes de participar (una sola vez)</h4>
 
               {needNick && (
                 <label className="block space-y-1">
-                  <span className="text-sm font-semibold text-white">Tu apodo</span>
-                  <span className="block text-xs text-white/70">Así te van a ver los demás en la lista y si ganás.</span>
+                  <span className="text-sm font-semibold text-fg">Tu apodo</span>
+                  <span className="block text-xs text-muted">Así te van a ver los demás en la lista y si ganás.</span>
                   <input
                     value={nickInput}
                     onChange={(e) => setNickInput(e.target.value)}
                     maxLength={20}
                     placeholder="Ej. Ricky_10"
-                    className="w-full rounded-xl px-4 py-2.5 bg-white/10 border border-white/20 text-white placeholder-white/40"
+                    className="w-full rounded-xl px-4 py-2.5 bg-hover border border-line text-fg placeholder:text-subtle"
                   />
                 </label>
               )}
 
               {dniInput !== "ya-cargado" && (
                 <label className="block space-y-1">
-                  <span className="text-sm font-semibold text-white">Tu DNI</span>
-                  <span className="block rounded-lg bg-amber-400/15 border border-amber-300/40 px-3 py-2 text-xs text-amber-100">
+                  <span className="text-sm font-semibold text-fg">Tu DNI</span>
+                  <span className="block rounded-lg bg-amber-400/15 border border-amber-300/40 px-3 py-2 text-xs text-amber-900 dark:text-amber-100">
                     ⚠️ <b>Atención:</b> es obligatorio y tiene que ser el tuyo. Con este DNI verificamos
                     que quien gana es quien recibe el premio. Si no coincide, el premio pasa al siguiente.
                     No se muestra a nadie.
@@ -668,7 +668,7 @@ export default function ParticipateModal({
                     value={dniInput}
                     onChange={(e) => setDniInput(e.target.value)}
                     placeholder="Ej. 30123456"
-                    className="w-full rounded-xl px-4 py-2.5 bg-white/10 border border-white/20 text-white placeholder-white/40"
+                    className="w-full rounded-xl px-4 py-2.5 bg-hover border border-line text-fg placeholder:text-subtle"
                   />
                 </label>
               )}
@@ -680,7 +680,7 @@ export default function ParticipateModal({
               >
                 {dniSaving ? "Guardando…" : "Guardar y seguir"}
               </button>
-              {dniError && <p className="text-sm text-red-200">{dniError}</p>}
+              {dniError && <p className="text-sm text-red-800 dark:text-red-200">{dniError}</p>}
             </div>
           )}
 
@@ -698,7 +698,7 @@ export default function ParticipateModal({
                   <div className="flex items-start gap-3">
                     <span className="text-2xl">{minTicketsIsMandatory ? "ℹ️" : "ℹ️"}</span>
                     <div className="text-sm">
-                      <h4 className={`font-bold mb-1 ${minTicketsIsMandatory ? "text-blue-200" : "text-yellow-300"}`}>
+                      <h4 className={`font-bold mb-1 ${minTicketsIsMandatory ? "text-blue-800 dark:text-blue-200" : "text-yellow-700 dark:text-yellow-300"}`}>
                         {minTicketsIsMandatory ? "Requisito de participación" : "Mínimo sugerido"}
                       </h4>
 
@@ -724,7 +724,7 @@ export default function ParticipateModal({
                           </p>
                           <Link
                             href={shopHref}
-                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 text-xs transition"
+                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-900 dark:text-emerald-100 text-xs transition"
                           >
                             🛒 Comprar tickets
                           </Link>
@@ -737,14 +737,14 @@ export default function ParticipateModal({
 
               {/* Controles de selección */}
               <div className="flex items-center justify-between">
-                <h4 className="text-white font-bold">Selecciona tus tickets:</h4>
+                <h4 className="text-fg font-bold">Selecciona tus tickets:</h4>
                 <button
                   type="button"
                   onClick={(e) => {
                     e.preventDefault();
                     toggleSelectAll();
                   }}
-                  className="text-sm px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors"
+                  className="text-sm px-3 py-1 rounded-lg bg-hover hover:bg-hover text-fg transition-colors"
                 >
                   {allSelected ? "Deseleccionar todo" : "Seleccionar todo"}
                 </button>
@@ -760,18 +760,18 @@ export default function ParticipateModal({
                       className={`flex items-center justify-between p-4 rounded-2xl border-2 cursor-pointer transition-all ${
                         checked
                           ? "border-purple-400 bg-purple-500/20"
-                          : "border-white/20 bg-white/10 hover:border-white/40 hover:bg-white/20"
+                          : "border-line bg-hover hover:border-fg/30 hover:bg-hover"
                       }`}
                     >
                       <div className="flex items-center gap-3">
                         <span className="text-2xl">🎫</span>
                         <div>
-                          <div className="font-mono text-white font-bold">
+                          <div className="font-mono text-fg font-bold">
                             {getTicketDisplayCode(ticket)}
                           </div>
-                          <div className="text-white/60 text-sm">{getTicketType(ticket)}</div>
+                          <div className="text-muted text-sm">{getTicketType(ticket)}</div>
                           {ticket.status && (
-                            <div className="text-white/40 text-xs">Estado: {ticket.status}</div>
+                            <div className="text-subtle text-xs">Estado: {ticket.status}</div>
                           )}
                         </div>
                       </div>
@@ -790,15 +790,15 @@ export default function ParticipateModal({
 
               {/* Indicador de selección actual (chances visibles) */}
               <div className="flex items-center justify-between mt-1">
-                <div className="text-white/80 text-xs">
+                <div className="text-fg/85 text-xs">
                   Seleccionaste{" "}
-                  <b className="text-white">{selectedCount}</b>{" "}
+                  <b className="text-fg">{selectedCount}</b>{" "}
                   {pluralize("ticket", selectedCount)}:{" "}
-                  <b className="text-white">{selectedCount}</b>{" "}
+                  <b className="text-fg">{selectedCount}</b>{" "}
                   {pluralize("chance", selectedCount)} de ganar.
                 </div>
                 {!minTicketsIsMandatory && minTicketsRequired > 1 && (
-                  <div className="text-white/60 text-[11px]">
+                  <div className="text-muted text-[11px]">
                     Sugerido: {minTicketsRequired} {pluralize("ticket", minTicketsRequired)}
                   </div>
                 )}
@@ -810,8 +810,8 @@ export default function ParticipateModal({
                   <div className="flex items-center gap-3">
                     <span className="text-2xl">❌</span>
                     <div>
-                      <h4 className="text-red-300 font-bold">Error</h4>
-                      <p className="text-red-200/80 text-sm">{error}</p>
+                      <h4 className="text-red-700 dark:text-red-300 font-bold">Error</h4>
+                      <p className="text-red-800 dark:text-red-200/80 text-sm">{error}</p>
                     </div>
                   </div>
                 </div>
@@ -819,14 +819,14 @@ export default function ParticipateModal({
 
               {/* Progreso (simple) */}
               {participating && (
-                <div className="bg-white/10 border border-white/20 rounded-2xl p-4">
+                <div className="bg-hover border border-line rounded-2xl p-4">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-white/80 text-sm">Procesando…</span>
-                    <span className="text-white/80 text-sm">
+                    <span className="text-fg/85 text-sm">Procesando…</span>
+                    <span className="text-fg/85 text-sm">
                       {progress.done}/{progress.total}
                     </span>
                   </div>
-                  <div className="w-full h-2 bg-white/10 rounded">
+                  <div className="w-full h-2 bg-hover rounded">
                     <div
                       className="h-2 bg-green-400 rounded"
                       style={{
@@ -851,7 +851,7 @@ export default function ParticipateModal({
                   e.preventDefault();
                   setShowSummary((v) => !v);
                 }}
-                className="text-sm px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors"
+                className="text-sm px-3 py-1 rounded-lg bg-hover hover:bg-hover text-fg transition-colors"
               >
                 {showSummary ? "Ocultar resumen" : "Mostrar resumen"}
               </button>
@@ -860,7 +860,7 @@ export default function ParticipateModal({
                 <>
                   {results.successes.length > 0 && (
                     <div className="bg-green-500/20 border border-green-500/30 rounded-2xl p-4">
-                      <h4 className="text-green-300 font-bold mb-1">
+                      <h4 className="text-green-700 dark:text-green-300 font-bold mb-1">
                         ✅ Participaciones exitosas ({results.successes.length})
                       </h4>
                       <div className="flex flex-wrap gap-2 text-sm">
@@ -879,17 +879,17 @@ export default function ParticipateModal({
 
                   {results.failures.length > 0 && (
                     <div className="bg-red-500/20 border border-red-500/30 rounded-2xl p-4">
-                      <h4 className="text-red-300 font-bold mb-2">
+                      <h4 className="text-red-700 dark:text-red-300 font-bold mb-2">
                         ❌ No se pudo participar con {results.failures.length} ticket
                         {results.failures.length > 1 ? "s" : ""}
                       </h4>
                       <div className="space-y-1 text-sm">
                         {results.failures.map((f) => (
                           <div key={`f-${f.ticketId}`} className="flex items-start gap-2">
-                            <span className="font-mono bg-white/10 px-2 py-0.5 rounded" title={f.ticketId}>
+                            <span className="font-mono bg-hover px-2 py-0.5 rounded" title={f.ticketId}>
                               {f.displayCode}
                             </span>
-                            <span className="text-red-200/80">{f.message}</span>
+                            <span className="text-red-800 dark:text-red-200/80">{f.message}</span>
                           </div>
                         ))}
                       </div>
@@ -900,7 +900,7 @@ export default function ParticipateModal({
                             e.preventDefault();
                             retryFailures();
                           }}
-                          className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm"
+                          className="px-4 py-2 rounded-xl bg-hover hover:bg-hover text-fg text-sm"
                         >
                           Reintentar fallidos
                         </button>
@@ -910,14 +910,14 @@ export default function ParticipateModal({
                             e.preventDefault();
                             setResults(null);
                           }}
-                          className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm"
+                          className="px-4 py-2 rounded-xl bg-hover hover:bg-hover text-fg text-sm"
                         >
                           Limpiar resumen
                         </button>
 
                         <Link
                           href={shopHref}
-                          className="px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 text-sm"
+                          className="px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-900 dark:text-emerald-100 text-sm"
                         >
                           🛒 Comprar más tickets
                         </Link>
@@ -939,7 +939,7 @@ export default function ParticipateModal({
                 handleClose();
               }}
               disabled={participating}
-              className="hidden sm:flex sm:flex-1 py-3 bg-white/10 hover:bg-white/20 disabled:opacity-50 text-white font-bold rounded-xl transition-colors"
+              className="hidden sm:flex sm:flex-1 py-3 bg-hover hover:bg-hover disabled:opacity-50 text-fg font-bold rounded-xl transition-colors"
             >
               Cerrar
             </button>

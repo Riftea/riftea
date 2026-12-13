@@ -111,8 +111,8 @@ function ticketToneByDisplay(display) {
     default:
       return {
         grad: "from-slate-400 to-slate-500",
-        glass: "bg-white/5",
-        pill: "bg-white/10 text-white/70",
+        glass: "bg-card",
+        pill: "bg-hover text-muted",
         edge: "from-white/10 via-white/20 to-white/10",
       };
   }
@@ -271,13 +271,13 @@ function MisTicketsContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 pt-20">
+      <div className="min-h-screen bg-app app-glow pt-20">
         <div className="max-w-6xl mx-auto px-4 py-10">
           <div className="animate-pulse space-y-6">
-            <div className="h-8 bg-white/10 rounded w-1/3"></div>
+            <div className="h-8 bg-hover rounded w-1/3"></div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {[...Array(6)].map((_, i) => (
-                <div key={i} className="h-16 rounded-lg border border-white/10 bg-white/5" />
+                <div key={i} className="h-16 rounded-lg border border-line bg-card" />
               ))}
             </div>
           </div>
@@ -287,16 +287,16 @@ function MisTicketsContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0b0d1a] bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.12),transparent_60%)] pt-20">
+    <div className="min-h-screen bg-app app-glow pt-20">
       <div className="max-w-6xl mx-auto px-4 py-10">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
           <div>
             <h1 className="text-3xl md:text-5xl font-extrabold">
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-amber-300 to-orange-500">Mis Tickets</span>{" "}
+              <span className="bg-clip-text text-transparent bg-gradient-to-r from-amber-500 to-orange-600 dark:from-amber-300 dark:to-orange-500">Mis Tickets</span>{" "}
               <span aria-hidden>🎫</span>
             </h1>
-            <p className="text-white/60 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <p className="text-muted mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               <span>{tickets.length} ticket{tickets.length === 1 ? "" : "s"}</span>
               <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-400" />{buckets.participando.length} participando</span>
               <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-400" />{buckets.disponibles.length} disponibles</span>
@@ -315,7 +315,7 @@ function MisTicketsContent() {
           </div>
 
           {newCount && (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-5 py-3 text-amber-200 flex items-center gap-2">
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-5 py-3 text-amber-800 dark:text-amber-200 flex items-center gap-2">
               <span className="text-2xl animate-pulse">✨</span>
               Se agregaron {newCount} ticket(s) a tu cuenta
             </div>
@@ -324,9 +324,9 @@ function MisTicketsContent() {
 
         {/* (C) Banner de impersonación */}
         {isSuperAdmin && asUser && (
-          <div className="rounded-xl border border-blue-500/30 bg-blue-500/10 px-5 py-3 text-blue-200 mb-6">
+          <div className="rounded-xl border border-blue-500/30 bg-blue-500/10 px-5 py-3 text-blue-800 dark:text-blue-200 mb-6">
             <strong>Viendo como:</strong>{" "}
-            <code className="px-1.5 py-0.5 bg-white/10 rounded">{asUser}</code>
+            <code className="px-1.5 py-0.5 bg-hover rounded">{asUser}</code>
           </div>
         )}
 
@@ -346,7 +346,7 @@ function MisTicketsContent() {
               className={`px-5 py-2 rounded-full text-sm font-semibold transition-all duration-300 ${
                 tab === t.id
                   ? "bg-gradient-to-b from-amber-300 to-orange-500 text-amber-950 shadow-lg shadow-orange-500/30"
-                  : "bg-white/5 text-white/80 ring-1 ring-white/15 hover:bg-white/10"
+                  : "bg-card text-fg/85 ring-1 ring-line hover:bg-hover"
               }`}
               type="button"
             >
@@ -357,19 +357,19 @@ function MisTicketsContent() {
 
         {/* Avisos */}
         {msg && (
-          <div className="mb-6 rounded-xl border border-rose-500/30 bg-rose-500/10 px-5 py-4 text-rose-200">
+          <div className="mb-6 rounded-xl border border-rose-500/30 bg-rose-500/10 px-5 py-4 text-rose-800 dark:text-rose-200">
             {msg}
           </div>
         )}
 
         {/* Vacío */}
         {shown.length === 0 ? (
-          <div className="rounded-xl border border-white/10 bg-white/5 p-6 text-center backdrop-blur-sm">
+          <div className="rounded-xl border border-line bg-card p-6 text-center backdrop-blur-sm">
             <div className="text-5xl mb-3">🎫</div>
             <h3 className="text-white text-xl md:text-2xl font-bold mb-2 bg-clip-text text-transparent bg-gradient-to-r from-amber-400 to-orange-500">
               Sin tickets en esta vista
             </h3>
-            <p className="text-white/60 mb-6 max-w-md mx-auto text-sm md:text-base">
+            <p className="text-muted mb-6 max-w-md mx-auto text-sm md:text-base">
               {tab === "disponibles" &&
                 "Cuando recibas tickets aparecerán aquí para que los uses en el sorteo que prefieras."}
               {tab === "participando" && "Apenas pegues un ticket a un sorteo, lo verás en esta lista."}
@@ -425,13 +425,13 @@ function TicketsGrid({ tickets, isSuperAdmin, onDelete, deletingId }) {
 /* ===================== Suspense fallback ===================== */
 function MisTicketsLoading() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 pt-20">
+    <div className="min-h-screen bg-app app-glow pt-20">
       <div className="max-w-6xl mx-auto px-4 py-10">
         <div className="animate-pulse space-y-6">
-          <div className="h-8 bg-white/10 rounded w-1/3"></div>
+          <div className="h-8 bg-hover rounded w-1/3"></div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[...Array(6)].map((_, i) => (
-              <div key={i} className="h-16 rounded-lg border border-white/10 bg-white/5" />
+              <div key={i} className="h-16 rounded-lg border border-line bg-card" />
             ))}
           </div>
         </div>

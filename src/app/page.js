@@ -50,13 +50,13 @@ function FeaturedCard({ data, loading }) {
     return () => clearInterval(t);
   }, [r?.drawAt]);
 
-  if (loading) return <div className="h-[560px] rounded-3xl bg-white/70 ring-1 ring-slate-200 animate-pulse" />;
+  if (loading) return <div className="h-[560px] rounded-3xl bg-white/70 dark:bg-white/[0.04] ring-1 ring-line animate-pulse" />;
   if (!r) {
     return (
-      <div className="rounded-3xl bg-white/80 ring-1 ring-slate-200 p-8 text-center shadow-xl shadow-violet-200/40">
+      <div className="rounded-3xl bg-white/80 dark:bg-white/[0.04] ring-1 ring-line p-8 text-center shadow-xl shadow-violet-200/40 dark:shadow-none">
         <div className="text-5xl">🎁</div>
-        <h3 className="mt-3 text-xl font-bold text-slate-900">Pronto, el primer gran sorteo</h3>
-        <p className="mt-1 text-slate-500 text-sm">Mientras tanto, conseguí tickets con contenido digital.</p>
+        <h3 className="mt-3 text-xl font-bold text-fg">Pronto, el primer gran sorteo</h3>
+        <p className="mt-1 text-muted text-sm">Mientras tanto, conseguí tickets con contenido digital.</p>
         <Link href="/marketplace" className="mt-5 inline-block rounded-xl bg-gradient-to-r from-violet-600 to-orange-500 px-5 py-3 font-semibold text-white">
           Ver contenido digital
         </Link>
@@ -76,16 +76,16 @@ function FeaturedCard({ data, loading }) {
   return (
     <div className="relative">
       {/* Tickets flotando */}
-      <div className="home-float pointer-events-none absolute -left-10 top-1/2 hidden lg:block h-16 w-11 rotate-[-25deg] rounded-xl bg-white/70 ring-1 ring-violet-200 shadow-lg backdrop-blur" />
-      <div className="home-float-slow pointer-events-none absolute -right-8 top-20 hidden lg:block h-14 w-10 rotate-[30deg] rounded-xl bg-white/70 ring-1 ring-violet-200 shadow-lg backdrop-blur" />
+      <div className="home-float pointer-events-none absolute -left-10 top-1/2 hidden lg:block h-16 w-11 rotate-[-25deg] rounded-xl bg-white/70 dark:bg-white/[0.04] ring-1 ring-violet-200 dark:ring-violet-400/30 shadow-lg backdrop-blur" />
+      <div className="home-float-slow pointer-events-none absolute -right-8 top-20 hidden lg:block h-14 w-10 rotate-[30deg] rounded-xl bg-white/70 dark:bg-white/[0.04] ring-1 ring-violet-200 dark:ring-violet-400/30 shadow-lg backdrop-blur" />
 
-      <div className="relative rounded-3xl bg-white/85 backdrop-blur ring-1 ring-slate-200 p-6 shadow-[0_30px_80px_-30px_rgba(124,58,237,0.45)]">
+      <div className="relative rounded-3xl bg-white/85 dark:bg-white/[0.04] backdrop-blur ring-1 ring-line p-6 shadow-[0_30px_80px_-30px_rgba(124,58,237,0.45)] dark:shadow-[0_30px_80px_-30px_rgba(124,58,237,0.6)]">
         <div className="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-violet-600 to-orange-500 px-4 py-1.5 text-xs font-bold text-white shadow-lg">
           🏆 {data.reason === "featured" ? "PREMIO DESTACADO" : "A PUNTO DE SORTEARSE"}
         </div>
 
         <Link href={`/sorteo/${r.id}`} className="block">
-          <div className="relative mx-auto mt-3 aspect-[4/3] w-full overflow-hidden rounded-2xl bg-gradient-to-b from-violet-100 to-orange-50">
+          <div className="relative mx-auto mt-3 aspect-[4/3] w-full overflow-hidden rounded-2xl bg-gradient-to-b from-violet-100 to-orange-50 dark:from-violet-500/15 dark:to-orange-500/5">
             {r.imageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={r.imageUrl} alt={r.title} className="home-float-slow absolute inset-0 h-full w-full object-contain p-4 drop-shadow-2xl" />
@@ -93,18 +93,18 @@ function FeaturedCard({ data, loading }) {
               <div className="absolute inset-0 flex items-center justify-center text-7xl">🎁</div>
             )}
           </div>
-          <h3 className="mt-4 text-center text-2xl font-extrabold text-slate-900">{r.title}</h3>
+          <h3 className="mt-4 text-center text-2xl font-extrabold text-fg">{r.title}</h3>
         </Link>
 
         <div className="mt-4">
           <div className="flex justify-between text-sm">
-            <span className="text-slate-600">Progreso del sorteo</span>
-            <span className="font-bold text-slate-900">{pct.toFixed(1)}%</span>
+            <span className="text-muted">Progreso del sorteo</span>
+            <span className="font-bold text-fg">{pct.toFixed(1)}%</span>
           </div>
-          <div className="mt-1.5 h-2.5 rounded-full bg-slate-200 overflow-hidden">
+          <div className="mt-1.5 h-2.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
             <div className="h-full rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-orange-500 transition-[width] duration-1000" style={{ width: `${pct}%` }} />
           </div>
-          <div className="mt-1 flex justify-between text-xs text-slate-500">
+          <div className="mt-1 flex justify-between text-xs text-muted">
             <span>{nf.format(r.tickets)} / {nf.format(r.maxParticipants || 0)} tickets</span>
             <span>{r.drawAt ? "Cupo completo: se sortea solo" : "Se sortea al completarse"}</span>
           </div>
@@ -112,13 +112,13 @@ function FeaturedCard({ data, loading }) {
 
         <div className="mt-4 grid grid-cols-2 gap-3">
           {stats.map((s) => (
-            <div key={s.label} className="flex items-center gap-3 rounded-2xl ring-1 ring-slate-200 bg-white px-3 py-3">
+            <div key={s.label} className="flex items-center gap-3 rounded-2xl ring-1 ring-line bg-card px-3 py-3">
               <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${s.tone}`}>
                 <Ico d={s.ico} />
               </span>
               <span className="min-w-0">
-                <span className="block text-[11px] text-slate-500">{s.label}</span>
-                <span className="block truncate text-base font-bold text-slate-900">{s.value}</span>
+                <span className="block text-[11px] text-muted">{s.label}</span>
+                <span className="block truncate text-base font-bold text-fg">{s.value}</span>
               </span>
             </div>
           ))}
@@ -168,10 +168,10 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#f7f6fb] text-slate-900">
+    <div className="relative min-h-screen overflow-hidden bg-app text-fg">
       {/* Fondo suave */}
-      <div className="pointer-events-none absolute -top-40 -left-40 h-[520px] w-[520px] rounded-full bg-orange-200/50 blur-3xl" />
-      <div className="pointer-events-none absolute top-0 right-0 h-[600px] w-[600px] rounded-full bg-violet-200/60 blur-3xl" />
+      <div className="pointer-events-none absolute -top-40 -left-40 h-[520px] w-[520px] rounded-full bg-orange-200/50 dark:bg-orange-500/10 blur-3xl" />
+      <div className="pointer-events-none absolute top-0 right-0 h-[600px] w-[600px] rounded-full bg-violet-200/60 dark:bg-violet-600/15 blur-3xl" />
 
       <div className="relative mx-auto max-w-6xl px-4 pt-28 pb-16">
         <div className="grid items-center gap-12 lg:grid-cols-2">
@@ -183,7 +183,7 @@ export default function HomePage() {
                 Ganá premios con tus tickets.
               </span>
             </h1>
-            <p className="mt-5 max-w-lg text-lg text-slate-600">
+            <p className="mt-5 max-w-lg text-lg text-muted">
               Cursos, libros, actividades y más. Cada compra te regala tickets para participar en sorteos transparentes.
             </p>
 
@@ -200,26 +200,26 @@ export default function HomePage() {
                   <Ico d={I.ticket} /> Empezar gratis
                 </button>
               )}
-              <Link href="/sorteos" className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-semibold ring-1 ring-slate-300 hover:ring-slate-400">
+              <Link href="/sorteos" className="inline-flex items-center gap-2 rounded-xl bg-card px-5 py-3 font-semibold ring-1 ring-line hover:ring-fg/30">
                 <Ico d={I.sparkle} /> Explorar sorteos
               </Link>
-              <Link href="/marketplace" className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-semibold ring-1 ring-slate-300 hover:ring-slate-400">
+              <Link href="/marketplace" className="inline-flex items-center gap-2 rounded-xl bg-card px-5 py-3 font-semibold ring-1 ring-line hover:ring-fg/30">
                 <Ico d={I.book} /> Contenido digital
               </Link>
               {isAdmin && (
-                <Link href="/admin" className="inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm text-slate-600 ring-1 ring-slate-200 hover:bg-white">
+                <Link href="/admin" className="inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm text-muted ring-1 ring-line hover:bg-card">
                   <Ico d={I.key} className="w-4 h-4" /> Panel admin
                 </Link>
               )}
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500">
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">
               {players > 0 && (
                 <span className="inline-flex items-center gap-1.5">
-                  🔥 <b className="text-slate-700">{nf.format(players)}</b> {players === 1 ? "persona participando" : "personas participando"} ahora
+                  🔥 <b className="text-fg">{nf.format(players)}</b> {players === 1 ? "persona participando" : "personas participando"} ahora
                 </span>
               )}
-              <span className="inline-flex items-center gap-1.5 text-emerald-700">
+              <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
                 <Ico d={I.shield} className="w-4 h-4" /> Sorteos verificables por cualquiera
               </span>
             </div>
@@ -236,19 +236,19 @@ export default function HomePage() {
           <h2 className="text-center text-3xl font-extrabold">Simple y transparente</h2>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {pillars.map((p) => (
-              <div key={p.title} className="rounded-2xl bg-white p-5 ring-1 ring-slate-200 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+              <div key={p.title} className="rounded-2xl bg-card p-5 ring-1 ring-line shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-orange-500 text-white">
                   <Ico d={p.ico} />
                 </span>
                 <h3 className="mt-3 font-bold">{p.title}</h3>
-                <p className="mt-1 text-sm text-slate-600">{p.text}</p>
+                <p className="mt-1 text-sm text-muted">{p.text}</p>
               </div>
             ))}
           </div>
         </section>
 
         {/* Cómo funciona */}
-        <section className="mt-20 rounded-3xl bg-white p-8 ring-1 ring-slate-200">
+        <section className="mt-20 rounded-3xl bg-card p-8 ring-1 ring-line">
           <h2 className="text-2xl font-extrabold">Cómo funciona</h2>
           <ol className="mt-6 grid gap-6 sm:grid-cols-3">
             {[
@@ -257,10 +257,10 @@ export default function HomePage() {
               ["3", "Participá y ganá", "Usalo en el sorteo que quieras. Cuando se completa el cupo, se sortea solo."],
             ].map(([n, t, d]) => (
               <li key={n} className="flex gap-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-lg font-extrabold text-orange-600">{n}</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-500/15 text-lg font-extrabold text-orange-600 dark:text-orange-400">{n}</span>
                 <span>
                   <span className="block font-bold">{t}</span>
-                  <span className="block text-sm text-slate-600">{d}</span>
+                  <span className="block text-sm text-muted">{d}</span>
                 </span>
               </li>
             ))}
@@ -268,7 +268,7 @@ export default function HomePage() {
         </section>
 
         {/* Contenido */}
-        <section className="mt-16 rounded-3xl bg-slate-900 p-6">
+        <section className="mt-16 rounded-3xl bg-card ring-1 ring-line p-6">
           <ContentStrip />
         </section>
       </div>

@@ -25,10 +25,10 @@ export default function ContentStrip({ title = "📚 Contenido digital", subtitl
     <section className="space-y-3">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl md:text-2xl font-extrabold text-white">{title}</h2>
-          <p className="text-sm text-white/60">{subtitle}</p>
+          <h2 className="text-xl md:text-2xl font-extrabold text-fg">{title}</h2>
+          <p className="text-sm text-muted">{subtitle}</p>
         </div>
-        <Link href="/marketplace" className="shrink-0 text-sm font-semibold text-emerald-300 hover:text-emerald-200">
+        <Link href="/marketplace" className="shrink-0 text-sm font-semibold text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-200">
           Ver todo →
         </Link>
       </div>
@@ -39,11 +39,11 @@ export default function ContentStrip({ title = "📚 Contenido digital", subtitl
               <div className="transition-transform duration-200 group-hover:-translate-y-1">
                 <ProductCover product={p} showBadge={false} />
               </div>
-              <div className="mt-2 text-sm font-semibold text-white leading-snug line-clamp-2">{p.title}</div>
-              <div className="text-xs text-white/60 font-mono">{formatARS(p.priceCents)}</div>
+              <div className="mt-2 text-sm font-semibold text-fg leading-snug line-clamp-2">{p.title}</div>
+              <div className="text-xs text-muted font-mono">{formatARS(p.priceCents)}</div>
             </Link>
           ) : (
-            <div key={p.id} className="w-32 sm:w-40 shrink-0 aspect-[2/3] rounded-xl bg-white/10 animate-pulse" />
+            <div key={p.id} className="w-32 sm:w-40 shrink-0 aspect-[2/3] rounded-xl bg-hover animate-pulse" />
           )
         )}
       </div>

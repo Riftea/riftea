@@ -168,14 +168,14 @@ function FancyProgress({ current = 0, target = 1 }) {
   const pct = Math.max(0, Math.min(100, Math.round((current / Math.max(1, target)) * 100)));
 
   return (
-    <div className="w-full h-4 rounded-full bg-white/10 overflow-hidden relative ring-1 ring-white/10">
+    <div className="w-full h-4 rounded-full bg-hover overflow-hidden relative ring-1 ring-line">
       <div
         className="h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-emerald-400 relative shadow-[0_0_16px_rgba(45,212,191,0.7)] transition-[width] duration-700 ease-out"
         style={{ width: `${pct}%` }}
       >
         <div className="absolute inset-0 opacity-20 progress-stripes" />
         <div
-          className="absolute inset-0 bg-white/20 mix-blend-overlay pointer-events-none"
+          className="absolute inset-0 bg-black/10 dark:bg-white/20 mix-blend-overlay pointer-events-none"
           style={{ maskImage: "linear-gradient(to bottom, rgba(0,0,0,0.15), rgba(0,0,0,0.6))" }}
         />
       </div>
@@ -271,7 +271,7 @@ function MediaCarousel({ imageUrl, youtubeEmbedUrl, title = "Sorteo" }) {
   }, [total, idx]);
 
   if (total === 0) {
-    return <div className="w-full aspect-[16/9] md:aspect-[4/3] rounded-xl bg-white/10 border border-white/15" />;
+    return <div className="w-full aspect-[16/9] md:aspect-[4/3] rounded-xl bg-hover border border-line" />;
   }
 
   const current = slides[idx];
@@ -282,7 +282,7 @@ function MediaCarousel({ imageUrl, youtubeEmbedUrl, title = "Sorteo" }) {
 
   return (
     <div className="relative">
-      <div className="relative w-full aspect-[16/9] md:aspect-[4/3] rounded-xl overflow-hidden shadow-xl border border-white/15 bg-black/20">
+      <div className="relative w-full aspect-[16/9] md:aspect-[4/3] rounded-xl overflow-hidden shadow-xl border border-line bg-black/20">
         {current.type === "image" ? (
           <>
             <Image
@@ -332,14 +332,14 @@ function MediaCarousel({ imageUrl, youtubeEmbedUrl, title = "Sorteo" }) {
           <button
             aria-label="Anterior"
             onClick={() => setIdx((p) => (p - 1 + total) % total)}
-            className="absolute inset-y-0 left-0 px-2 flex items-center justify-center text-white/90 hover:text-white"
+            className="absolute inset-y-0 left-0 px-2 flex items-center justify-center text-fg hover:text-fg"
           >
             <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-black/30">‹</span>
           </button>
           <button
             aria-label="Siguiente"
             onClick={() => setIdx((p) => (p + 1) % total)}
-            className="absolute inset-y-0 right-0 px-2 flex items-center justify-center text-white/90 hover:text-white"
+            className="absolute inset-y-0 right-0 px-2 flex items-center justify-center text-fg hover:text-fg"
           >
             <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-black/30">›</span>
           </button>
@@ -353,8 +353,8 @@ function MediaCarousel({ imageUrl, youtubeEmbedUrl, title = "Sorteo" }) {
             <button
               key={i}
               onClick={() => setIdx(i)}
-              className={`border rounded-lg overflow-hidden bg-white/10 hover:bg-white/20 transition
-                          ${i === idx ? "ring-2 ring-white/80" : "ring-1 ring-white/20"}`}
+              className={`border rounded-lg overflow-hidden bg-hover hover:bg-hover transition
+                          ${i === idx ? "ring-2 ring-white/80" : "ring-1 ring-line"}`}
               style={{ width: 56, height: 40 }}
               title={s.type === "image" ? "Imagen" : "Video"}
             >
@@ -380,13 +380,13 @@ function MediaCarousel({ imageUrl, youtubeEmbedUrl, title = "Sorteo" }) {
                     unoptimized
                   />
                   <div className="absolute inset-0 grid place-items-center">
-                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-black/60 text-white text-xs">
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-black/60 text-fg text-xs">
                       ▶
                     </span>
                   </div>
                 </div>
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-white/90">▶</div>
+                <div className="w-full h-full flex items-center justify-center text-fg">▶</div>
               )}
             </button>
           ))}
@@ -420,9 +420,9 @@ function FadeIn({ children, delay = 0, duration = 300, className = "" }) {
 
 function SkeletonCard() {
   return (
-    <div className="rounded-xl p-2 ring-1 ring-white/10">
-      <div className="w-full aspect-square rounded-lg bg-white/10 animate-pulse" />
-      <div className="mt-2 h-3 rounded bg-white/10 animate-pulse" />
+    <div className="rounded-xl p-2 ring-1 ring-line">
+      <div className="w-full aspect-square rounded-lg bg-hover animate-pulse" />
+      <div className="mt-2 h-3 rounded bg-hover animate-pulse" />
     </div>
   );
 }
@@ -856,14 +856,14 @@ export default function SorteoPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-violet-900 via-indigo-900 to-sky-900 pt-10">
+      <div className="min-h-screen bg-app app-glow pt-10">
         <div className="container mx-auto px-4 py-6">
           <div className="animate-pulse max-w-6xl mx-auto">
-            <div className="h-6 bg-white/20 rounded w-1/4 mb-4"></div>
-            <div className="h-8 bg-white/20 rounded w-1/2 mb-6"></div>
+            <div className="h-6 bg-black/10 dark:bg-white/20 rounded w-1/4 mb-4"></div>
+            <div className="h-8 bg-black/10 dark:bg-white/20 rounded w-1/2 mb-6"></div>
             <div className="grid grid-cols-12 gap-6">
-              <div className="col-span-12 lg:col-span-6 h-64 bg-white/10 rounded-2xl"></div>
-              <div className="col-span-12 lg:col-span-6 h-64 bg-white/10 rounded-2xl"></div>
+              <div className="col-span-12 lg:col-span-6 h-64 bg-hover rounded-2xl"></div>
+              <div className="col-span-12 lg:col-span-6 h-64 bg-hover rounded-2xl"></div>
             </div>
           </div>
         </div>
@@ -873,12 +873,12 @@ export default function SorteoPage() {
 
   if (error && !raffle) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-violet-900 via-indigo-900 to-sky-900 pt-10">
+      <div className="min-h-screen bg-app app-glow pt-10">
         <div className="container mx-auto px-4 py-8">
           <div className="max-w-md mx-auto border rounded-2xl p-8 text-center bg-red-500/20 border-red-500/50">
             <div className="text-5xl mb-4">❌</div>
-            <h1 className="text-xl font-bold text-white mb-4">Sorteo no encontrado</h1>
-            <p className="text-white/70 mb-6 text-sm">
+            <h1 className="text-xl font-bold text-fg mb-4">Sorteo no encontrado</h1>
+            <p className="text-muted mb-6 text-sm">
               {error || "No se pudo cargar la información del sorteo"}
             </p>
             <div className="flex gap-3 justify-center">
@@ -890,7 +890,7 @@ export default function SorteoPage() {
               </button>
               <Link
                 href="/sorteos"
-                className="inline-block px-4 py-2 bg-white/20 hover:bg-white/30 text-white text-sm rounded-lg transition-colors"
+                className="inline-block px-4 py-2 bg-black/10 dark:bg-white/20 hover:bg-white/30 text-fg text-sm rounded-lg transition-colors"
               >
                 Ir a sorteos
               </Link>
@@ -905,16 +905,16 @@ export default function SorteoPage() {
     <span
       className={`px-2 py-0.5 rounded-full text-xs font-medium ${
         raffle?.status === "ACTIVE"
-          ? "bg-green-500/25 text-green-100"
+          ? "bg-green-500/25 text-green-900 dark:text-green-100"
           : raffle?.status === "PUBLISHED"
-          ? "bg-blue-500/25 text-blue-100"
+          ? "bg-blue-500/25 text-blue-900 dark:text-blue-100"
           : raffle?.status === "READY_TO_DRAW" || raffle?.status === "READY_TO_FINISH"
-          ? "bg-yellow-500/25 text-yellow-100"
+          ? "bg-yellow-500/25 text-yellow-900 dark:text-yellow-100"
           : raffle?.status === "FINISHED"
-          ? "bg-fuchsia-500/25 text-fuchsia-100"
+          ? "bg-fuchsia-500/25 text-fuchsia-900 dark:text-fuchsia-100"
           : raffle?.status === "CANCELLED"
-          ? "bg-rose-500/25 text-rose-100"
-          : "bg-gray-500/25 text-gray-100"
+          ? "bg-rose-500/25 text-rose-900 dark:text-rose-100"
+          : "bg-gray-500/25 text-fg"
       }`}
     >
       {raffle?.status === "ACTIVE" && isFull
@@ -937,14 +937,14 @@ export default function SorteoPage() {
 
   // 🔁 Sorteo en loop
   const loopPill = raffle?.loopTotal > 1 ? (
-    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-cyan-500/25 text-cyan-100">
+    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-cyan-500/25 text-cyan-900 dark:text-cyan-100">
       🔁 Vuelta {raffle.loopIndex || 1} de {raffle.loopTotal}
     </span>
   ) : null;
 
   // Badges de categoría y entrega (metadatos persistidos, NO en la descripción)
   const categoryPill = raffle?.prizeCategory ? (
-    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-500/25 text-indigo-100">
+    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-500/25 text-indigo-900 dark:text-indigo-100">
       🏷️ {raffle.prizeCategory}
     </span>
   ) : null;
@@ -954,8 +954,8 @@ export default function SorteoPage() {
       <span
         className={`px-2 py-0.5 rounded-full text-xs font-medium ${
           raffle.freeShipping
-            ? "bg-emerald-500/20 text-emerald-100"
-            : "bg-cyan-500/20 text-cyan-100"
+            ? "bg-emerald-500/20 text-emerald-900 dark:text-emerald-100"
+            : "bg-cyan-500/20 text-cyan-900 dark:text-cyan-100"
         }`}
         title={raffle.freeShipping ? "El organizador ofrece envío gratis" : "Se coordina la entrega"}
       >
@@ -967,7 +967,7 @@ export default function SorteoPage() {
   const winnerBlock =
     raffle?.status === "FINISHED" && winnerParticipationObj ? (
       <div className="bg-amber-500/20 border border-amber-500/40 rounded-lg px-2 py-1 text-center">
-        <p className="text-white text-xs font-semibold flex items-center justify-center gap-1">
+        <p className="text-fg text-xs font-semibold flex items-center justify-center gap-1">
           <span>🏆</span> Ganador: {winnerParticipationObj.user?.name || "Usuario"}{" "}
           <span className="font-mono">
             #
@@ -990,14 +990,14 @@ export default function SorteoPage() {
     raffle?.status === "FINISHED";
 
   return (
-    <div className="min-h-screen bg-[#0b0d1a] bg-[radial-gradient(ellipse_at_top_left,rgba(99,102,241,0.18),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(168,85,247,0.15),transparent_55%)] pt-16 pb-28 lg:pb-10">
+    <div className="min-h-screen bg-app app-glow pt-16 pb-28 lg:pb-10">
       <div className="container mx-auto px-4 py-4">
         <div className="max-w-6xl mx-auto">
           {/* Top bar */}
           <div className="flex items-center justify-between mb-5">
             <button
               onClick={() => router.push("/sorteos")}
-              className="inline-flex items-center gap-2 text-white/70 hover:text-white transition-colors text-sm"
+              className="inline-flex items-center gap-2 text-muted hover:text-fg transition-colors text-sm"
               title="Volver a sorteos"
             >
               ← Volver a sorteos
@@ -1015,12 +1015,12 @@ export default function SorteoPage() {
               {session?.user?.id === raffle?.ownerId && (
                 <Link
                   href={`/admin/raffles/${id}`}
-                  className="px-3 py-2 rounded-lg text-sm text-white ring-1 ring-white/20 bg-white/5 hover:bg-white/10"
+                  className="px-3 py-2 rounded-lg text-sm text-fg ring-1 ring-line bg-card hover:bg-hover"
                 >
                   ✏️ Editar
                 </Link>
               )}
-              <ShareButton raffle={raffle} variant="soft" size="sm" className="ring-1 ring-white/20 bg-white/5" />
+              <ShareButton raffle={raffle} variant="soft" size="sm" className="ring-1 ring-line bg-card" />
               {isSuperAdminUser && (
                 <button
                   onClick={async () => {
@@ -1033,7 +1033,7 @@ export default function SorteoPage() {
                     if (r.ok) setRaffle((prev) => (prev ? { ...prev, featured: on } : prev));
                   }}
                   className={`px-3 py-2 rounded-lg text-sm font-semibold ring-1 ${
-                    raffle?.featured ? "bg-amber-400 text-amber-950 ring-amber-300" : "text-amber-200 ring-amber-300/40 bg-amber-400/10 hover:bg-amber-400/20"
+                    raffle?.featured ? "bg-amber-400 text-amber-950 ring-amber-300" : "text-amber-800 dark:text-amber-200 ring-amber-300/40 bg-amber-400/10 hover:bg-amber-400/20"
                   }`}
                   title="Mostrar este sorteo en el inicio"
                 >
@@ -1044,7 +1044,7 @@ export default function SorteoPage() {
                 <button
                   onClick={superDeleteRaffle}
                   disabled={deletingRaffle}
-                  className="px-3 py-2 rounded-lg text-sm font-semibold text-rose-300 ring-1 ring-rose-400/40 bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-50"
+                  className="px-3 py-2 rounded-lg text-sm font-semibold text-rose-700 dark:text-rose-300 ring-1 ring-rose-400/40 bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-50"
                   title="Eliminar sorteo (solo superadmin)"
                 >
                   {deletingRaffle ? "Eliminando…" : "🗑 Eliminar"}
@@ -1057,7 +1057,7 @@ export default function SorteoPage() {
                     setReportState(null);
                     setTimeout(() => document.getElementById("raffle-tabs")?.scrollIntoView({ behavior: "smooth" }), 50);
                   }}
-                  className="px-3 py-2 rounded-lg text-sm font-semibold text-rose-300 ring-1 ring-rose-400/40 bg-rose-500/10 hover:bg-rose-500/20"
+                  className="px-3 py-2 rounded-lg text-sm font-semibold text-rose-700 dark:text-rose-300 ring-1 ring-rose-400/40 bg-rose-500/10 hover:bg-rose-500/20"
                 >
                   🚩 Reportar
                 </button>
@@ -1066,10 +1066,10 @@ export default function SorteoPage() {
           </div>
 
           {/* Título */}
-          <h1 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight" title={raffle?.title || ""}>
+          <h1 className="text-3xl md:text-5xl font-extrabold text-fg tracking-tight" title={raffle?.title || ""}>
             {prettyTitle}
           </h1>
-          <p className="mt-1 mb-6 text-sm text-white/55">
+          <p className="mt-1 mb-6 text-sm text-muted">
             {raffle?.owner?.role === "SUPERADMIN" ? "Sorteo oficial" : `Organiza ${raffle?.owner?.name || "un organizador"}`}
             {raffle?.prizeCategory ? ` · ${raffle.prizeCategory}` : ""}
           </p>
@@ -1085,7 +1085,7 @@ export default function SorteoPage() {
           <div className="grid grid-cols-12 gap-5 mb-6">
             {/* Izquierda: Imagen + Descripción */}
             <div className="col-span-12 lg:col-span-6">
-              <div className="rounded-2xl overflow-hidden ring-1 ring-white/10 bg-white/[0.03] shadow-2xl shadow-black/40">
+              <div className="rounded-2xl overflow-hidden ring-1 ring-line bg-card shadow-2xl shadow-black/10 dark:shadow-black/40">
               <MediaCarousel
                 imageUrl={raffle?.imageUrl || null}
                 youtubeEmbedUrl={youtubeEmbedUrl}
@@ -1095,13 +1095,13 @@ export default function SorteoPage() {
 
               {raffle?.description && (
                 <FadeIn delay={120}>
-                  <div className="mt-4 bg-white/[0.04] rounded-2xl p-5 ring-1 ring-white/10 relative">
-                    <h3 className="text-white font-bold mb-2">
+                  <div className="mt-4 bg-card rounded-2xl p-5 ring-1 ring-line relative">
+                    <h3 className="text-fg font-bold mb-2">
                       Descripción
                     </h3>
 
                     <div className={`relative ${descOpen ? "" : "max-h-32 overflow-hidden"}`}>
-                      <p className="text-white/85 text-sm leading-relaxed whitespace-pre-line drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
+                      <p className="text-fg text-sm leading-relaxed whitespace-pre-line dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
                         {stripAutoLines(raffle?.description)}
                       </p>
                     </div>
@@ -1117,7 +1117,7 @@ export default function SorteoPage() {
                     >
                       <div
                         className={`pointer-events-none w-full h-full rounded-b-xl 
-                                  ${descOpen ? "bg-white/5" : "bg-gradient-to-t from-[#0b0f1a]/80 to-transparent"}`}
+                                  ${descOpen ? "bg-card" : "bg-gradient-to-t from-[var(--app-bg)] to-transparent"}`}
                       />
                       <svg
                         width="14"
@@ -1140,9 +1140,9 @@ export default function SorteoPage() {
 
             {/* Derecha: Estado + progreso + CTA + info */}
             <div className="col-span-12 lg:col-span-6 flex flex-col">
-              <div className="flex-1 rounded-2xl p-6 bg-gradient-to-b from-[#161a33]/90 to-[#121528]/90 ring-1 ring-cyan-300/25 shadow-[0_0_40px_-12px_rgba(34,211,238,0.45)]">
+              <div className="flex-1 rounded-2xl p-6 bg-gradient-to-b from-white to-cyan-50/60 dark:from-[#161a33]/90 dark:to-[#121528]/90 ring-1 ring-cyan-500/30 dark:ring-cyan-300/25 dark:shadow-[0_0_40px_-12px_rgba(34,211,238,0.45)]">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2 text-white/80 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 text-fg/85 text-xs">
                     {statusPill}
                     {loopPill}
                     {categoryPill}
@@ -1152,7 +1152,7 @@ export default function SorteoPage() {
                 </div>
 
                 {inReview && (
-                  <div className="mt-4 rounded-xl border border-amber-300/50 bg-amber-400/15 p-3 text-amber-100 text-sm">
+                  <div className="mt-4 rounded-xl border border-amber-300/50 bg-amber-400/15 p-3 text-amber-900 dark:text-amber-100 text-sm">
                     {raffle.listingStatus === "REJECTED"
                       ? <>❌ Este sorteo fue rechazado{raffle.listingReason ? `: ${raffle.listingReason}` : ""}.</>
                       : <>🕵️ <b>En revisión.</b> Todavía no acepta participaciones: un administrador tiene que aprobarlo.</>}
@@ -1162,14 +1162,14 @@ export default function SorteoPage() {
                 {/* Progreso */}
                 <div className="mt-6">
                   <div className="flex items-end justify-between mb-2">
-                    <span className="text-white/80 text-xs font-bold tracking-widest uppercase">Progreso del sorteo</span>
-                    <span className="text-2xl md:text-3xl font-extrabold text-white tabular-nums">
-                      <span className="text-emerald-300">{participationsCount}</span>
-                      {maxParticipants ? <span className="text-white/90"> / {maxParticipants}</span> : null}
+                    <span className="text-fg/85 text-xs font-bold tracking-widest uppercase">Progreso del sorteo</span>
+                    <span className="text-2xl md:text-3xl font-extrabold text-fg tabular-nums">
+                      <span className="text-emerald-700 dark:text-emerald-300">{participationsCount}</span>
+                      {maxParticipants ? <span className="text-fg"> / {maxParticipants}</span> : null}
                     </span>
                   </div>
                   <FancyProgress current={participationsCount} target={maxParticipants || Math.max(1, participationsCount)} />
-                  <div className="mt-2 flex justify-between text-xs text-white/55">
+                  <div className="mt-2 flex justify-between text-xs text-muted">
                     <span>{participationsCount} tickets{maxParticipants ? ` de ${maxParticipants}` : ""}</span>
                     {pct !== null && <span>{pct}% completado</span>}
                   </div>
@@ -1177,12 +1177,12 @@ export default function SorteoPage() {
 
                 {/* Participar */}
                 {canParticipate && raffle?.status !== "FINISHED" && !isFull && !inReview ? (
-                  <div className="mt-6 rounded-2xl bg-white/[0.04] ring-1 ring-white/10 p-4 space-y-3">
+                  <div className="mt-6 rounded-2xl bg-card ring-1 ring-line p-4 space-y-3">
                     <div className="flex items-center gap-3">
-                      <TicketIcon className="-rotate-12 w-7 h-7 text-amber-300" />
+                      <TicketIcon className="-rotate-12 w-7 h-7 text-amber-700 dark:text-amber-300" />
                       <div>
-                        <div className="text-white font-extrabold tracking-wide">USÁ TUS TICKETS</div>
-                        <div className="text-[11px] text-white/55 uppercase tracking-wider">Cada ticket es una chance</div>
+                        <div className="text-fg font-extrabold tracking-wide">USÁ TUS TICKETS</div>
+                        <div className="text-[11px] text-muted uppercase tracking-wider">Cada ticket es una chance</div>
                       </div>
                     </div>
 
@@ -1211,32 +1211,32 @@ export default function SorteoPage() {
 
                     {session && myAvailable !== null && (
                       myAvailable === 0 ? (
-                        <Link href="/marketplace" className="block rounded-xl ring-1 ring-amber-300/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100 hover:bg-amber-400/15">
+                        <Link href="/marketplace" className="block rounded-xl ring-1 ring-amber-300/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-100 hover:bg-amber-400/15">
                           No tenés tickets libres. <b>Conseguí tickets</b> comprando contenido →
                         </Link>
                       ) : myAvailable > 1 ? (
                         <div className="flex flex-wrap items-center gap-2">
-                          <div className="flex items-center rounded-xl ring-1 ring-white/15 bg-white/5">
+                          <div className="flex items-center rounded-xl ring-1 ring-line bg-card">
                             <button
                               onClick={() => setWantCount((n) => Math.max(1, n - 1))}
-                              className="h-10 w-10 text-white text-lg hover:bg-white/10 rounded-l-xl disabled:opacity-40"
+                              className="h-10 w-10 text-fg text-lg hover:bg-hover rounded-l-xl disabled:opacity-40"
                               disabled={wantCount <= 1}
                               aria-label="Menos tickets"
                             >
                               −
                             </button>
-                            <span className="w-10 text-center text-white font-bold tabular-nums">{Math.min(wantCount, myAvailable)}</span>
+                            <span className="w-10 text-center text-fg font-bold tabular-nums">{Math.min(wantCount, myAvailable)}</span>
                             <button
                               onClick={() => setWantCount((n) => Math.min(myAvailable, n + 1))}
-                              className="h-10 w-10 text-white text-lg hover:bg-white/10 rounded-r-xl disabled:opacity-40"
+                              className="h-10 w-10 text-fg text-lg hover:bg-hover rounded-r-xl disabled:opacity-40"
                               disabled={wantCount >= myAvailable}
                               aria-label="Más tickets"
                             >
                               +
                             </button>
                           </div>
-                          <div className="flex flex-1 items-center gap-1.5 rounded-xl ring-1 ring-white/15 bg-white/5 px-3 py-2 text-sm text-white/80">
-                            <span className="text-xs">Tenés <b className="text-white">{myAvailable}</b> libres</span>
+                          <div className="flex flex-1 items-center gap-1.5 rounded-xl ring-1 ring-line bg-card px-3 py-2 text-sm text-fg/85">
+                            <span className="text-xs">Tenés <b className="text-fg">{myAvailable}</b> libres</span>
                             {[3, 5, 10].filter((n) => n <= myAvailable).map((n) => (
                               <button
                                 key={n}
@@ -1244,7 +1244,7 @@ export default function SorteoPage() {
                                   setWantCount(n);
                                   setShowParticipateModal(true);
                                 }}
-                                className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold text-white hover:bg-emerald-400 hover:text-slate-900 transition"
+                                className="rounded-full bg-hover px-2 py-0.5 text-xs font-bold text-fg hover:bg-emerald-400 hover:text-slate-900 transition"
                                 title={`Usar ${n} tickets`}
                               >
                                 x{n}
@@ -1256,7 +1256,7 @@ export default function SorteoPage() {
                                   setWantCount(myAvailable);
                                   setShowParticipateModal(true);
                                 }}
-                                className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold text-white hover:bg-emerald-400 hover:text-slate-900 transition"
+                                className="rounded-full bg-hover px-2 py-0.5 text-xs font-bold text-fg hover:bg-emerald-400 hover:text-slate-900 transition"
                               >
                                 Todos
                               </button>
@@ -1264,11 +1264,11 @@ export default function SorteoPage() {
                           </div>
                         </div>
                       ) : (
-                        <p className="text-xs text-white/60">Tenés 1 ticket libre.</p>
+                        <p className="text-xs text-muted">Tenés 1 ticket libre.</p>
                       )
                     )}
                     {!showRequiredCount && showSuggestedCount && (
-                      <p className="text-xs text-lime-200/90">
+                      <p className="text-xs text-lime-700 dark:text-lime-200/90">
                         Sugerido: <b>{minTicketsRequired}</b> ticket{minTicketsRequired > 1 ? "s" : ""} para mejores chances
                       </p>
                     )}
@@ -1276,15 +1276,15 @@ export default function SorteoPage() {
                 ) : null}
 
                 {/* Pie del panel */}
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-white/75">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
                   <div className="flex items-center gap-2">
                     <div className="flex -space-x-2">
                       {groupedParticipants.slice(0, 3).map((g) =>
                         g.avatar ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img key={g.key} src={g.avatar} alt="" className="h-6 w-6 rounded-full ring-2 ring-[#151933] object-cover" />
+                          <img key={g.key} src={g.avatar} alt="" className="h-6 w-6 rounded-full ring-2 ring-white dark:ring-[#151933] object-cover" />
                         ) : (
-                          <span key={g.key} className="h-6 w-6 rounded-full ring-2 ring-[#151933] bg-violet-600 text-[10px] font-bold text-white flex items-center justify-center">
+                          <span key={g.key} className="h-6 w-6 rounded-full ring-2 ring-white dark:ring-[#151933] bg-violet-600 text-[10px] font-bold text-white flex items-center justify-center">
                             {initials(g.name)}
                           </span>
                         )
@@ -1299,9 +1299,9 @@ export default function SorteoPage() {
                   </span>
                 </div>
                 {showAlmostFull && (
-                  <div className="mt-2 text-amber-200 text-xs">¡Faltan solo <b>{remaining}</b> tickets!</div>
+                  <div className="mt-2 text-amber-800 dark:text-amber-200 text-xs">¡Faltan solo <b>{remaining}</b> tickets!</div>
                 )}
-                <div className="mt-4 border-t border-white/10 pt-3 text-center text-xs text-white/45">
+                <div className="mt-4 border-t border-line pt-3 text-center text-xs text-subtle">
                   🛡️ Sorteo con azar público verificable · Resultado automático
                 </div>
               </div>
@@ -1310,7 +1310,7 @@ export default function SorteoPage() {
               {showLiveLink && (
                 <div className="mt-3 bg-emerald-500/15 border border-emerald-500/40 rounded-xl p-3">
                   <div className="flex items-center justify-between gap-3">
-                    <p className="text-emerald-100 font-semibold text-xs drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">
+                    <p className="text-emerald-900 dark:text-emerald-100 font-semibold text-xs dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
                       ¡Cupo completo! El sorteo se hace solo.
                     </p>
                     <Link
@@ -1327,15 +1327,15 @@ export default function SorteoPage() {
 
           {/* TABS */}
           <div id="raffle-tabs" className="mt-2">
-            <div className="flex gap-1 border-b border-white/10">
+            <div className="flex gap-1 border-b border-line">
               {["Participantes", "Detalles"].map((t) => (
                 <button
                   key={t}
                   onClick={() => setActiveTab(t)}
                   className={`px-4 py-3 text-sm font-semibold transition border-b-2 -mb-px ${
                     activeTab === t
-                      ? "border-violet-400 text-white"
-                      : "border-transparent text-white/55 hover:text-white"
+                      ? "border-violet-400 text-fg"
+                      : "border-transparent text-muted hover:text-fg"
                   }`}
                 >
                   {t === "Participantes" ? `Participantes (${uniqueParticipantsCount})` : "Detalles del sorteo"}
@@ -1345,7 +1345,7 @@ export default function SorteoPage() {
                 <button
                   onClick={() => loadParticipants()}
                   disabled={participantsLoading}
-                  className="px-3 py-2 rounded-lg text-sm bg-white/10 hover:bg-white/20 text-white/90 disabled:opacity-50"
+                  className="px-3 py-2 rounded-lg text-sm bg-hover hover:bg-hover text-fg disabled:opacity-50"
                   title="Actualizar"
                 >
                   🔄
@@ -1378,8 +1378,8 @@ export default function SorteoPage() {
                             id={`p-${i}`}
                             ref={g.isWinner ? winnerCardRef : null}
                             data-winner-card={g.isWinner ? "true" : "false"}
-                            className={`participant-card relative rounded-2xl bg-white/[0.04] ring-1 p-4 pt-5 text-center transition hover:bg-white/[0.07] ${
-                              g.isWinner ? "ring-amber-300/70 bg-amber-400/10" : "ring-white/10"
+                            className={`participant-card relative rounded-2xl bg-card ring-1 p-4 pt-5 text-center transition hover:bg-white/[0.07] ${
+                              g.isWinner ? "ring-amber-300/70 bg-amber-400/10" : "ring-line"
                             } ${
                               tempGlowId === `p-${i}` || (g.isWinner && tempGlowId === "winner-card") ? "ring-2 ring-amber-300 animate-pulse" : ""
                             }`}
@@ -1388,44 +1388,44 @@ export default function SorteoPage() {
                             {/* Cantidad de tickets */}
                             <div
                               className={`absolute -top-3 -right-3 min-w-[3.25rem] rounded-xl px-2 py-1.5 text-center shadow-lg ring-1 ${
-                                top ? "bg-violet-600 ring-violet-300/60 text-white" : "bg-[#1d2140] ring-white/15 text-white"
+                                top ? "bg-violet-600 ring-violet-300/60 text-white" : "bg-card ring-line text-fg"
                               }`}
                             >
                               <div className="text-xl font-extrabold leading-none tabular-nums">{total}</div>
                               <div className="text-[10px] opacity-80">{total === 1 ? "ticket" : "tickets"}</div>
                             </div>
 
-                            <div className="mx-auto h-16 w-16 rounded-full overflow-hidden ring-2 ring-white/15 bg-violet-600/80 flex items-center justify-center">
+                            <div className="mx-auto h-16 w-16 rounded-full overflow-hidden ring-2 ring-line bg-violet-600/80 flex items-center justify-center">
                               {g.avatar ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={g.avatar} alt={g.name} className="h-full w-full object-cover" />
                               ) : (
-                                <span className="text-xl font-bold text-white">{initials(g.name)}</span>
+                                <span className="text-xl font-bold text-fg">{initials(g.name)}</span>
                               )}
                             </div>
 
-                            <p className="mt-2 text-white font-bold text-sm truncate" title={g.name}>
+                            <p className="mt-2 text-fg font-bold text-sm truncate" title={g.name}>
                               {g.name}
                             </p>
-                            {g.isWinner && <p className="text-[11px] font-bold text-amber-300">🏆 Ganador</p>}
+                            {g.isWinner && <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300">🏆 Ganador</p>}
 
                             <div className="mt-2 flex items-center justify-center gap-1">
                               {total > 1 && (
                                 <button
                                   onClick={() => changeTicket(g.key, -1, total)}
-                                  className="px-1 text-white/60 hover:text-white"
+                                  className="px-1 text-muted hover:text-fg"
                                   aria-label="Ticket anterior"
                                 >
                                   ‹
                                 </button>
                               )}
-                              <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-mono text-[11px] text-white/85">
+                              <span className="rounded-full bg-hover px-2.5 py-0.5 font-mono text-[11px] text-fg">
                                 {current?.code}
                               </span>
                               {total > 1 && (
                                 <button
                                   onClick={() => changeTicket(g.key, 1, total)}
-                                  className="px-1 text-white/60 hover:text-white"
+                                  className="px-1 text-muted hover:text-fg"
                                   aria-label="Ticket siguiente"
                                 >
                                   ›
@@ -1439,13 +1439,13 @@ export default function SorteoPage() {
                   </FadeIn>
                 ) : (
                   <div className="text-center py-12">
-                    <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-white/5 flex items-center justify-center">
-                      <svg className="w-6 h-6 text-white/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-card flex items-center justify-center">
+                      <svg className="w-6 h-6 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 0 016 0zm6 3a2 2 0 11-4 0 2 0 014 0z" />
                       </svg>
                     </div>
-                    <h4 className="text-white font-semibold mb-1 text-sm drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">Sin participantes</h4>
-                    <p className="text-white/90 text-xs mb-3 drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">Sé el primero en participar</p>
+                    <h4 className="text-fg font-semibold mb-1 text-sm dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">Sin participantes</h4>
+                    <p className="text-fg text-xs mb-3 dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">Sé el primero en participar</p>
                     {session && canParticipate && (
                       <>
                         <button
@@ -1472,8 +1472,8 @@ export default function SorteoPage() {
                         {!showRequiredCount && showSuggestedCount && (
                           <div className="mt-2 mx-auto w-max flex items-center gap-2
                                           px-3 py-2 rounded-lg bg-lime-400/15 ring-1 ring-lime-300/40">
-                            <TicketIcon className="-rotate-12 w-4 h-4 text-lime-300" />
-                            <span className="text-lime-100 text-xs drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">
+                            <TicketIcon className="-rotate-12 w-4 h-4 text-lime-700 dark:text-lime-300" />
+                            <span className="text-lime-900 dark:text-lime-100 text-xs dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
                               <span className="font-semibold">Sugerido:</span>{" "}
                               <span className="font-extrabold">{minTicketsRequired}</span>{" "}
                               ticket{minTicketsRequired > 1 ? "s" : ""} para mejores chances
@@ -1489,10 +1489,10 @@ export default function SorteoPage() {
 
             {/* Detalles */}
             {activeTab === "Detalles" && (
-              <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-white/90">
+              <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-fg">
                 {/* Organizador */}
-                <div className="bg-white/10 border border-white/20 rounded-lg p-4 md:col-span-1">
-                  <h3 className="text-white font-semibold mb-3 drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">Organizador</h3>
+                <div className="bg-hover border border-line rounded-lg p-4 md:col-span-1">
+                  <h3 className="text-fg font-semibold mb-3 dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">Organizador</h3>
                   {raffle?.owner ? (
                     <div className="flex items-center gap-3">
                       <div className="relative">
@@ -1501,13 +1501,13 @@ export default function SorteoPage() {
                           alt={raffle?.owner?.name || "Usuario"}
                           width={44}
                           height={44}
-                          className="rounded-full border-2 border-white/20 object-cover"
+                          className="rounded-full border-2 border-line object-cover"
                           loader={({ src }) => src}
                           unoptimized
                         />
                         {raffle?.owner?.verified && (
                           <div className="absolute -top-1 -right-1 w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
-                            <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                            <svg className="w-3 h-3 text-fg" fill="currentColor" viewBox="0 0 20 20">
                               <path
                                 fillRule="evenodd"
                                 d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
@@ -1518,27 +1518,27 @@ export default function SorteoPage() {
                         )}
                       </div>
                       <div>
-                        <p className="text-white font-semibold text-sm drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">{raffle?.owner?.name}</p>
-                        <p className="text-white/90 text-xs">Verificado: {raffle?.owner?.verified ? "Sí" : "No"}</p>
+                        <p className="text-fg font-semibold text-sm dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">{raffle?.owner?.name}</p>
+                        <p className="text-fg text-xs">Verificado: {raffle?.owner?.verified ? "Sí" : "No"}</p>
                       </div>
                     </div>
                   ) : (
-                    <p className="text-white/80">—</p>
+                    <p className="text-fg/85">—</p>
                   )}
 
                   {raffle?.ownerReputation && (
-                    <div className="mt-3 rounded-lg bg-black/20 border border-white/15 p-3 space-y-1">
-                      <p className="text-white text-sm font-medium">
+                    <div className="mt-3 rounded-lg bg-black/20 border border-line p-3 space-y-1">
+                      <p className="text-fg text-sm font-medium">
                         {raffle.ownerReputation.hasReputation ? "✅ " : "🆕 "}
                         {raffle.ownerReputation.label}
                       </p>
                       {raffle.ownerReputation.lateCount > 0 && (
-                        <p className="text-amber-200 text-xs">
+                        <p className="text-amber-800 dark:text-amber-200 text-xs">
                           ⚠️ {raffle.ownerReputation.lateCount} {raffle.ownerReputation.lateCount === 1 ? "entrega demorada" : "entregas demoradas"} (más de 30 días)
                         </p>
                       )}
                       {!raffle.ownerReputation.hasReputation && (
-                        <p className="text-white/70 text-xs">
+                        <p className="text-muted text-xs">
                           La reputación aparece después de {raffle.ownerReputation.minDeliveries} premios entregados y confirmados con palabra clave.
                         </p>
                       )}
@@ -1548,12 +1548,12 @@ export default function SorteoPage() {
                   {!reportOpen ? (
                     <button
                       onClick={() => { setReportOpen(true); setReportState(null); }}
-                      className="mt-4 w-full px-3 py-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-100 text-sm"
+                      className="mt-4 w-full px-3 py-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-900 dark:text-red-100 text-sm"
                     >
                       🚩 Denunciar / Reportar problema
                     </button>
                   ) : reportState === "sent" ? (
-                    <div className="mt-4 rounded-lg bg-emerald-500/20 border border-emerald-400/40 p-3 text-emerald-100 text-sm">
+                    <div className="mt-4 rounded-lg bg-emerald-500/20 border border-emerald-400/40 p-3 text-emerald-900 dark:text-emerald-100 text-sm">
                       ✅ Gracias. Un administrador lo va a revisar.
                     </div>
                   ) : (
@@ -1561,7 +1561,7 @@ export default function SorteoPage() {
                       <select
                         value={reportCat}
                         onChange={(e) => setReportCat(e.target.value)}
-                        className="w-full rounded-lg bg-slate-900/60 border border-white/20 text-white text-sm px-2 py-1.5"
+                        className="w-full rounded-lg bg-card border border-line text-fg text-sm px-2 py-1.5"
                       >
                         <option value="fraude">Creo que es una estafa</option>
                         <option value="premio">Problema con el premio</option>
@@ -1575,9 +1575,9 @@ export default function SorteoPage() {
                         rows={3}
                         maxLength={2000}
                         placeholder="Contanos qué pasó"
-                        className="w-full rounded-lg bg-slate-900/60 border border-white/20 text-white text-sm px-2 py-1.5 placeholder-white/40"
+                        className="w-full rounded-lg bg-card border border-line text-fg text-sm px-2 py-1.5 placeholder:text-subtle"
                       />
-                      {reportState?.error && <p className="text-xs text-red-200">{reportState.error}</p>}
+                      {reportState?.error && <p className="text-xs text-red-800 dark:text-red-200">{reportState.error}</p>}
                       <div className="flex gap-2">
                         <button
                           onClick={sendReport}
@@ -1588,7 +1588,7 @@ export default function SorteoPage() {
                         </button>
                         <button
                           onClick={() => setReportOpen(false)}
-                          className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm"
+                          className="px-3 py-1.5 rounded-lg bg-hover hover:bg-hover text-fg text-sm"
                         >
                           Cancelar
                         </button>
@@ -1598,26 +1598,26 @@ export default function SorteoPage() {
                 </div>
 
                 {/* Reglas y metadatos */}
-                <div className="bg-white/10 border border-white/20 rounded-lg p-4 md:col-span-2">
-                  <h3 className="text-white font-semibold mb-2 drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">Detalles</h3>
+                <div className="bg-hover border border-line rounded-lg p-4 md:col-span-2">
+                  <h3 className="text-fg font-semibold mb-2 dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">Detalles</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <p>
-                        <span className="text-white/90">ID:</span>{" "}
+                        <span className="text-fg">ID:</span>{" "}
                         <span className="font-mono">{raffle?.id}</span>
                       </p>
                       <p className="mt-1">
-                        <span className="text-white/90">Estado:</span> {raffle?.status}
+                        <span className="text-fg">Estado:</span> {raffle?.status}
                       </p>
                       {maxParticipants && (
                         <p className="mt-1">
-                          <span className="text-white/90">Capacidad (máx. participaciones):</span>{" "}
+                          <span className="text-fg">Capacidad (máx. participaciones):</span>{" "}
                           {maxParticipants}
                         </p>
                       )}
                       {typeof raffle?.freeShipping === "boolean" && (
                         <p className="mt-1">
-                          <span className="text-white/90">Entrega:</span>{" "}
+                          <span className="text-fg">Entrega:</span>{" "}
                           {raffle.freeShipping ? "Envío gratis" : "Acordar entrega"}
                         </p>
                       )}
@@ -1625,19 +1625,19 @@ export default function SorteoPage() {
                     <div>
                       {raffle?.publishedAt && (
                         <p className="mt-1">
-                          <span className="text-white/90">Publicado:</span>{" "}
+                          <span className="text-fg">Publicado:</span>{" "}
                           {new Date(raffle.publishedAt).toLocaleString()}
                         </p>
                       )}
                       {raffle?.endsAt && (
                         <p className="mt-1">
-                          <span className="text-white/90">Finaliza:</span>{" "}
+                          <span className="text-fg">Finaliza:</span>{" "}
                           {new Date(raffle.endsAt).toLocaleString()}
                         </p>
                       )}
                       {minTicketsRequired > 1 && (
                         <p className="mt-1">
-                          <span className="text-white/90">
+                          <span className="text-fg">
                             Mínimo {minTicketsIsMandatory ? "obligatorio" : "sugerido"}:
                           </span>{" "}
                           {minTicketsRequired} ticket(s)
@@ -1645,7 +1645,7 @@ export default function SorteoPage() {
                       )}
                       {raffle?.prizeCategory && (
                         <p className="mt-1">
-                          <span className="text-white/90">Categoría:</span>{" "}
+                          <span className="text-fg">Categoría:</span>{" "}
                           {raffle.prizeCategory}
                         </p>
                       )}
@@ -1663,7 +1663,7 @@ export default function SorteoPage() {
             }`}
           >
             {session && canParticipate && raffle?.status !== "FINISHED" && !isFull ? (
-              <div className="m-2 p-2 rounded-xl bg-slate-900/70 backdrop-blur border border-white/10 shadow-xl">
+              <div className="m-2 p-2 rounded-xl bg-card backdrop-blur border border-line shadow-xl">
                 <button
                   onClick={() => setShowParticipateModal(true)}
                   className="relative w-full py-2 rounded-xl font-extrabold
@@ -1688,8 +1688,8 @@ export default function SorteoPage() {
                 {!showRequiredCount && showSuggestedCount && (
                   <div className="mt-1.5 flex items-center justify-center gap-2
                                   px-3 py-1.5 rounded-lg bg-lime-400/15 ring-1 ring-lime-300/40">
-                    <TicketIcon className="-rotate-12 w-4 h-4 text-lime-300" />
-                    <span className="text-lime-100 text-xs drop-shadow-[0_1px_1px_rgba(0,0,0,0.9)]">
+                    <TicketIcon className="-rotate-12 w-4 h-4 text-lime-700 dark:text-lime-300" />
+                    <span className="text-lime-900 dark:text-lime-100 text-xs dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
                       <span className="font-semibold">Sugerido:</span>{" "}
                       <span className="font-extrabold">{minTicketsRequired}</span>{" "}
                       ticket{minTicketsRequired > 1 ? "s" : ""} para mejores chances
@@ -1698,7 +1698,7 @@ export default function SorteoPage() {
                 )}
               </div>
             ) : !session && canPurchase && !isFull ? (
-              <div className="m-2 p-2 rounded-xl bg-slate-900/70 backdrop-blur border border-white/10 shadow-xl">
+              <div className="m-2 p-2 rounded-xl bg-card backdrop-blur border border-line shadow-xl">
                 <button
                   onClick={() => signIn("google", { callbackUrl: typeof window !== "undefined" ? window.location.href : `/sorteo/${id}` })}
                   className="w-full py-2 rounded-xl font-extrabold bg-gradient-to-r from-lime-400 via-lime-500 to-emerald-600 text-slate-900"

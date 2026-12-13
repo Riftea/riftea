@@ -196,8 +196,8 @@ export default function ShareButton({ raffle, className = "", size = "sm", varia
 
   const baseClasses =
     variant === "solid" || variant === "soft"
-      ? "bg-white/10 hover:bg-white/20 text-white"
-      : "bg-transparent hover:bg-white/10 text-white/90";
+      ? "bg-card hover:bg-hover text-fg"
+      : "bg-transparent hover:bg-hover text-fg/90";
   const pad = size === "sm" ? "px-3 py-2 text-xs" : "px-4 py-2 text-sm";
 
   return (
@@ -212,9 +212,9 @@ export default function ShareButton({ raffle, className = "", size = "sm", varia
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-60 rounded-xl bg-white text-gray-800 shadow-xl border p-2 text-sm">
+        <div className="absolute right-0 z-50 mt-2 w-60 rounded-xl bg-elev text-fg shadow-xl border border-line p-2 text-sm">
           {canNativeShare && (
-            <button onClick={nativeShare} className="w-full flex items-center gap-3 text-left px-3 py-2 rounded-lg hover:bg-gray-100 font-medium">
+            <button onClick={nativeShare} className="w-full flex items-center gap-3 text-left px-3 py-2 rounded-lg hover:bg-hover font-medium">
               <NetIcon bg="#f97316">↗</NetIcon> Más apps (Instagram, TikTok…)
             </button>
           )}
@@ -224,20 +224,20 @@ export default function ShareButton({ raffle, className = "", size = "sm", varia
               href={l.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-100"
+              className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-hover"
             >
               {l.icon}
               {l.name}
             </a>
           ))}
-          <button onClick={copy} className="w-full flex items-center gap-3 text-left px-3 py-2 rounded-lg hover:bg-gray-100">
+          <button onClick={copy} className="w-full flex items-center gap-3 text-left px-3 py-2 rounded-lg hover:bg-hover">
             <NetIcon bg="#64748b">🔗</NetIcon>
             {copied ? "¡Link copiado!" : "Copiar link"}
           </button>
           <button
             onClick={storyImage}
             disabled={busy}
-            className="w-full flex items-center gap-3 text-left px-3 py-2 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+            className="w-full flex items-center gap-3 text-left px-3 py-2 rounded-lg hover:bg-hover disabled:opacity-50"
           >
             <NetIcon bg="linear-gradient(45deg,#f58529,#dd2a7b,#8134af)">◎</NetIcon>
             {busy ? "Generando…" : "Imagen para historia (Instagram/TikTok)"}

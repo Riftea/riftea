@@ -202,12 +202,12 @@ function MarketplaceContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-purple-950 text-white">
+    <div className="min-h-screen bg-app app-glow text-fg">
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <h1 className="text-3xl font-extrabold">Marketplace de digitales</h1>
-          <Link href="/sorteos" className="text-sm px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20">
+          <Link href="/sorteos" className="text-sm px-3 py-2 rounded-lg bg-hover hover:bg-hover">
             ↩ Volver a sorteos
           </Link>
         </div>
@@ -216,10 +216,10 @@ function MarketplaceContent() {
           <div
             className={`rounded-xl p-4 font-semibold ${
               payBanner.type === "ok"
-                ? "bg-emerald-500/20 text-emerald-100 border border-emerald-400/40"
+                ? "bg-emerald-500/20 text-emerald-900 dark:text-emerald-100 border border-emerald-400/40"
                 : payBanner.type === "error"
-                ? "bg-red-500/20 text-red-100 border border-red-400/40"
-                : "bg-white/10 text-white border border-white/20"
+                ? "bg-red-500/20 text-red-900 dark:text-red-100 border border-red-400/40"
+                : "bg-hover text-fg border border-line"
             }`}
           >
             {payBanner.text}
@@ -244,9 +244,9 @@ function MarketplaceContent() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Buscar (título o descripción)…"
-            className="flex-1 rounded-xl bg-white/10 px-3 py-2 outline-none focus:bg-white/15"
+            className="flex-1 rounded-xl bg-hover px-3 py-2 outline-none focus:bg-hover ring-1 ring-line"
           />
-          <button type="submit" className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 font-semibold">
+          <button type="submit" className="px-4 py-2 rounded-xl bg-hover hover:bg-hover font-semibold">
             Buscar
           </button>
         </form>
@@ -258,7 +258,7 @@ function MarketplaceContent() {
               key={c.value || "all"}
               onClick={() => goTo({ category: c.value, page: 1 })}
               className={`shrink-0 px-3 py-1.5 rounded-full text-sm font-semibold transition ${
-                catParam === c.value ? "bg-white text-slate-900" : "bg-white/10 hover:bg-white/20"
+                catParam === c.value ? "bg-orange-500 text-white shadow-sm" : "bg-card ring-1 ring-line text-muted hover:text-fg"
               }`}
             >
               {c.label}
@@ -271,7 +271,7 @@ function MarketplaceContent() {
           {loading ? (
             <p className="opacity-80">Cargando productos…</p>
           ) : error ? (
-            <p className="text-red-300">{error}</p>
+            <p className="text-red-700 dark:text-red-300">{error}</p>
           ) : items.length === 0 ? (
             <p>No hay productos para mostrar.</p>
           ) : (
@@ -293,7 +293,7 @@ function MarketplaceContent() {
                   <div className="mt-1 flex items-center justify-between gap-2">
                     <span className="font-mono font-semibold text-sm">{formatARS(p.priceCents)}</span>
                     {ticketsFor(p.priceCents) > 0 && (
-                      <span className="rounded-full bg-amber-400/20 text-amber-200 text-[10px] font-semibold px-2 py-0.5">
+                      <span className="rounded-full bg-amber-400/20 text-amber-800 dark:text-amber-200 text-[10px] font-semibold px-2 py-0.5">
                         🎟 {ticketsFor(p.priceCents)}
                       </span>
                     )}
@@ -317,7 +317,7 @@ function MarketplaceContent() {
                         <button
                           onClick={() => addToCart(p)}
                           title="Comprar otra vez (más tickets)"
-                          className="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs"
+                          className="px-2 py-1.5 rounded-lg bg-hover hover:bg-hover text-fg text-xs"
                         >
                           + 🎟
                         </button>
@@ -327,8 +327,8 @@ function MarketplaceContent() {
                         onClick={() => addToCart(p)}
                         className={`flex-1 px-3 py-1.5 rounded-lg text-sm font-semibold ${
                           cart.some((c) => c.id === p.id)
-                            ? "bg-orange-500/25 text-orange-100"
-                            : "bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100"
+                            ? "bg-orange-500/25 text-orange-900 dark:text-orange-100"
+                            : "bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-900 dark:text-emerald-100"
                         }`}
                       >
                         {cart.some((c) => c.id === p.id) ? "✓ En el carrito (+1)" : "Agregar al carrito"}
@@ -338,7 +338,7 @@ function MarketplaceContent() {
                       <button
                         onClick={() => superDeleteProduct(p)}
                         title="Eliminar (solo superadmin)"
-                        className="px-2 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-100 text-sm"
+                        className="px-2 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-900 dark:text-red-100 text-sm"
                       >
                         🗑
                       </button>
@@ -355,7 +355,7 @@ function MarketplaceContent() {
               <button
                 disabled={pagination.page <= 1}
                 onClick={() => goTo({ page: pagination.page - 1 })}
-                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-40"
+                className="px-3 py-1.5 rounded-lg bg-hover hover:bg-hover disabled:opacity-40"
               >
                 ← Anterior
               </button>
@@ -365,7 +365,7 @@ function MarketplaceContent() {
               <button
                 disabled={pagination.page >= pagination.totalPages}
                 onClick={() => goTo({ page: pagination.page + 1 })}
-                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-40"
+                className="px-3 py-1.5 rounded-lg bg-hover hover:bg-hover disabled:opacity-40"
               >
                 Siguiente →
               </button>

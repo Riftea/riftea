@@ -73,7 +73,7 @@ function SafeImage({
 function SlimBar({ current = 0, target = 1 }) {
   const pct = Math.max(0, Math.min(100, Math.round((current / target) * 100) || 0));
   return (
-    <div className="mt-2 h-1.5 rounded-full bg-slate-800/70 overflow-hidden">
+    <div className="mt-2 h-1.5 rounded-full bg-card overflow-hidden">
       <div
         className="h-full bg-gradient-to-r from-indigo-400 to-purple-400"
         style={{ width: `${pct}%` }}
@@ -271,19 +271,19 @@ export default function SorteosPublicosPage() {
   const statusClasses = (status) => {
     switch (status) {
       case "ACTIVE":
-        return "bg-emerald-900/30 text-emerald-300";
+        return "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
       case "READY_TO_DRAW":
-        return "bg-amber-900/30 text-amber-300";
+        return "bg-amber-500/15 text-amber-700 dark:text-amber-300";
       case "PUBLISHED":
-        return "bg-indigo-900/30 text-indigo-300";
+        return "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300";
       case "FINISHED":
-        return "bg-slate-800/60 text-slate-300";
+        return "bg-card text-muted";
       case "CANCELLED":
-        return "bg-rose-900/30 text-rose-300";
+        return "bg-rose-500/15 text-rose-700 dark:text-rose-300";
       case "COMPLETED":
-        return "bg-sky-900/30 text-sky-300";
+        return "bg-sky-500/15 text-sky-700 dark:text-sky-300";
       default:
-        return "bg-slate-800/60 text-slate-300";
+        return "bg-card text-muted";
     }
   };
 
@@ -307,7 +307,7 @@ export default function SorteosPublicosPage() {
       return {
         text: "Ver resultados",
         className:
-          "mt-auto block w-full text-center px-3 py-2 rounded-lg bg-slate-700/80 hover:bg-slate-700 text-slate-200 text-sm font-semibold border border-slate-600/60",
+          "mt-auto block w-full text-center px-3 py-2 rounded-lg bg-hover hover:bg-hover text-fg text-sm font-semibold border border-line",
       };
     }
     return {
@@ -318,16 +318,16 @@ export default function SorteosPublicosPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 text-slate-50">
+    <div className="min-h-screen bg-app app-glow text-fg">
       {/* Header */}
-      <div className="sticky top-0 z-20 backdrop-blur-md bg-slate-950/70 border-b border-slate-800">
+      <div className="border-b border-line">
         <div className="max-w-6xl mx-auto px-4 py-3">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="text-2xl md:text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-400 truncate">
+              <h1 className="text-2xl md:text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 to-purple-500 dark:from-indigo-400 dark:to-purple-400 truncate">
                 Elegí Premios
               </h1>
-              <p className="text-slate-400 text-xs md:text-sm">
+              <p className="text-muted text-xs md:text-sm">
                 Descubrí sorteos activos de toda la comunidad
               </p>
             </div>
@@ -336,7 +336,7 @@ export default function SorteosPublicosPage() {
             <div className="flex items-center gap-1 sm:gap-2 shrink-0">
               <Link
                 href="/mis-tickets"
-                className="px-3 py-2 rounded-lg border border-slate-700/40 text-slate-300 hover:bg-slate-800/40 transition text-sm"
+                className="px-3 py-2 rounded-lg border border-line text-muted hover:bg-hover transition text-sm"
                 title="Ver mis tickets"
               >
                 Mis tickets
@@ -348,7 +348,7 @@ export default function SorteosPublicosPage() {
                   setShowSearch((v) => !v);
                   setShowFilters(false);
                 }}
-                className="px-3 py-2 rounded-lg border border-slate-700/40 text-slate-300 hover:bg-slate-800/40 transition text-sm"
+                className="px-3 py-2 rounded-lg border border-line text-muted hover:bg-hover transition text-sm"
                 title="Buscar"
                 type="button"
                 aria-expanded={showSearch}
@@ -364,7 +364,7 @@ export default function SorteosPublicosPage() {
                     setShowFilters((v) => !v);
                     setShowSearch(false);
                   }}
-                  className="px-3 py-2 rounded-lg border border-slate-700/40 text-slate-300 hover:bg-slate-800/40 transition text-sm"
+                  className="px-3 py-2 rounded-lg border border-line text-muted hover:bg-hover transition text-sm"
                   title="Filtros"
                   type="button"
                   aria-expanded={showFilters}
@@ -377,20 +377,20 @@ export default function SorteosPublicosPage() {
                 {showFilters && (
                   <div
                     id="filters-pop"
-                    className="absolute right-0 mt-2 w=[min(88vw,360px)] rounded-xl border border-slate-700/60 bg-slate-900/95 shadow-2xl p-3 backdrop-blur-md"
+                    className="absolute right-0 mt-2 w-[min(88vw,360px)] z-30 rounded-xl border border-line bg-elev shadow-2xl p-3 backdrop-blur-md"
                   >
-                    <div className="text-slate-300 text-sm mb-2">Filtros</div>
+                    <div className="text-muted text-sm mb-2">Filtros</div>
 
                     <div className="grid grid-cols-1 gap-2">
                       {/* Mostrar */}
-                      <label className="text-xs text-slate-400">Mostrar</label>
+                      <label className="text-xs text-muted">Mostrar</label>
                       <select
                         value={showMode}
                         onChange={(e) => {
                           handleChangeShowMode(e.target.value);
                           setShowFilters(false);
                         }}
-                        className="px-3 py-2 rounded-lg bg-slate-950/60 border border-slate-700/60 text-slate-200"
+                        className="px-3 py-2 rounded-lg bg-card border border-line text-fg"
                         title="Mostrar"
                       >
                         <option value="all">Todos</option>
@@ -400,7 +400,7 @@ export default function SorteosPublicosPage() {
                       </select>
 
                       {/* Ordenar */}
-                      <label className="text-xs text-slate-400 mt-2">Ordenar por</label>
+                      <label className="text-xs text-muted mt-2">Ordenar por</label>
                       <select
                         value={sortKey}
                         onChange={(e) => {
@@ -408,7 +408,7 @@ export default function SorteosPublicosPage() {
                           setSortKey(e.target.value);
                           setShowFilters(false);
                         }}
-                        className="px-3 py-2 rounded-lg bg-slate-950/60 border border-slate-700/60 text-slate-200"
+                        className="px-3 py-2 rounded-lg bg-card border border-line text-fg"
                         title="Ordenar por"
                       >
                         <optgroup label="Fecha de creación">
@@ -442,7 +442,7 @@ export default function SorteosPublicosPage() {
                   setQ(e.target.value);
                 }}
                 placeholder="Buscar por título o descripción…"
-                className="w-full px-4 py-3 rounded-full bg-slate-900/70 border border-slate-700/60 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 text-slate-200 shadow-lg"
+                className="w-full px-4 py-3 rounded-full bg-card border border-line focus:outline-none focus:ring-2 focus:ring-indigo-500/30 text-fg shadow-lg"
                 onBlur={() => setShowSearch(false)}
               />
             </div>
@@ -453,7 +453,7 @@ export default function SorteosPublicosPage() {
       {/* Banner ticket pre-seleccionado */}
       {selectedTicketId && (
         <div className="max-w-6xl mx-auto px-4 pt-4">
-          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-amber-200 text-sm">
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-amber-800 dark:text-amber-200 text-sm">
             🎫 Elegí un sorteo para usar tu ticket{" "}
             <strong>#{String(selectedTicketId).slice(-6)}</strong>. Al entrar, usá “Participar con ticket”.
           </div>
@@ -472,16 +472,16 @@ export default function SorteosPublicosPage() {
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-64 rounded-2xl border border-slate-800 bg-slate-900/40 animate-pulse" />
+              <div key={i} className="h-64 rounded-2xl border border-line bg-card animate-pulse" />
             ))}
           </div>
         ) : error ? (
-          <div className="p-6 rounded-2xl border border-rose-900/30 bg-rose-900/10">
-            <div className="text-rose-300 font-semibold mb-1">Error</div>
-            <div className="text-rose-200/80">{error}</div>
+          <div className="p-6 rounded-2xl border border-rose-500/30 bg-rose-500/15">
+            <div className="text-rose-700 dark:text-rose-300 font-semibold mb-1">Error</div>
+            <div className="text-rose-800 dark:text-rose-200/80">{error}</div>
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="p-6 rounded-2xl border border-slate-800 bg-slate-900/40 text-slate-300 text-center">
+          <div className="p-6 rounded-2xl border border-line bg-card text-muted text-center">
             Aún no hay sorteos para mostrar.
           </div>
         ) : (
@@ -505,14 +505,14 @@ export default function SorteosPublicosPage() {
                 return (
                   <div
                     key={r.id}
-                    className="group h-full flex flex-col rounded-2xl border border-slate-800 bg-slate-900/50 overflow-hidden transition-transform duration-200 ease-out hover:-translate-y-0.5 hover:shadow-xl hover:border-slate-700/60"
+                    className="group h-full flex flex-col rounded-2xl border border-line bg-card overflow-hidden transition-transform duration-200 ease-out hover:-translate-y-0.5 hover:shadow-xl hover:border-fg/20"
                   >
                     {/* Imagen clickeable */}
                     <Link
                       href={detailHref}
                       aria-label={`Ver sorteo: ${r?.title || "Sorteo"}`}
                       title={r?.title || "Ver sorteo"}
-                      className="relative aspect-[16/9] bg-slate-800 overflow-hidden focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                      className="relative aspect-[16/9] bg-card overflow-hidden focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
                     >
                       {r?.imageUrl ? (
                         <SafeImage
@@ -524,7 +524,7 @@ export default function SorteosPublicosPage() {
                           fallback="/file.svg"
                         />
                       ) : (
-                        <div className="absolute inset-0 grid place-items-center text-slate-500">
+                        <div className="absolute inset-0 grid place-items-center text-subtle">
                           Sin imagen
                         </div>
                       )}
@@ -551,7 +551,7 @@ export default function SorteosPublicosPage() {
                           e.stopPropagation();
                           toggleFav(r.id);
                         }}
-                        className="absolute top-2 right-2 p-2 rounded-full bg-black/50 hover:bg-black/70 text-yellow-300 z-10"
+                        className="absolute top-2 right-2 p-2 rounded-full bg-black/50 hover:bg-black/70 text-yellow-700 dark:text-yellow-300 z-10"
                         aria-label="Favorito"
                         title="Marcar como favorito"
                         type="button"
@@ -562,7 +562,7 @@ export default function SorteosPublicosPage() {
 
                     <div className="p-4 flex flex-col gap-3 grow">
                       <div className="flex items-start justify-between gap-3 min-w-0">
-                        <h3 className="text-slate-100 font-semibold line-clamp-2 break-words min-h-[2.6rem]">
+                        <h3 className="text-fg font-semibold line-clamp-2 break-words min-h-[2.6rem]">
                           {r?.title || "Sorteo"}
                         </h3>
                         <span
@@ -573,21 +573,21 @@ export default function SorteosPublicosPage() {
                         </span>
                       </div>
 
-                      <p className="text-slate-400 text-sm line-clamp-2 break-words min-h-[2.5rem]">
+                      <p className="text-muted text-sm line-clamp-2 break-words min-h-[2.5rem]">
                         {r?.description || "Sin descripción"}
                       </p>
 
                       <div className="space-y-2">
-                        <div className="flex items-center justify-between text-xs text-slate-400">
+                        <div className="flex items-center justify-between text-xs text-muted">
                           <span className="truncate">Participantes</span>
                           <div className="flex items-center gap-2 shrink-0">
                             {!isFull && remaining != null && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/15 text-amber-700 dark:text-amber-300 border border-amber-400/30">
                                 Quedan {remaining}
                               </span>
                             )}
                             {isFull && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-400/20 text-emerald-300 border border-emerald-500/30">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-400/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                                 100% completado
                               </span>
                             )}
@@ -607,7 +607,7 @@ export default function SorteosPublicosPage() {
                         )}
                       </div>
 
-                      <div className="flex items-center justify-between text-xs text-slate-400 pt-1 min-w-0">
+                      <div className="flex items-center justify-between text-xs text-muted pt-1 min-w-0">
                         <div className="flex items-center gap-2 min-w-0">
                           {r?.owner?.image ? (
                             <SafeImage
@@ -619,7 +619,7 @@ export default function SorteosPublicosPage() {
                               fallback="/avatar-default.png"
                             />
                           ) : (
-                            <div className="w-5 h-5 rounded-full bg-slate-700 shrink-0" />
+                            <div className="w-5 h-5 rounded-full bg-hover shrink-0" />
                           )}
                           <span className="truncate max-w-[160px]">
                             {r?.owner?.name || "Organizador"}
@@ -642,18 +642,18 @@ export default function SorteosPublicosPage() {
                 <button
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page <= 1}
-                  className="px-3 py-2 rounded-lg border border-slate-700/50 text-slate-300 disabled:opacity-50"
+                  className="px-3 py-2 rounded-lg border border-line text-muted disabled:opacity-50"
                   type="button"
                 >
                   ← Anterior
                 </button>
-                <div className="px-3 py-2 text-slate-400">
+                <div className="px-3 py-2 text-muted">
                   Página {page} de {totalPages}
                 </div>
                 <button
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                   disabled={page >= totalPages}
-                  className="px-3 py-2 rounded-lg border border-slate-700/50 text-slate-300 disabled:opacity-50"
+                  className="px-3 py-2 rounded-lg border border-line text-muted disabled:opacity-50"
                   type="button"
                 >
                   Siguiente →
