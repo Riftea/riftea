@@ -1,4 +1,5 @@
-// Ajusta el bucket privado de Supabase: privado, máximo 200 MB por archivo y solo tipos permitidos.
+// Ajusta el bucket privado de Supabase: privado, máximo por archivo (NEXT_PUBLIC_PRIVATE_MAX_MB, 50 por defecto) y solo tipos permitidos.
+// El máximo no puede superar el límite global del proyecto (plan gratis: 50 MB).
 // Uso (con las variables de producción cargadas SOLO para este comando):
 //   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node scripts/configure-private-bucket.mjs
 import { createClient } from "@supabase/supabase-js";
@@ -23,7 +24,8 @@ const allowedMimeTypes = [
 ];
 
 const { data: existing } = await sb.storage.getBucket(bucket);
-const opts = { public: false, fileSizeLimit: "200MB", allowedMimeTypes };
+const maxMb = Math.max(1, parseInt(process.env.NEXT_PUBLIC_PRIVATE_MAX_MB || "50", 10) || 50);
+const opts = { public: false, fileSizeLimit: `${maxMb}MB`, allowedMimeTypes };
 const { error } = existing ? await sb.storage.updateBucket(bucket, opts) : await sb.storage.createBucket(bucket, opts);
 if (error) {
   console.error("Error:", error.message);

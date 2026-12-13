@@ -120,7 +120,10 @@ export function isOwnPrivatePath(relPath, userId) {
 // ===== Control de archivos privados =====
 // Extensiones que se aceptan como archivo de producto (lo que recibe el comprador).
 export const PRIVATE_EXTENSIONS = [".pdf", ".epub", ".zip", ".html", ".mp3", ".wav", ".mp4", ".png", ".jpg", ".jpeg", ".webp", ".pptx", ".docx", ".xlsx"];
-export const PRIVATE_MAX_BYTES = 200 * 1024 * 1024;
+// Máximo por archivo. El plan gratis de Supabase permite hasta 50 MB; con un plan pago se sube
+// cambiando NEXT_PUBLIC_PRIVATE_MAX_MB en Vercel (y corriendo scripts/configure-private-bucket.mjs).
+export const PRIVATE_MAX_MB = Math.max(1, parseInt(process.env.NEXT_PUBLIC_PRIVATE_MAX_MB || "50", 10) || 50);
+export const PRIVATE_MAX_BYTES = PRIVATE_MAX_MB * 1024 * 1024;
 
 export function hasAllowedExtension(name = "") {
   const n = String(name).toLowerCase();
@@ -216,7 +219,7 @@ export async function checkPrivateFile(relPath) {
   const rel = safeRelPath(relPath);
   const info = await privateFileInfo(relPath);
   if (!info || !rel) return "No encontramos el archivo subido: volvé a subirlo.";
-  if (!info.size || info.size > PRIVATE_MAX_BYTES) return "El archivo tiene que pesar menos de 200 MB.";
+  if (!info.size || info.size > PRIVATE_MAX_BYTES) return `El archivo tiene que pesar menos de ${PRIVATE_MAX_MB} MB.`;
   const head = await privateFileHead(rel).catch(() => null);
   if (!contentMatchesExtension(rel, head)) return "El archivo no es lo que dice su nombre (por ejemplo, un programa renombrado). Subí el archivo original.";
   return null;

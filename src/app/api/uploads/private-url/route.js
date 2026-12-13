@@ -10,9 +10,9 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { storageMode, safeRelPath, hasAllowedExtension, PRIVATE_MAX_BYTES } from "@/lib/private-storage";
+import { storageMode, safeRelPath, hasAllowedExtension, PRIVATE_MAX_BYTES, PRIVATE_MAX_MB } from "@/lib/private-storage";
 
-const MAX = PRIVATE_MAX_BYTES; // 200 MB (se vuelve a controlar el tamaño real al guardar el producto)
+const MAX = PRIVATE_MAX_BYTES; // se vuelve a controlar el tamaño real al guardar el producto
 const PREFIXES = new Set(["products", "bonus"]);
 const BUCKET = process.env.SUPABASE_BUCKET || "private-products";
 
@@ -32,7 +32,7 @@ export async function POST(req) {
   const size = Number(body.size) || 0;
   if (!PREFIXES.has(prefix)) return NextResponse.json({ error: "Destino inválido" }, { status: 400 });
   if (size <= 0 || size > MAX) {
-    return NextResponse.json({ error: "El archivo tiene que pesar menos de 200 MB." }, { status: 413 });
+    return NextResponse.json({ error: `El archivo tiene que pesar menos de ${PRIVATE_MAX_MB} MB.` }, { status: 413 });
   }
 
   if (!hasAllowedExtension(body.filename)) {

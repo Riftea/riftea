@@ -16,7 +16,8 @@ const onlyDigits = (s = "") => String(s).replace(/[^\d]/g, "");
 const money = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
 
 const FILE_ACCEPT = ".pdf,.epub,.zip,.html,.mp3,.wav,.mp4,.png,.jpg,.jpeg,.webp,.pptx,.docx,.xlsx";
-const MAX_FILE_MB = 200;
+// Máximo por archivo (plan gratis de Supabase: 50 MB). Se cambia con NEXT_PUBLIC_PRIVATE_MAX_MB.
+const MAX_FILE_MB = Math.max(1, parseInt(process.env.NEXT_PUBLIC_PRIVATE_MAX_MB || "50", 10) || 50);
 const MAX_IMAGE_MB = 25;
 
 export default function PublicarProductoPage() {
