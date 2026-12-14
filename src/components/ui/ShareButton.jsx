@@ -50,7 +50,7 @@ function wrapLines(ctx, text, maxWidth, maxLines) {
   return lines;
 }
 
-async function buildStoryImage({ title, url, applied, max, kicker = "¡Participá por" }) {
+async function buildStoryImage({ title, url, applied, max, kicker = "¡Participá por", footer = "Sorteo verificable · el ganador sale con azar público" }) {
   const QRCode = (await import("qrcode")).default;
   const qrData = await QRCode.toDataURL(url, { width: 640, margin: 1 });
   const qr = await new Promise((res, rej) => {
@@ -100,7 +100,7 @@ async function buildStoryImage({ title, url, applied, max, kicker = "¡Particip�
   ctx.font = "600 40px system-ui, sans-serif";
   ctx.fillText("Escaneá el QR o entrá al link", 540, qrY + 640 + 110);
   ctx.font = "400 30px system-ui, sans-serif";
-  ctx.fillText("Sorteo verificable · el ganador sale con azar público", 540, qrY + 640 + 170);
+  ctx.fillText(footer, 540, qrY + 640 + 170);
 
   return new Promise((res) => c.toBlob((b) => res(b), "image/png"));
 }
@@ -168,7 +168,7 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
     setBusy(true);
     try {
       const url = shareUrl || (await buildUrl());
-      const blob = await buildStoryImage({ title, url, applied, max, kicker: raffle ? "¡Participá por" : "Visitá" });
+      const blob = await buildStoryImage({ title, url, applied, max, kicker: raffle ? "¡Participá por" : "Visitá", ...(raffle ? {} : { footer: "Contenido digital · cada compra te regala tickets" }) });
       const file = new File([blob], raffle ? "riftea-sorteo.png" : "riftea.png", { type: "image/png" });
       if (navigator?.canShare?.({ files: [file] })) {
         try {

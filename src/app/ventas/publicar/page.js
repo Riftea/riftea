@@ -47,6 +47,9 @@ function PublicarProductoForm() {
   const [filePath, setFilePath] = useState("");
   const [fileName, setFileName] = useState("");
   const [bonusFilePath, setBonusFilePath] = useState("");
+  // Archivos elegidos que todavía no se subieron: se suben recién al publicar (así no quedan huérfanos)
+  const [pendingFile, setPendingFile] = useState(null);
+  const [pendingBonus, setPendingBonus] = useState(null);
   // Pack de imágenes (tipo "Fondos e imágenes")
   const [packFiles, setPackFiles] = useState([]); // [{ id, file, url, blurred }]
   const [blurAll, setBlurAll] = useState(true);
@@ -110,28 +113,30 @@ function PublicarProductoForm() {
 
 
 
-  async function uploadPrivate(e, which) {
+  function selectPrivate(e, which) {
     const f = e.target.files?.[0];
     if (!f) return;
     if (f.size > MAX_FILE_MB * 1_000_000) {
       setMsg({ type: "error", text: `El archivo supera ${MAX_FILE_MB} MB.` });
+      e.target.value = "";
       return;
     }
-    setBusy((b) => ({ ...b, [which]: true }));
     setMsg(null);
-    try {
-      const path = await uploadPrivateFile(f, { prefix: which === "bonus" ? "bonus" : "products" });
-      if (which === "bonus") setBonusFilePath(path);
-      else {
-        setFilePath(path);
-        setFileName(f.name);
-      }
-    } catch (err) {
-      setMsg({ type: "error", text: err.message });
-    } finally {
-      setBusy((b) => ({ ...b, [which]: false }));
+    if (which === "bonus") setPendingBonus(f);
+    else {
+      setPendingFile(f);
+      setFileName(f.name);
     }
   }
+
+  async function uploadPending(f, which) {
+    const label = which === "bonus" ? "el bonus" : "el archivo";
+    return uploadPrivateFile(f, {
+      prefix: which === "bonus" ? "bonus" : "products",
+      onProgress: (x) => setPackStep(`Subiendo ${label}… ${Math.round(x * 100)}%`),
+    });
+  }
+
 
   const isPack = type === "PHOTO";
 
@@ -229,7 +234,7 @@ function PublicarProductoForm() {
     setMsg(null);
     if (!title.trim()) return setMsg({ type: "error", text: "Poné un título." });
     if (!category) return setMsg({ type: "error", text: "Elegí una categoría." });
-    if (isPack ? !packFiles.length && !filePath : !filePath) {
+    if (isPack ? !packFiles.length && !filePath : !filePath && !pendingFile) {
       return setMsg({ type: "error", text: isPack ? "Agregá las imágenes del pack." : "Subí el archivo que va a recibir el comprador." });
     }
     if (!precio || belowMin) {
@@ -238,7 +243,19 @@ function PublicarProductoForm() {
     setBusy((b) => ({ ...b, save: true }));
     try {
       let finalFilePath = filePath;
+      let finalBonusPath = bonusFilePath;
       let finalPreviews = isPack ? previews : null;
+      // Ya subidos: si el servidor rechaza y se reintenta, no se vuelven a subir
+      if (!isPack && pendingFile) {
+        finalFilePath = await uploadPending(pendingFile, "file");
+        setFilePath(finalFilePath);
+        setPendingFile(null);
+      }
+      if (pendingBonus) {
+        finalBonusPath = await uploadPending(pendingBonus, "bonus");
+        setBonusFilePath(finalBonusPath);
+        setPendingBonus(null);
+      }
       if (isPack && packFiles.length) {
         const built = await buildPack();
         finalFilePath = built.path;
@@ -265,7 +282,7 @@ function PublicarProductoForm() {
           coverUrl: finalCover,
           filePath: finalFilePath,
           previews: finalPreviews && finalPreviews.length ? finalPreviews : null,
-          bonusFilePath: bonusFilePath || null,
+          bonusFilePath: finalBonusPath || null,
           isActive: true,
           isPrivate,
         }),
@@ -314,8 +331,8 @@ function PublicarProductoForm() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="grid md:grid-cols-[1fr_240px] gap-8">
-          <div className="space-y-5">
+        <form onSubmit={handleSubmit} className="grid md:grid-cols-[1fr_240px] gap-x-8 gap-y-5 md:items-start">
+          <div className="space-y-5 order-1 md:col-start-1 md:row-start-1">
             {/* Tipo */}
             <div>
               <label className="block text-sm font-semibold mb-2">¿Qué vas a vender?</label>
@@ -400,16 +417,22 @@ function PublicarProductoForm() {
               <div>
                 <span className="block text-sm font-semibold mb-1">Archivo que recibe el comprador *</span>
                 <span className="block text-xs text-muted mb-2">PDF, ePub, ZIP, HTML interactivo, audio o video. Hasta {MAX_FILE_MB} MB. Se guarda privado.</span>
-                <input type="file" accept={FILE_ACCEPT} onChange={(e) => uploadPrivate(e, "file")} disabled={busy.file} className="block w-full text-sm file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-black/10 dark:file:bg-white/15 file:text-fg" />
-                {busy.file && <span className="text-xs text-muted">Subiendo…</span>}
-                {filePath && !busy.file && <span className="text-xs text-emerald-700 dark:text-emerald-300">✓ {fileName || "Archivo subido"}</span>}
+                <input type="file" accept={FILE_ACCEPT} onChange={(e) => selectPrivate(e, "file")} disabled={busy.save} className="block w-full text-sm file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-black/10 dark:file:bg-white/15 file:text-fg" />
+                {(pendingFile || filePath) && (
+                  <span className="text-xs text-emerald-700 dark:text-emerald-300">
+                    ✓ {fileName || "Archivo listo"}{pendingFile ? " · se sube al publicar" : ""}
+                  </span>
+                )}
               </div>
               )}
               <div>
                 <span className="block text-sm font-semibold mb-1">Bonus (opcional)</span>
-                <input type="file" accept={FILE_ACCEPT} onChange={(e) => uploadPrivate(e, "bonus")} disabled={busy.bonus} className="block w-full text-sm file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-black/10 dark:file:bg-white/15 file:text-fg" />
-                {busy.bonus && <span className="text-xs text-muted">Subiendo…</span>}
-                {bonusFilePath && !busy.bonus && <span className="text-xs text-emerald-700 dark:text-emerald-300">✓ Bonus subido</span>}
+                <input type="file" accept={FILE_ACCEPT} onChange={(e) => selectPrivate(e, "bonus")} disabled={busy.save} className="block w-full text-sm file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-black/10 dark:file:bg-white/15 file:text-fg" />
+                {(pendingBonus || bonusFilePath) && (
+                  <span className="text-xs text-emerald-700 dark:text-emerald-300">
+                    ✓ {pendingBonus ? `${pendingBonus.name} · se sube al publicar` : "Bonus actual"}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -438,20 +461,23 @@ function PublicarProductoForm() {
                 Todo contenido nuevo (o con cambios en el archivo, el título, la descripción o la tapa) lo revisa un admin antes de publicarse.
               </p>
             </div>
+          </div>
 
+          {/* Enviar: en celular va después de la tapa */}
+          <div className="space-y-5 order-3 md:col-start-1 md:row-start-2">
             {msg && (
               <div className={`rounded-xl p-3 text-sm ${msg.type === "error" ? "bg-red-500/20 text-red-900 dark:text-red-100" : "bg-emerald-500/20 text-emerald-900 dark:text-emerald-100"}`}>
                 {msg.text}
               </div>
             )}
 
-            <button type="submit" disabled={busy.save || busy.file || busy.cover} className="w-full py-3 rounded-xl font-extrabold bg-gradient-to-r from-lime-400 to-emerald-600 text-slate-900 disabled:opacity-50">
+            <button type="submit" disabled={busy.save} className="w-full py-3 rounded-xl font-extrabold bg-gradient-to-r from-lime-400 to-emerald-600 text-slate-900 disabled:opacity-50">
               {busy.save ? packStep || "Guardando…" : editId ? "Guardar cambios" : "Publicar"}
             </button>
           </div>
 
           {/* Tapa + vista previa */}
-          <div className="space-y-3">
+          <div className="space-y-3 order-2 md:col-start-2 md:row-start-1 md:row-span-2">
             <ImageFramer
               key={editId || "nuevo"}
               aspect={2 / 3}

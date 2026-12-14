@@ -193,7 +193,7 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium text-fg">{label}</span>
-        {src && <span className="text-xs text-muted">Arrastrá para encuadrar · ruedita para zoom</span>}
+        {src && <span className="text-xs text-muted whitespace-nowrap">Arrastrá para mover</span>}
       </div>
 
       <div
