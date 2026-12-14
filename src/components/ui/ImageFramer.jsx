@@ -9,7 +9,8 @@ import { normalizeImageFile } from "@/components/ui/ImagePasteDrop";
 const OUT_SIZE = 1080;
 const MAX_ZOOM = 4;
 
-export default function ImageFramer({ initialUrl = "", onChange, disabled = false, label = "Imagen del premio" }) {
+// aspect = ancho / alto del recorte (1 = cuadrado; 2/3 = tapa vertical tipo libro)
+export default function ImageFramer({ initialUrl = "", onChange, disabled = false, label = "Imagen del premio", aspect = 1, fileName = "premio.webp", maxWidthClass = "max-w-sm", globalPaste = true }) {
   const boxRef = useRef(null);
   const inputRef = useRef(null);
   const imgRef = useRef(null);
@@ -38,7 +39,8 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
   useEffect(() => () => src && URL.revokeObjectURL(src), [src]);
 
   // Geometría: la imagen siempre cubre el cuadrado
-  const base = nat.w && box ? Math.max(box / nat.w, box / nat.h) : 1;
+  const boxH = box / aspect;
+  const base = nat.w && box ? Math.max(box / nat.w, boxH / nat.h) : 1;
   const w = nat.w * base * zoom;
   const h = nat.h * base * zoom;
   const clamp = useCallback(
@@ -46,10 +48,10 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
       const ww = nat.w * base * z;
       const hh = nat.h * base * z;
       const mx = Math.max(0, (ww - box) / 2);
-      const my = Math.max(0, (hh - box) / 2);
+      const my = Math.max(0, (hh - boxH) / 2);
       return { x: Math.max(-mx, Math.min(mx, o.x)), y: Math.max(-my, Math.min(my, o.y)) };
     },
-    [nat, base, box, zoom]
+    [nat, base, box, boxH, zoom]
   );
 
   // Exporta el encuadre (con pausa, para no generar un archivo por cada pixel movido)
@@ -59,23 +61,25 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
       exportTimer.current = setTimeout(async () => {
         const img = imgRef.current;
         if (!img || !box || !n.w) return;
-        const b = Math.max(box / n.w, box / n.h);
-        const k = OUT_SIZE / box;
+        const outW = OUT_SIZE;
+        const outH = Math.round(OUT_SIZE / aspect);
+        const b = Math.max(box / n.w, box / aspect / n.h);
+        const k = outW / box;
         const ww = n.w * b * z * k;
         const hh = n.h * b * z * k;
         const canvas = document.createElement("canvas");
-        canvas.width = OUT_SIZE;
-        canvas.height = OUT_SIZE;
+        canvas.width = outW;
+        canvas.height = outH;
         const ctx = canvas.getContext("2d");
         ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, OUT_SIZE, OUT_SIZE);
+        ctx.fillRect(0, 0, outW, outH);
         ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(img, (OUT_SIZE - ww) / 2 + o.x * k, (OUT_SIZE - hh) / 2 + o.y * k, ww, hh);
+        ctx.drawImage(img, (outW - ww) / 2 + o.x * k, (outH - hh) / 2 + o.y * k, ww, hh);
         const blob = await new Promise((r) => canvas.toBlob(r, "image/webp", 0.9));
-        if (blob) onChange?.(new File([blob], "premio.webp", { type: "image/webp" }));
+        if (blob) onChange?.(new File([blob], fileName, { type: "image/webp" }));
       }, 350);
     },
-    [box, nat, onChange]
+    [box, nat, onChange, aspect, fileName]
   );
 
   async function load(raw) {
@@ -98,7 +102,7 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
 
   // Ctrl+V en cualquier lugar de la página (solo si lo copiado es una imagen)
   useEffect(() => {
-    if (disabled) return;
+    if (disabled || !globalPaste) return;
     const onPaste = (e) => {
       const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
       if (!item) return;
@@ -108,7 +112,7 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [disabled]);
+  }, [disabled, globalPaste]);
 
   async function pasteFromClipboard(e) {
     e.stopPropagation();
@@ -203,7 +207,8 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
         }}
         onDragLeave={() => setOver(false)}
         onDrop={onDrop}
-        className={`group relative aspect-square w-full max-w-sm overflow-hidden rounded-2xl border-2 select-none touch-none ${
+        style={{ aspectRatio: String(aspect) }}
+        className={`group relative w-full ${maxWidthClass} overflow-hidden rounded-2xl border-2 select-none touch-none ${
           over ? "border-orange-400 ring-4 ring-orange-400/30" : showing ? "border-line" : "border-dashed border-line"
         } ${src ? "cursor-grab active:cursor-grabbing bg-white" : "cursor-pointer bg-card"} ${disabled ? "opacity-50 pointer-events-none" : ""}`}
         title={src ? "Arrastrá para encuadrar" : "Hacé clic para elegir una imagen, o soltala acá"}
@@ -223,7 +228,7 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
             className="absolute max-w-none pointer-events-none"
             style={
               nat.w
-                ? { width: w, height: h, left: (box - w) / 2 + off.x, top: (box - h) / 2 + off.y }
+                ? { width: w, height: h, left: (box - w) / 2 + off.x, top: (boxH - h) / 2 + off.y }
                 : { opacity: 0 }
             }
           />

@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import Icon from "@/components/ui/icons";
+import ShareButton from "@/components/ui/ShareButton";
 import ProductCover from "@/components/products/ProductCover";
 import CartBar from "@/components/products/CartBar";
 import { useCart, addToCart } from "@/lib/cart";
@@ -123,7 +124,14 @@ export default function TiendaPage() {
                 <Icon name="plus" className="w-4 h-4" /> Publicar
               </Link>
             )}
-            <ShareLink name={s.name} />
+            <ShareButton
+              title={`Tienda de ${s.name}`}
+              text={`Mirá la tienda de ${s.name} en Riftea: contenido digital que suma tickets para los sorteos.`}
+              variant="solid"
+              size="md"
+              className="ring-1 ring-line font-semibold"
+              label="Compartir tienda"
+            />
           </div>
         </section>
 
@@ -275,32 +283,3 @@ function StoreCard({ p, inCart, owned, mine, onBuy }) {
   );
 }
 
-/* Compartir la tienda: menú del celular o copiar el link */
-function ShareLink({ name }) {
-  const [copied, setCopied] = useState(false);
-  async function share() {
-    const url = window.location.href;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: `Tienda de ${name} en Riftea`, text: `Mirá el catálogo de ${name} en Riftea`, url });
-        return;
-      }
-    } catch {
-      return; // canceló el menú de compartir
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {}
-  }
-  return (
-    <button
-      type="button"
-      onClick={share}
-      className="inline-flex items-center gap-1.5 rounded-xl bg-hover hover:bg-black/10 dark:hover:bg-white/10 px-4 py-2 text-sm font-semibold"
-    >
-      <Icon name={copied ? "check" : "share"} className="w-4 h-4" /> {copied ? "Link copiado" : "Compartir"}
-    </button>
-  );
-}

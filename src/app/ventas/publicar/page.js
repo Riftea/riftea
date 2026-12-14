@@ -11,6 +11,7 @@ import ProductCover from "@/components/products/ProductCover";
 import { PRODUCT_TYPES, CATEGORIES, AGE_RANGES, MAX_PREVIEWS } from "@/lib/product-catalog";
 import { uploadPrivateFile, uploadPublicImage } from "@/lib/upload-client";
 import { makePreview } from "@/lib/preview-image";
+import ImageFramer from "@/components/ui/ImageFramer";
 
 const onlyDigits = (s = "") => String(s).replace(/[^\d]/g, "");
 const money = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
@@ -41,6 +42,8 @@ function PublicarProductoForm() {
   const [description, setDescription] = useState("");
   const [priceARS, setPriceARS] = useState("");
   const [coverUrl, setCoverUrl] = useState("");
+  const [coverFile, setCoverFile] = useState(null); // tapa nueva encuadrada (se sube al publicar)
+  const [coverRemoved, setCoverRemoved] = useState(false);
   const [filePath, setFilePath] = useState("");
   const [fileName, setFileName] = useState("");
   const [bonusFilePath, setBonusFilePath] = useState("");
@@ -105,24 +108,7 @@ function PublicarProductoForm() {
   const tickets = ticketPrice ? Math.floor(precio / ticketPrice) : 0;
   const belowMin = ticketPrice && precio > 0 && precio < ticketPrice;
 
-  async function uploadCover(e) {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    setBusy((b) => ({ ...b, cover: true }));
-    setMsg(null);
-    try {
-      const fd = new FormData();
-      fd.append("file", f);
-      const res = await fetch("/api/uploads", { method: "POST", body: fd });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j?.error || "No se pudo subir la tapa");
-      setCoverUrl(j.url);
-    } catch (err) {
-      setMsg({ type: "error", text: err.message });
-    } finally {
-      setBusy((b) => ({ ...b, cover: false }));
-    }
-  }
+
 
   async function uploadPrivate(e, which) {
     const f = e.target.files?.[0];
@@ -151,6 +137,9 @@ function PublicarProductoForm() {
 
   function addPackFiles(list) {
     const imgs = Array.from(list || []).filter((f) => /^image\/(png|jpe?g|webp)$/i.test(f.type));
+    if (packFiles.length + imgs.length > MAX_PREVIEWS) {
+      setMsg({ type: "error", text: `Un pack puede tener hasta ${MAX_PREVIEWS} imágenes. Se agregaron las primeras.` });
+    }
     const tooBig = imgs.find((f) => f.size > MAX_IMAGE_MB * 1024 * 1024);
     if (tooBig) return setMsg({ type: "error", text: `"${tooBig.name}" supera ${MAX_IMAGE_MB} MB.` });
     setPackFiles((prev) => {
@@ -162,6 +151,36 @@ function PublicarProductoForm() {
       return next;
     });
   }
+  // Ctrl+V: en un pack, lo pegado se agrega al pack (la tapa usa su botón 📋)
+  useEffect(() => {
+    if (!isPack || busy.save) return;
+    const onPaste = (e) => {
+      const files = [...(e.clipboardData?.items || [])].filter((i) => i.type.startsWith("image/")).map((i) => i.getAsFile()).filter(Boolean);
+      if (!files.length) return;
+      e.preventDefault();
+      addPackFiles(files.map((f, i) => new File([f], f.name && f.name !== "image.png" ? f.name : `pegada-${Date.now()}-${i}.png`, { type: f.type })));
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPack, busy.save, blurAll, packFiles.length]);
+
+  async function pastePackFromClipboard() {
+    try {
+      if (!navigator.clipboard?.read) throw new Error("Usá Ctrl+V para pegar.");
+      const items = await navigator.clipboard.read();
+      const files = [];
+      for (const it of items) {
+        const t = it.types.find((x) => x.startsWith("image/"));
+        if (t) files.push(new File([await it.getType(t)], `pegada-${Date.now()}-${files.length}.png`, { type: t }));
+      }
+      if (!files.length) throw new Error("No hay ninguna imagen copiada (clic derecho sobre una imagen → Copiar imagen).");
+      addPackFiles(files);
+    } catch (err) {
+      setMsg({ type: "error", text: err?.name === "NotAllowedError" ? "Permití el portapapeles o usá Ctrl+V." : err.message });
+    }
+  }
+
   function removePackFile(id) {
     setPackFiles((prev) => {
       const it = prev.find((x) => x.id === id);
@@ -225,8 +244,13 @@ function PublicarProductoForm() {
         finalFilePath = built.path;
         finalPreviews = built.previews;
       }
-      // Sin tapa propia: usamos la primera vista previa
-      const finalCover = coverUrl || (finalPreviews?.length ? finalPreviews[0].url : null);
+      // Tapa: la nueva encuadrada; si no hay, la guardada; si no, la primera vista previa
+      let finalCover = coverRemoved ? "" : coverUrl;
+      if (coverFile) {
+        setPackStep("Subiendo la tapa…");
+        finalCover = await uploadPublicImage(coverFile, "tapa.webp");
+      }
+      finalCover = finalCover || (finalPreviews?.length ? finalPreviews[0].url : null);
       const res = await fetch(editId ? `/api/products/${editId}` : "/api/products", {
         method: editId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
@@ -259,6 +283,9 @@ function PublicarProductoForm() {
     }
   }
 
+  const coverPreviewUrl = useMemo(() => (coverFile ? URL.createObjectURL(coverFile) : ""), [coverFile]);
+  useEffect(() => () => coverPreviewUrl && URL.revokeObjectURL(coverPreviewUrl), [coverPreviewUrl]);
+
   if (status === "loading" || !loadedEdit) return <div className="min-h-screen pt-24 text-center text-muted">Cargando…</div>;
   if (status !== "authenticated") {
     return (
@@ -271,7 +298,7 @@ function PublicarProductoForm() {
     );
   }
 
-  const preview = { title: title || "Tu título", type, coverUrl, category };
+  const preview = { title: title || "Tu título", type, coverUrl: coverPreviewUrl || (coverRemoved ? "" : coverUrl), category };
   const inputCls = "w-full rounded-xl bg-hover border border-line px-4 py-2.5 text-fg placeholder:text-subtle";
 
   return (
@@ -366,6 +393,7 @@ function PublicarProductoForm() {
                   onAdd={addPackFiles}
                   onRemove={removePackFile}
                   onToggle={(id) => setPackFiles((prev) => prev.map((x) => (x.id === id ? { ...x, blurred: !x.blurred } : x)))}
+                  onPaste={pastePackFromClipboard}
                   disabled={busy.save}
                 />
               ) : (
@@ -424,12 +452,29 @@ function PublicarProductoForm() {
 
           {/* Tapa + vista previa */}
           <div className="space-y-3">
-            <span className="block text-sm font-semibold">Tapa</span>
-            <ProductCover product={preview} className="w-full" />
-            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadCover} disabled={busy.cover} className="block w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-black/10 dark:file:bg-white/15 file:text-fg" />
+            <ImageFramer
+              key={editId || "nuevo"}
+              aspect={2 / 3}
+              fileName="tapa.webp"
+              label="Tapa"
+              maxWidthClass="max-w-[16rem]"
+              initialUrl={coverUrl}
+              disabled={busy.save}
+              globalPaste={!isPack}
+              onChange={(f) => {
+                setCoverFile(f || null);
+                setCoverRemoved(!f);
+              }}
+            />
             <p className="text-xs text-muted">
-              {busy.cover ? "Subiendo…" : "Imagen vertical, ideal 800×1200 (como un libro o afiche). Si no subís, se arma una con el título."}
+              Hacé clic, soltá una imagen o pegala con Ctrl+V. Arrastrala para encuadrar. Si no ponés tapa, se usa la primera imagen del pack o se arma una con el título.
             </p>
+            <div>
+              <span className="block text-xs font-semibold text-muted mb-1.5">Así se ve en el marketplace</span>
+              <div className="w-32">
+                <ProductCover product={preview} className="w-full" />
+              </div>
+            </div>
           </div>
         </form>
       </div>
@@ -438,7 +483,7 @@ function PublicarProductoForm() {
 }
 
 /* ============ Pack de imágenes (fondos de pantalla) ============ */
-function PackEditor({ packFiles, previews, blurAll, onBlurAll, onAdd, onRemove, onToggle, disabled }) {
+function PackEditor({ packFiles, previews, blurAll, onBlurAll, onAdd, onRemove, onToggle, onPaste, disabled }) {
   const [drag, setDrag] = useState(false);
   const hasNew = packFiles.length > 0;
   return (
@@ -467,10 +512,18 @@ function PackEditor({ packFiles, previews, blurAll, onBlurAll, onAdd, onRemove, 
         } ${disabled ? "pointer-events-none opacity-60" : ""}`}
       >
         <span className="text-2xl">🖼️</span>
-        <span className="text-sm font-semibold">Elegí o soltá las imágenes acá</span>
-        <span className="text-xs text-muted">Podés agregar varias a la vez</span>
+        <span className="text-sm font-semibold">Elegí, soltá o pegá (Ctrl+V) las imágenes</span>
+        <span className="text-xs text-muted">Podés agregar varias a la vez · {packFiles.length}/{MAX_PREVIEWS}</span>
         <input type="file" multiple accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => onAdd(e.target.files)} />
       </label>
+      <button
+        type="button"
+        onClick={onPaste}
+        disabled={disabled || packFiles.length >= MAX_PREVIEWS}
+        className="inline-flex items-center gap-1.5 rounded-lg bg-hover hover:bg-black/10 dark:hover:bg-white/10 px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+      >
+        📋 Pegar imagen copiada
+      </button>
 
       {/* Protección */}
       <label className="flex items-start gap-3 rounded-xl bg-hover px-3 py-2.5 cursor-pointer">

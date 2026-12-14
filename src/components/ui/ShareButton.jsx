@@ -50,7 +50,7 @@ function wrapLines(ctx, text, maxWidth, maxLines) {
   return lines;
 }
 
-async function buildStoryImage({ title, url, applied, max }) {
+async function buildStoryImage({ title, url, applied, max, kicker = "¡Participá por" }) {
   const QRCode = (await import("qrcode")).default;
   const qrData = await QRCode.toDataURL(url, { width: 640, margin: 1 });
   const qr = await new Promise((res, rej) => {
@@ -77,7 +77,7 @@ async function buildStoryImage({ title, url, applied, max }) {
   ctx.fillText("Riftea", 540, 180);
 
   ctx.font = "600 44px system-ui, sans-serif";
-  ctx.fillText("¡Participá por", 540, 330);
+  ctx.fillText(kicker, 540, 330);
 
   ctx.font = "bold 76px system-ui, sans-serif";
   const lines = wrapLines(ctx, title, 940, 4);
@@ -105,7 +105,8 @@ async function buildStoryImage({ title, url, applied, max }) {
   return new Promise((res) => c.toBlob((b) => res(b), "image/png"));
 }
 
-export default function ShareButton({ raffle, className = "", size = "sm", variant = "ghost", label = "Compartir" }) {
+// Sirve para sorteos (raffle) y para cualquier otra página (title + text), por ejemplo una tienda.
+export default function ShareButton({ raffle, title: titleProp, text: textProp, className = "", size = "sm", variant = "ghost", label = "Compartir" }) {
   const { data: session } = useSession();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -115,12 +116,13 @@ export default function ShareButton({ raffle, className = "", size = "sm", varia
 
   const applied = Number(raffle?.stats?.participationsCount ?? raffle?._count?.participations ?? 0);
   const max = Number(raffle?.stats?.maxParticipants ?? raffle?.maxParticipants ?? 0);
-  const title = raffle?.title || "este premio";
+  const title = titleProp || raffle?.title || "este premio";
 
   const text = useMemo(() => {
+    if (textProp) return textProp;
     const progreso = max ? ` (quedan ${Math.max(0, max - applied)} lugares)` : "";
     return `Participá por "${title}" en Riftea${progreso}. El ganador sale con azar público verificable.`;
-  }, [title, applied, max]);
+  }, [title, applied, max, textProp]);
 
   useEffect(() => {
     function onDoc(e) {
@@ -166,8 +168,8 @@ export default function ShareButton({ raffle, className = "", size = "sm", varia
     setBusy(true);
     try {
       const url = shareUrl || (await buildUrl());
-      const blob = await buildStoryImage({ title, url, applied, max });
-      const file = new File([blob], "riftea-sorteo.png", { type: "image/png" });
+      const blob = await buildStoryImage({ title, url, applied, max, kicker: raffle ? "¡Participá por" : "Visitá" });
+      const file = new File([blob], raffle ? "riftea-sorteo.png" : "riftea.png", { type: "image/png" });
       if (navigator?.canShare?.({ files: [file] })) {
         try {
           await navigator.share({ files: [file], title, text });
@@ -178,7 +180,7 @@ export default function ShareButton({ raffle, className = "", size = "sm", varia
       }
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "riftea-sorteo.png";
+      a.download = raffle ? "riftea-sorteo.png" : "riftea.png";
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     } finally {
@@ -205,7 +207,7 @@ export default function ShareButton({ raffle, className = "", size = "sm", varia
       <button
         onClick={handleClick}
         className={`inline-flex items-center gap-2 rounded-lg ${pad} ${baseClasses} ${className}`}
-        title="Compartir sorteo"
+        title={raffle ? "Compartir sorteo" : "Compartir"}
       >
         <ShareIcon className={size === "sm" ? "w-4 h-4" : "w-5 h-5"} />
         {label}
@@ -242,7 +244,7 @@ export default function ShareButton({ raffle, className = "", size = "sm", varia
             <NetIcon bg="linear-gradient(45deg,#f58529,#dd2a7b,#8134af)">◎</NetIcon>
             {busy ? "Generando…" : "Imagen para historia (Instagram/TikTok)"}
           </button>
-          {session?.user && <p className="px-3 pt-1 text-[11px] text-gray-500">El link incluye tu código de referido.</p>}
+          {session?.user && <p className="px-3 pt-1 text-[11px] text-subtle">El link incluye tu código de referido.</p>}
         </div>
       )}
     </div>

@@ -58,7 +58,7 @@ export function coverGradient(seed = "") {
 // Solo se aceptan imágenes subidas por /api/uploads (disco local o Vercel Blob), máximo 60.
 const PREVIEW_LOCAL = /^\/uploads\/[0-9a-f]{32}(_thumb)?\.webp$/;
 const PREVIEW_BLOB = /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/uploads\/[0-9a-f]{32}\/[0-9a-f]{32}(_thumb)?(-[A-Za-z0-9]+)?\.webp$/;
-export const MAX_PREVIEWS = 60;
+export const MAX_PREVIEWS = 20;
 
 /** Valida y limpia [{ url, blurred }]. Devuelve { value } o { error }. null/[] → sin vistas previas. */
 export function sanitizePreviews(input) {
