@@ -991,11 +991,11 @@ export default function SorteoPage() {
     raffle?.status === "FINISHED";
 
   return (
-    <div className="min-h-screen bg-app app-glow pt-16 pb-28 lg:pb-10">
+    <div className="min-h-screen bg-app app-glow pt-2 pb-28 lg:pb-10">
       <div className="container mx-auto px-4 py-4">
         <div className="max-w-6xl mx-auto">
           {/* Top bar */}
-          <div className="flex items-center justify-between mb-5">
+          <div className="flex items-center justify-between gap-3 mb-3">
             <button
               onClick={() => router.push("/sorteos")}
               className="inline-flex items-center gap-2 text-muted hover:text-fg transition-colors text-sm"
@@ -1058,19 +1058,21 @@ export default function SorteoPage() {
                     setReportState(null);
                     setTimeout(() => document.getElementById("raffle-tabs")?.scrollIntoView({ behavior: "smooth" }), 50);
                   }}
-                  className="px-3 py-2 rounded-lg text-sm font-semibold text-rose-700 dark:text-rose-300 ring-1 ring-rose-400/40 bg-rose-500/10 hover:bg-rose-500/20"
+                  className="px-2.5 py-2 rounded-lg text-sm text-muted hover:text-rose-700 dark:hover:text-rose-300 hover:bg-hover"
+                  title="Reportar un problema con este sorteo"
+                  aria-label="Reportar"
                 >
-                  🚩 Reportar
+                  🚩<span className="hidden sm:inline ml-1">Reportar</span>
                 </button>
               )}
             </div>
           </div>
 
           {/* Título */}
-          <h1 className="text-3xl md:text-5xl font-extrabold text-fg tracking-tight" title={raffle?.title || ""}>
+          <h1 className="text-2xl md:text-4xl font-extrabold text-fg tracking-tight" title={raffle?.title || ""}>
             {prettyTitle}
           </h1>
-          <p className="mt-1 mb-6 text-sm text-muted">
+          <p className="mt-1 mb-4 text-sm text-muted">
             {raffle?.owner?.role === "SUPERADMIN" ? "Sorteo oficial" : `Organiza ${raffle?.owner?.name || "un organizador"}`}
             {raffle?.prizeCategory ? ` · ${raffle.prizeCategory}` : ""}
           </p>
@@ -1128,7 +1130,7 @@ export default function SorteoPage() {
 
             {/* Derecha: Estado + progreso + CTA + info */}
             <div className="col-span-12 lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2 order-2 flex flex-col lg:self-start lg:sticky lg:top-28">
-              <div className="rounded-2xl p-6 bg-gradient-to-b from-white to-cyan-50/60 dark:from-[#161a33]/90 dark:to-[#121528]/90 ring-1 ring-cyan-500/30 dark:ring-cyan-300/25 dark:shadow-[0_0_40px_-12px_rgba(34,211,238,0.45)]">
+              <div className="rounded-2xl p-5 bg-gradient-to-b from-white to-cyan-50/60 dark:from-[#161a33]/90 dark:to-[#121528]/90 ring-1 ring-cyan-500/30 dark:ring-cyan-300/25 dark:shadow-[0_0_40px_-12px_rgba(34,211,238,0.45)]">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2 text-fg/85 text-xs">
                     {statusPill}
@@ -1148,7 +1150,7 @@ export default function SorteoPage() {
                 )}
 
                 {/* Progreso */}
-                <div className="mt-6">
+                <div className="mt-4">
                   <div className="flex items-end justify-between mb-2">
                     <span className="text-fg/85 text-xs font-bold tracking-widest uppercase">Progreso del sorteo</span>
                     <span className="text-2xl md:text-3xl font-extrabold text-fg tabular-nums">
@@ -1165,19 +1167,8 @@ export default function SorteoPage() {
 
                 {/* Participar */}
                 {canParticipate && raffle?.status !== "FINISHED" && !isFull && !inReview ? (
-                  <div className="mt-6 rounded-2xl bg-card ring-1 ring-line p-4 space-y-3">
-                    <div className="flex items-center gap-3">
-                      <TicketIcon className="-rotate-12 w-7 h-7 text-amber-700 dark:text-amber-300" />
-                      <div>
-                        <div className="text-fg font-extrabold tracking-wide">USÁ TUS TICKETS</div>
-                        <div className="text-[11px] text-muted uppercase tracking-wider">Cada ticket es una chance</div>
-                      </div>
-                    </div>
-
+                  <div className="mt-5 space-y-3">
                     <div className="relative">
-                      <span className="absolute -top-2.5 right-3 z-10 rounded-full bg-amber-300 px-2.5 py-0.5 text-[11px] font-bold text-amber-950 shadow">
-                        1 ticket = 1 chance
-                      </span>
                       <button
                         onClick={() =>
                           session
@@ -1186,12 +1177,14 @@ export default function SorteoPage() {
                         }
                         className="raffle-cta relative w-full overflow-hidden rounded-xl py-4 bg-gradient-to-r from-yellow-300 via-lime-400 to-emerald-400 text-slate-900 shadow-[0_8px_30px_-6px_rgba(132,204,22,0.6)] hover:brightness-105 transition"
                       >
-                        <span className="block text-xl font-extrabold tracking-wide">PARTICIPAR</span>
+                        <span className="flex items-center justify-center gap-2 text-xl font-extrabold tracking-wide">
+                          <TicketIcon className="-rotate-12 w-6 h-6" /> PARTICIPAR
+                        </span>
                         <span className="block text-xs font-semibold opacity-80">
                           {session
                             ? showRequiredCount
                               ? `Requiere ${minTicketsRequired} ticket${minTicketsRequired > 1 ? "s" : ""}`
-                              : "¡Entrá al sorteo!"
+                              : "1 ticket = 1 chance"
                             : "Entrás con Google"}
                         </span>
                       </button>
