@@ -280,9 +280,13 @@ function MediaCarousel({ imageUrl, youtubeEmbedUrl, title = "Sorteo" }) {
       ? `https://img.youtube.com/vi/${getYouTubeIdFromEmbed(youtubeEmbedUrl)}/hqdefault.jpg`
       : null;
 
+  // El video arranca solo (sin sonido: los navegadores no dejan reproducir con sonido sin un toque)
+  const autoplaySrc = (src) => `${src}${src.includes("?") ? "&" : "?"}autoplay=1&mute=1&playsinline=1`;
+  const videoIdx = slides.findIndex((x) => x.type === "video");
+
   return (
-    <div className="relative">
-      <div className="relative w-full aspect-[16/9] md:aspect-[4/3] overflow-hidden bg-black/20">
+    <div className="relative flex flex-col h-full">
+      <div className="relative w-full aspect-[16/9] md:aspect-[4/3] lg:aspect-auto lg:flex-1 lg:min-h-[360px] overflow-hidden bg-black/20">
         {current.type === "image" ? (
           <>
             <Image
@@ -316,13 +320,26 @@ function MediaCarousel({ imageUrl, youtubeEmbedUrl, title = "Sorteo" }) {
           </>
         ) : (
           <iframe
-            src={current.src}
+            key={current.src}
+            src={autoplaySrc(current.src)}
             title={title || "Video del sorteo"}
             className="w-full h-full"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen
           />
+        )}
+        {/* Aviso de video: con solo pasar el mouse (o tocarlo) arranca */}
+        {current.type === "image" && videoIdx >= 0 && (
+          <button
+            type="button"
+            onClick={() => setIdx(videoIdx)}
+            onMouseEnter={() => setIdx(videoIdx)}
+            className="absolute bottom-3 left-3 z-10 inline-flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-sm hover:bg-black/75"
+          >
+            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-[10px]">▶</span>
+            Ver video
+          </button>
         )}
         {/* Flechas visibles */}
         {total > 1 && (
@@ -352,6 +369,7 @@ function MediaCarousel({ imageUrl, youtubeEmbedUrl, title = "Sorteo" }) {
             <button
               key={i}
               onClick={() => setIdx(i)}
+              onMouseEnter={() => s.type === "video" && setIdx(i)}
               className={`border rounded-lg overflow-hidden bg-hover hover:bg-hover transition
                           ${i === idx ? "ring-2 ring-violet-500" : "ring-1 ring-line opacity-80 hover:opacity-100"}`}
               style={{ width: 56, height: 40 }}
@@ -605,7 +623,6 @@ export default function SorteoPage() {
 
   const isOwner = session?.user?.id === raffle?.ownerId;
   const descText = stripAutoLines(raffle?.description || "");
-  const descLong = descText.length > 280 || descText.split("\n").length > 6;
   const isExpired = raffle?.endsAt ? new Date() > new Date(raffle.endsAt) : false;
 
   const canPurchase =
@@ -1057,10 +1074,10 @@ export default function SorteoPage() {
           )}
 
           {/* HERO */}
-          <div className="grid grid-cols-12 gap-5 mb-6 lg:items-start">
+          <div className="grid grid-cols-12 gap-5 mb-6 lg:items-stretch">
             {/* Izquierda: Imagen + Descripción */}
-            <div className="col-span-12 lg:col-span-6 lg:col-start-1 lg:row-start-1 order-1">
-              <div className="rounded-2xl overflow-hidden ring-1 ring-line bg-card shadow-2xl shadow-black/10 dark:shadow-black/40">
+            <div className="col-span-12 lg:col-span-6 order-1">
+              <div className="h-full rounded-2xl overflow-hidden ring-1 ring-line bg-card shadow-2xl shadow-black/10 dark:shadow-black/40">
               <MediaCarousel
                 imageUrl={raffle?.imageUrl || null}
                 youtubeEmbedUrl={youtubeEmbedUrl}
@@ -1071,38 +1088,24 @@ export default function SorteoPage() {
 
             {/* Descripción: debajo de la foto en PC, debajo del panel en celular */}
             {raffle?.description && (
-            <div className="col-span-12 lg:col-span-6 lg:col-start-1 lg:row-start-2 order-3">
+            <div className="col-span-12 order-3">
                 <FadeIn delay={120}>
                   <div className="bg-card rounded-2xl p-5 ring-1 ring-line">
                     <h3 className="text-fg font-bold mb-2">
                       Descripción
                     </h3>
 
-                    <div className={`relative ${descOpen || !descLong ? "" : "max-h-40 overflow-hidden"}`}>
-                      <p className="text-fg text-sm leading-relaxed whitespace-pre-line">
-                        {descText}
-                      </p>
-                      {!descOpen && descLong && (
-                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[var(--app-card)] to-transparent" />
-                      )}
-                    </div>
-                    {descLong && (
-                      <button
-                        type="button"
-                        onClick={() => setDescOpen((v) => !v)}
-                        className="mt-2 text-sm font-semibold text-violet-700 hover:text-violet-800 dark:text-violet-300 dark:hover:text-violet-200"
-                      >
-                        {descOpen ? "Ver menos ▲" : "Ver más ▼"}
-                      </button>
-                    )}
+                    <p className="text-fg text-[15px] leading-relaxed whitespace-pre-line max-w-3xl">
+                      {descText}
+                    </p>
                   </div>
                 </FadeIn>
             </div>
             )}
 
             {/* Derecha: Estado + progreso + CTA + info */}
-            <div className="col-span-12 lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2 order-2 flex flex-col lg:self-start lg:sticky lg:top-28">
-              <div className="rounded-2xl p-5 bg-gradient-to-b from-white to-cyan-50/60 dark:from-[#161a33]/90 dark:to-[#121528]/90 ring-1 ring-cyan-500/30 dark:ring-cyan-300/25 dark:shadow-[0_0_40px_-12px_rgba(34,211,238,0.45)]">
+            <div className="col-span-12 lg:col-span-6 order-2 flex flex-col">
+              <div className="flex-1 flex flex-col rounded-2xl p-5 bg-gradient-to-b from-white to-cyan-50/60 dark:from-[#161a33]/90 dark:to-[#121528]/90 ring-1 ring-cyan-500/30 dark:ring-cyan-300/25 dark:shadow-[0_0_40px_-12px_rgba(34,211,238,0.45)]">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     {statusLine}
