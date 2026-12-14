@@ -325,19 +325,19 @@ function MediaCarousel({ imageUrl, youtubeEmbedUrl, title = "Sorteo" }) {
           />
         )}
         {/* Flechas visibles */}
-        {total > 1 && current.type === "image" && (
+        {total > 1 && (
           <>
             <button
               aria-label="Anterior"
               onClick={() => setIdx((p) => (p - 1 + total) % total)}
-              className="absolute inset-y-0 left-0 z-10 px-2 flex items-center justify-center"
+              className="absolute top-1/2 -translate-y-1/2 left-0 z-10 px-2 py-6 flex items-center justify-center"
             >
               <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-black/45 text-white text-xl leading-none backdrop-blur-sm hover:bg-black/60 transition">‹</span>
             </button>
             <button
               aria-label="Siguiente"
               onClick={() => setIdx((p) => (p + 1) % total)}
-              className="absolute inset-y-0 right-0 z-10 px-2 flex items-center justify-center"
+              className="absolute top-1/2 -translate-y-1/2 right-0 z-10 px-2 py-6 flex items-center justify-center"
             >
               <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-black/45 text-white text-xl leading-none backdrop-blur-sm hover:bg-black/60 transition">›</span>
             </button>
@@ -1127,7 +1127,7 @@ export default function SorteoPage() {
             )}
 
             {/* Derecha: Estado + progreso + CTA + info */}
-            <div className="col-span-12 lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2 order-2 flex flex-col lg:self-start lg:sticky lg:top-24">
+            <div className="col-span-12 lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2 order-2 flex flex-col lg:self-start lg:sticky lg:top-28">
               <div className="rounded-2xl p-6 bg-gradient-to-b from-white to-cyan-50/60 dark:from-[#161a33]/90 dark:to-[#121528]/90 ring-1 ring-cyan-500/30 dark:ring-cyan-300/25 dark:shadow-[0_0_40px_-12px_rgba(34,211,238,0.45)]">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2 text-fg/85 text-xs">
