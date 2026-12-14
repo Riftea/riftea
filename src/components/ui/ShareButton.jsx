@@ -106,7 +106,7 @@ async function buildStoryImage({ title, url, applied, max, kicker = "¡Particip�
 }
 
 // Sirve para sorteos (raffle) y para cualquier otra página (title + text), por ejemplo una tienda.
-export default function ShareButton({ raffle, title: titleProp, text: textProp, className = "", size = "sm", variant = "ghost", label = "Compartir" }) {
+export default function ShareButton({ raffle, title: titleProp, text: textProp, className = "", size = "sm", variant = "ghost", label = "Compartir", full = false }) {
   const { data: session } = useSession();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -203,10 +203,10 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
   const pad = size === "sm" ? "px-3 py-2 text-xs" : "px-4 py-2 text-sm";
 
   return (
-    <div ref={boxRef} className="relative inline-block">
+    <div ref={boxRef} className={`relative ${full ? "block" : "inline-block"}`}>
       <button
         onClick={handleClick}
-        className={`inline-flex items-center gap-2 rounded-lg ${pad} ${baseClasses} ${className}`}
+        className={`inline-flex items-center gap-2 rounded-lg ${full ? "w-full justify-center" : ""} ${pad} ${baseClasses} ${className}`}
         title={raffle ? "Compartir sorteo" : "Compartir"}
       >
         <ShareIcon className={size === "sm" ? "w-4 h-4" : "w-5 h-5"} />

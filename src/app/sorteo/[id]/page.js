@@ -902,37 +902,23 @@ export default function SorteoPage() {
     );
   }
 
-  const statusPill = (
-    <span
-      className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-        raffle?.status === "ACTIVE"
-          ? "bg-green-500/25 text-green-900 dark:text-green-100"
-          : raffle?.status === "PUBLISHED"
-          ? "bg-blue-500/25 text-blue-900 dark:text-blue-100"
-          : raffle?.status === "READY_TO_DRAW" || raffle?.status === "READY_TO_FINISH"
-          ? "bg-yellow-500/25 text-yellow-900 dark:text-yellow-100"
-          : raffle?.status === "FINISHED"
-          ? "bg-fuchsia-500/25 text-fuchsia-900 dark:text-fuchsia-100"
-          : raffle?.status === "CANCELLED"
-          ? "bg-rose-500/25 text-rose-900 dark:text-rose-100"
-          : "bg-gray-500/25 text-fg"
-      }`}
-    >
-      {raffle?.status === "ACTIVE" && isFull
-        ? "🎯 Meta alcanzada"
-        : raffle?.status === "ACTIVE"
-        ? "🔥 Activo"
-        : raffle?.status === "PUBLISHED"
-        ? "📢 Publicado"
-        : raffle?.status === "FINISHED"
-        ? "🏆 Finalizado"
-        : raffle?.status === "READY_TO_FINISH"
-        ? "⏳ Listo para finalizar"
-        : raffle?.status === "READY_TO_DRAW"
-        ? "⏳ Listo para sortear"
-        : raffle?.status === "CANCELLED"
-        ? "⌛ Venció sin completarse · tickets devueltos"
-        : raffle?.status}
+  // Estado en una línea: punto de color + texto concreto
+  const statusInfo = (() => {
+    const st = String(raffle?.status || "");
+    if (st === "CANCELLED") return { dot: "bg-rose-500", text: "Venció sin completarse · tickets devueltos" };
+    if (st === "FINISHED" || st === "COMPLETED") return { dot: "bg-fuchsia-500", text: "Sorteo realizado" };
+    if (st === "READY_TO_DRAW" || st === "READY_TO_FINISH" || isFull) return { dot: "bg-amber-500", text: "Cupo completo · se está sorteando" };
+    if (st === "ACTIVE" || st === "PUBLISHED")
+      return { dot: "bg-emerald-500", pulse: true, text: typeof remaining === "number" ? `Abierto · quedan ${remaining} tickets` : "Abierto" };
+    return { dot: "bg-gray-400", text: st };
+  })();
+  const statusLine = (
+    <span className="inline-flex items-center gap-2 text-sm font-semibold text-fg">
+      <span className="relative flex h-2.5 w-2.5">
+        {statusInfo.pulse && <span className={`absolute inline-flex h-full w-full rounded-full ${statusInfo.dot} opacity-60 animate-ping`} />}
+        <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${statusInfo.dot}`} />
+      </span>
+      {statusInfo.text}
     </span>
   );
 
@@ -942,27 +928,6 @@ export default function SorteoPage() {
       🔁 Vuelta {raffle.loopIndex || 1} de {raffle.loopTotal}
     </span>
   ) : null;
-
-  // Badges de categoría y entrega (metadatos persistidos, NO en la descripción)
-  const categoryPill = raffle?.prizeCategory ? (
-    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-500/25 text-indigo-900 dark:text-indigo-100">
-      🏷️ {raffle.prizeCategory}
-    </span>
-  ) : null;
-
-  const shippingPill =
-    typeof raffle?.freeShipping === "boolean" ? (
-      <span
-        className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-          raffle.freeShipping
-            ? "bg-emerald-500/20 text-emerald-900 dark:text-emerald-100"
-            : "bg-cyan-500/20 text-cyan-900 dark:text-cyan-100"
-        }`}
-        title={raffle.freeShipping ? "El organizador ofrece envío gratis" : "Se coordina la entrega"}
-      >
-        {raffle.freeShipping ? "🚚 Envío gratis" : "🤝 Acordar entrega"}
-      </span>
-    ) : null;
 
   const winnerParticipationObj = winnerParticipation;
   const winnerBlock =
@@ -994,17 +959,48 @@ export default function SorteoPage() {
     <div className="min-h-screen bg-app app-glow pt-2 pb-28 lg:pb-10">
       <div className="container mx-auto px-4 py-4">
         <div className="max-w-6xl mx-auto">
-          {/* Top bar */}
-          <div className="flex items-center justify-between gap-3 mb-3">
-            <button
-              onClick={() => router.push("/sorteos")}
-              className="inline-flex items-center gap-2 text-muted hover:text-fg transition-colors text-sm"
-              title="Volver a sorteos"
-            >
-              ← Volver a sorteos
-            </button>
+          {/* Encabezado: ruta, título y organizador */}
+          <nav className="flex items-center gap-1.5 text-sm text-muted mb-2" aria-label="Ruta">
+            <Link href="/sorteos" className="hover:text-fg hover:underline">Sorteos</Link>
+            {raffle?.prizeCategory && (
+              <>
+                <span aria-hidden="true">›</span>
+                <span className="text-fg/80">{raffle.prizeCategory}</span>
+              </>
+            )}
+          </nav>
 
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
+            <div className="min-w-0">
+              <h1 className="text-2xl md:text-4xl font-extrabold text-fg tracking-tight" title={raffle?.title || ""}>
+                {prettyTitle}
+              </h1>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+                {raffle?.owner?.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={raffle.owner.image} alt="" className="h-6 w-6 rounded-full object-cover ring-1 ring-line" />
+                ) : (
+                  <span className="h-6 w-6 rounded-full bg-violet-600 text-[10px] font-bold text-white flex items-center justify-center">
+                    {initials(raffle?.owner?.name || "R")}
+                  </span>
+                )}
+                <span>
+                  Organiza <b className="text-fg font-semibold">{raffle?.owner?.name || "un organizador"}</b>
+                </span>
+                {raffle?.owner?.role === "SUPERADMIN" ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2 py-0.5 text-xs font-semibold text-violet-800 dark:text-violet-200">
+                    ✓ Oficial de Riftea
+                  </span>
+                ) : raffle?.ownerReputation?.label ? (
+                  <span className="rounded-full bg-hover px-2 py-0.5 text-xs font-semibold text-fg/80">
+                    {raffle.ownerReputation.hasReputation ? "✓ " : ""}{raffle.ownerReputation.label}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+
+            {/* Herramientas (solo dueño / admin) */}
+            <div className="flex flex-wrap items-center gap-2">
               {canViewResults && (
                 <button
                   onClick={() => router.push(`/sorteo/${id}/en-vivo`)}
@@ -1021,7 +1017,6 @@ export default function SorteoPage() {
                   ✏️ Editar
                 </Link>
               )}
-              <ShareButton raffle={raffle} variant="soft" size="sm" className="ring-1 ring-line bg-card" />
               {isSuperAdminUser && (
                 <button
                   onClick={async () => {
@@ -1041,7 +1036,7 @@ export default function SorteoPage() {
                   {raffle?.featured ? "⭐ Destacado" : "☆ Destacar en inicio"}
                 </button>
               )}
-              {isSuperAdminUser ? (
+              {isSuperAdminUser && (
                 <button
                   onClick={superDeleteRaffle}
                   disabled={deletingRaffle}
@@ -1050,32 +1045,9 @@ export default function SorteoPage() {
                 >
                   {deletingRaffle ? "Eliminando…" : "🗑 Eliminar"}
                 </button>
-              ) : (
-                <button
-                  onClick={() => {
-                    setActiveTab("Detalles");
-                    setReportOpen(true);
-                    setReportState(null);
-                    setTimeout(() => document.getElementById("raffle-tabs")?.scrollIntoView({ behavior: "smooth" }), 50);
-                  }}
-                  className="px-2.5 py-2 rounded-lg text-sm text-muted hover:text-rose-700 dark:hover:text-rose-300 hover:bg-hover"
-                  title="Reportar un problema con este sorteo"
-                  aria-label="Reportar"
-                >
-                  🚩<span className="hidden sm:inline ml-1">Reportar</span>
-                </button>
               )}
             </div>
           </div>
-
-          {/* Título */}
-          <h1 className="text-2xl md:text-4xl font-extrabold text-fg tracking-tight" title={raffle?.title || ""}>
-            {prettyTitle}
-          </h1>
-          <p className="mt-1 mb-4 text-sm text-muted">
-            {raffle?.owner?.role === "SUPERADMIN" ? "Sorteo oficial" : `Organiza ${raffle?.owner?.name || "un organizador"}`}
-            {raffle?.prizeCategory ? ` · ${raffle.prizeCategory}` : ""}
-          </p>
 
           {/* Banner ganador propio */}
           {focusWinner && isUserWinner && (
@@ -1132,11 +1104,9 @@ export default function SorteoPage() {
             <div className="col-span-12 lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2 order-2 flex flex-col lg:self-start lg:sticky lg:top-28">
               <div className="rounded-2xl p-5 bg-gradient-to-b from-white to-cyan-50/60 dark:from-[#161a33]/90 dark:to-[#121528]/90 ring-1 ring-cyan-500/30 dark:ring-cyan-300/25 dark:shadow-[0_0_40px_-12px_rgba(34,211,238,0.45)]">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2 text-fg/85 text-xs">
-                    {statusPill}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {statusLine}
                     {loopPill}
-                    {categoryPill}
-                    {shippingPill}
                   </div>
                   {winnerBlock}
                 </div>
@@ -1159,10 +1129,7 @@ export default function SorteoPage() {
                     </span>
                   </div>
                   <FancyProgress current={participationsCount} target={maxParticipants || Math.max(1, participationsCount)} />
-                  <div className="mt-2 flex justify-between text-xs text-muted">
-                    <span>{participationsCount} tickets{maxParticipants ? ` de ${maxParticipants}` : ""}</span>
-                    {pct !== null && <span>{pct}% completado</span>}
-                  </div>
+                  {pct !== null && <div className="mt-1.5 text-right text-xs text-muted">{pct}% completado</div>}
                 </div>
 
                 {/* Participar */}
@@ -1217,7 +1184,7 @@ export default function SorteoPage() {
                             </button>
                           </div>
                           <div className="flex flex-1 items-center gap-1.5 rounded-xl ring-1 ring-line bg-card px-3 py-2 text-sm text-fg/85">
-                            <span className="text-xs">Tenés <b className="text-fg">{myAvailable}</b> libres</span>
+                            <span className="text-xs whitespace-nowrap">Tenés <b className="text-fg">{myAvailable}</b> libres</span>
                             {[3, 5, 10].filter((n) => n <= myAvailable).map((n) => (
                               <button
                                 key={n}
@@ -1264,35 +1231,79 @@ export default function SorteoPage() {
                   </div>
                 ) : null}
 
-                {/* Pie del panel */}
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
-                  <div className="flex items-center gap-2">
-                    <div className="flex -space-x-2">
-                      {groupedParticipants.slice(0, 3).map((g) =>
-                        g.avatar ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img key={g.key} src={g.avatar} alt="" className="h-6 w-6 rounded-full ring-2 ring-white dark:ring-[#151933] object-cover" />
-                        ) : (
-                          <span key={g.key} className="h-6 w-6 rounded-full ring-2 ring-white dark:ring-[#151933] bg-violet-600 text-[10px] font-bold text-white flex items-center justify-center">
-                            {initials(g.name)}
-                          </span>
-                        )
-                      )}
-                    </div>
-                    <span>
-                      {uniqueParticipantsCount} participante{uniqueParticipantsCount === 1 ? "" : "s"}
-                    </span>
+                {/* Compartir (para el que no es dueño; el dueño lo tiene arriba en su recuadro) */}
+                {!isOwner && (
+                  <div className="mt-3">
+                    <ShareButton raffle={raffle} full variant="soft" size="md" className="ring-1 ring-line font-semibold" label="Compartir con amigos" />
                   </div>
-                  <span className="inline-flex items-center gap-1.5">
-                    🕒 {maxParticipants ? `Se sortea al llegar a ${maxParticipants} tickets` : "Se sortea al completarse"}
-                  </span>
-                </div>
-                {showAlmostFull && (
-                  <div className="mt-2 text-amber-800 dark:text-amber-200 text-xs">¡Faltan solo <b>{remaining}</b> tickets!</div>
                 )}
-                <div className="mt-4 border-t border-line pt-3 text-center text-xs text-subtle">
-                  🛡️ Sorteo con azar público verificable · Resultado automático
-                </div>
+
+                {showAlmostFull && (
+                  <div className="mt-3 rounded-lg bg-amber-400/15 px-3 py-2 text-amber-900 dark:text-amber-100 text-sm">🔥 ¡Faltan solo <b>{remaining}</b> tickets!</div>
+                )}
+
+                {/* Datos clave */}
+                <ul className="mt-5 divide-y divide-line rounded-xl ring-1 ring-line bg-card/60 text-sm">
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab("Participantes");
+                        setTimeout(() => document.getElementById("raffle-tabs")?.scrollIntoView({ behavior: "smooth" }), 50);
+                      }}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-hover rounded-t-xl"
+                    >
+                      <span className="flex -space-x-2 shrink-0">
+                        {groupedParticipants.length ? groupedParticipants.slice(0, 3).map((g) =>
+                          g.avatar ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img key={g.key} src={g.avatar} alt="" className="h-6 w-6 rounded-full ring-2 ring-white dark:ring-[#151933] object-cover" />
+                          ) : (
+                            <span key={g.key} className="h-6 w-6 rounded-full ring-2 ring-white dark:ring-[#151933] bg-violet-600 text-[10px] font-bold text-white flex items-center justify-center">
+                              {initials(g.name)}
+                            </span>
+                          )
+                        ) : <span className="w-6 text-center">👥</span>}
+                      </span>
+                      <span className="flex-1 text-fg">
+                        {uniqueParticipantsCount
+                          ? `${uniqueParticipantsCount} participante${uniqueParticipantsCount === 1 ? "" : "s"}`
+                          : "Todavía nadie participa"}
+                      </span>
+                      {uniqueParticipantsCount > 0 && <span className="text-xs font-semibold text-violet-700 dark:text-violet-300">Ver todos ↓</span>}
+                    </button>
+                  </li>
+                  <li className="flex items-center gap-3 px-3 py-2.5">
+                    <span className="w-6 text-center">🎲</span>
+                    <span className="text-fg">
+                      {maxParticipants ? `Se sortea solo al llegar a ${maxParticipants} tickets` : "Se sortea solo al completarse"}
+                      <span className="block text-xs text-muted">Con azar público verificable (drand)</span>
+                    </span>
+                  </li>
+                  {typeof raffle?.freeShipping === "boolean" && (
+                    <li className="flex items-center gap-3 px-3 py-2.5">
+                      <span className="w-6 text-center">{raffle.freeShipping ? "🚚" : "🤝"}</span>
+                      <span className="text-fg">{raffle.freeShipping ? "Envío gratis" : "Entrega a acordar con el organizador"}</span>
+                    </li>
+                  )}
+                </ul>
+
+                {!isSuperAdminUser && !isOwner && (
+                  <div className="mt-3 text-center">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab("Detalles");
+                        setReportOpen(true);
+                        setReportState(null);
+                        setTimeout(() => document.getElementById("raffle-tabs")?.scrollIntoView({ behavior: "smooth" }), 50);
+                      }}
+                      className="text-xs text-subtle hover:text-rose-700 dark:hover:text-rose-300 hover:underline"
+                    >
+                      🚩 Reportar un problema
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Sorteo programado: se hace solo */}
