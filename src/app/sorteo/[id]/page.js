@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useSession, signIn } from "next-auth/react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import Image from "next/image";
 import ParticipateModal from "@/components/raffle/ParticipateModal";
 import ShareButton from "@/components/ui/ShareButton";
@@ -1008,7 +1009,10 @@ export default function SorteoPage() {
                   <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2 py-0.5 text-xs font-semibold text-violet-800 dark:text-violet-200">
                     ✓ Oficial de Riftea
                   </span>
-                ) : raffle?.ownerReputation?.label ? (
+                ) : raffle?.owner?.verified ? (
+                  <VerifiedBadge />
+                ) : null}
+                {raffle?.owner?.role !== "SUPERADMIN" && raffle?.ownerReputation?.label ? (
                   <span className="rounded-full bg-hover px-2 py-0.5 text-xs font-semibold text-fg/80">
                     {raffle.ownerReputation.hasReputation ? "✓ " : ""}{raffle.ownerReputation.label}
                   </span>

@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { useSession } from "next-auth/react";
 import { useHiddenView } from "@/lib/hidden-view";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -405,6 +406,7 @@ function MarketplaceContent() {
                     {p.seller && (
                       <Link href={`/tienda/${p.seller.id}`} className="mt-1 text-xs text-muted hover:text-orange-600 dark:hover:text-orange-400 truncate">
                         por {p.seller.name}
+                        {p.seller.verified && <VerifiedBadge compact className="ml-1 h-3.5 w-3.5 text-[8px]" />}
                       </Link>
                     )}
 

@@ -96,6 +96,14 @@ export default function AdminPage() {
   const userRole = role(session?.user?.role);
   const isSuperAdmin = userRole === "SUPERADMIN";
   const { showHidden, setShowHidden } = useHiddenView();
+  const [verifPending, setVerifPending] = useState(0);
+  useEffect(() => {
+    if (!isSuperAdmin) return;
+    fetch("/api/admin/verifications?filter=pendientes", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => j && setVerifPending(j.pending || 0))
+      .catch(() => {});
+  }, [isSuperAdmin]);
   const isAdminish = userRole === "ADMIN" || isSuperAdmin;
 
   const [overview, setOverview] = useState(null);
@@ -273,7 +281,15 @@ export default function AdminPage() {
           <>
             <h2 className="mt-10 mb-4 text-[11px] font-semibold uppercase tracking-[0.1em] text-violet-600 dark:text-violet-400">Herramientas de Superadmin</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              <ActionCard href="/admin/usuarios" tone="sky" icon="users" title="Usuarios y verificación" desc="Perfiles, roles y verificación de cuentas" />
+              <ActionCard href="/admin/usuarios" tone="sky" icon="users" title="Usuarios" desc="Perfiles, roles y suspensiones" />
+              <ActionCard
+                href="/admin/verificaciones"
+                tone="sky"
+                icon="shield"
+                title="Verificar organizadores"
+                desc="Dar el ✓ a quienes organizan sorteos o venden contenido"
+                badge={verifPending > 0 ? `${verifPending} para revisar` : null}
+              />
               <ActionCard href="/admin/codigos" tone="violet" icon="tag" title="Códigos amigo" desc="Promociones para organizadores" />
               <ActionCard href="/estadisticas" tone="cyan" icon="chart" title="Estadísticas" desc="Números de la plataforma" />
               <ActionCard

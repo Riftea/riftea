@@ -1,6 +1,7 @@
 "use client";
 // Datos personales y de cobro: DNI (una sola vez) y CBU/CVU o alias.
 import { useEffect, useState } from "react";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 
 function mask(acc) {
   const s = String(acc || "");
@@ -56,7 +57,24 @@ export default function IdentityPayoutCard() {
   return (
     <section className="rounded-2xl border border-line bg-card backdrop-blur-md p-6 sm:p-7">
       <h3 className="text-xl sm:text-2xl font-bold text-fg">Datos personales y de cobro</h3>
-      <p className="text-muted text-sm mt-1 mb-6">Información confidencial para retiros y verificación</p>
+      <p className="text-muted text-sm mt-1 mb-4">Información confidencial para retiros y verificación</p>
+
+      {/* Estado de verificación (organizadores y vendedores) */}
+      {data && (
+        <div className="mb-6 rounded-xl bg-hover/60 ring-1 ring-line px-4 py-3 text-sm">
+          {data.isVerified ? (
+            <div className="flex flex-wrap items-center gap-2 text-fg">
+              <VerifiedBadge /> Tu cuenta está verificada: el ✓ aparece en tus sorteos y en tu tienda.
+            </div>
+          ) : (
+            <div className="text-muted">
+              <b className="text-fg">Cuenta sin verificar.</b> Si organizás sorteos o vendés contenido, cargá tu DNI y tus datos de cobro:
+              Riftea los revisa y te da el ✓ que ven los compradores.
+              {data.hasDni && data.hasPayout && <span className="block mt-1 text-sky-700 dark:text-sky-300">Ya tenés todo cargado: queda en revisión.</span>}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* DNI */}
       <div className="mb-6">

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import Icon from "@/components/ui/icons";
 import ShareButton from "@/components/ui/ShareButton";
 import ProductCover from "@/components/products/ProductCover";
@@ -101,7 +102,10 @@ export default function TiendaPage() {
             )}
             <div className="min-w-0">
               <div className="text-xs font-semibold uppercase tracking-wider text-subtle">Tienda</div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight truncate">{s.name}</h1>
+              <div className="flex items-center gap-2 min-w-0">
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight truncate">{s.name}</h1>
+                {s.verified && <VerifiedBadge className="shrink-0" />}
+              </div>
               <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted [&>span+span]:before:content-['·'] [&>span+span]:before:mr-3 [&>span+span]:before:text-subtle">
                 <span>
                   {data.stats.products} {data.stats.products === 1 ? "producto" : "productos"}

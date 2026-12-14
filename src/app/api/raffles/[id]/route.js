@@ -89,7 +89,7 @@ export async function GET(_req, ctx) {
         // opcional si lo tuvieras en el modelo
         ownerImage: true,
 
-        owner: { select: { id: true, name: true, email: true, image: true, role: true, lastNameChange: true } },
+        owner: { select: { id: true, name: true, email: true, image: true, role: true, lastNameChange: true, isVerified: true } },
         _count: { select: { tickets: true, participations: true } },
       },
     });

@@ -5,11 +5,12 @@
 //   el nombre viene de Google (nombre real), así que se muestra un alias
 //   automático y estable: "Jugador 3F9A".
 // - Foto: la de su cuenta (la del login de Google o la que suba en Riftea).
+// - verified: sello de cuenta verificada (organizadores/vendedores revisados).
 // - Nunca email ni teléfono.
 
 import crypto from "node:crypto";
 
-export const PUBLIC_USER_SELECT = { id: true, name: true, image: true, lastNameChange: true };
+export const PUBLIC_USER_SELECT = { id: true, name: true, image: true, lastNameChange: true, isVerified: true };
 
 export function autoAlias(userId) {
   const h = crypto.createHash("sha256").update(`riftea-alias|${userId}`).digest("hex");
@@ -28,5 +29,5 @@ export function publicImage(image) {
 
 export function toPublicUser(user) {
   if (!user) return null;
-  return { id: user.id, name: publicName(user), image: publicImage(user.image) };
+  return { id: user.id, name: publicName(user), image: publicImage(user.image), verified: !!user.isVerified };
 }

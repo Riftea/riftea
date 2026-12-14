@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { useSession, signIn } from "next-auth/react";
 import useRaffleConfig from "@/hooks/useRaffleConfig";
 import useOwnedProducts from "@/hooks/useOwnedProducts";
@@ -169,6 +170,7 @@ export default function MarketplaceProductDetailPage() {
                       <Link href={`/tienda/${p.seller.id}`} className="font-bold hover:text-orange-600 dark:hover:text-orange-400 hover:underline">
                         {p.seller.name}
                       </Link>
+                      {p.seller.verified && <VerifiedBadge className="ml-1.5" />}
                     </span>
                     {p.salesCount > 0 && <span className="text-subtle">· {p.salesCount} {p.salesCount === 1 ? "venta" : "ventas"}</span>}
                   </div>

@@ -18,6 +18,7 @@ const SELECT = {
   whatsapp: true,
   name: true,
   lastNameChange: true,
+  isVerified: true,
 };
 
 // Apodo público: 3 a 20 caracteres (letras, números, espacio, punto, guion bajo)
@@ -93,6 +94,8 @@ export async function PATCH(req) {
     // Seguridad: al cargar o cambiar la cuenta, 72 h sin retiros (y aviso)
     if (current?.payoutAccount !== acc.account) {
       data.payoutUpdatedAt = new Date();
+      // Cambiar la cuenta de cobro quita el ✓: hay que volver a revisarla
+      if (current?.payoutAccount) data.isVerified = false;
       await prisma.notification
         .create({
           data: {
