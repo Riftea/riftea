@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 
 const ROLE_OPTIONS = ["USER", "ADMIN"]; // SUPERADMIN no editable desde UI
 const PAGE_SIZE_OPTIONS = [10, 25, 50];
@@ -359,7 +360,10 @@ export default function UsuariosAdminPage() {
                     return (
                       <tr key={u.id} className="bg-card hover:bg-hover transition-colors">
                         <td className="px-4 py-3">
-                          <div className="text-fg">{u.name || "Sin nombre"}</div>
+                          <div className="text-fg flex items-center gap-1.5">
+                            {u.name || "Sin nombre"}
+                            {u.isVerified && <VerifiedBadge compact />}
+                          </div>
                           <div className="md:hidden text-xs text-muted mt-0.5 break-all">{u.email}</div>
                           <div className="text-xs text-subtle mt-0.5 break-all">ID: {u.id}</div>
                         </td>
@@ -443,6 +447,44 @@ export default function UsuariosAdminPage() {
                                 </button>
                               </div>
                             </div>
+
+                            {/* Verificado (solo superadmin; mismas reglas, aviso y registro que /admin/verificaciones) */}
+                            {isSuperAdmin && role !== "SUPERADMIN" && (
+                              <button
+                                disabled={!u.isVerified && !(u.hasDni && u.hasPayout)}
+                                onClick={async () => {
+                                  const next = !u.isVerified;
+                                  if (!next && !window.confirm(`¿Quitarle el verificado a ${u.name || u.email}?`)) return;
+                                  try {
+                                    const res = await fetch("/api/admin/verifications", {
+                                      method: "PUT",
+                                      headers: { "Content-Type": "application/json" },
+                                      body: JSON.stringify({ userId: u.id, verified: next }),
+                                    });
+                                    const data = await res.json().catch(() => ({}));
+                                    if (!res.ok || !data?.ok) throw new Error(data?.error || "No se pudo actualizar");
+                                    await reload();
+                                    setAutoClearMessage(next ? `✅ ${u.email} quedó verificado` : `✅ Le quitaste el verificado a ${u.email}`);
+                                  } catch (e) {
+                                    setAutoClearMessage(`❌ ${e.message}`);
+                                  }
+                                }}
+                                className={`px-3 py-1.5 text-xs rounded-md border disabled:opacity-40 disabled:cursor-not-allowed ${
+                                  u.isVerified
+                                    ? "bg-card border-line text-fg hover:bg-hover"
+                                    : "bg-sky-500/10 border-sky-500/30 text-sky-800 dark:text-sky-200 hover:bg-sky-500/20"
+                                }`}
+                                title={
+                                  u.isVerified
+                                    ? "Quitar el verificado"
+                                    : u.hasDni && u.hasPayout
+                                    ? "Dar el verificado"
+                                    : "Le falta cargar el DNI o los datos de cobro"
+                                }
+                              >
+                                {u.isVerified ? "Quitar ✓" : "✓ Verificar"}
+                              </button>
+                            )}
 
                             {/* Suspender / Activar */}
                             {u.id !== session?.user?.id && (

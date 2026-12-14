@@ -118,12 +118,17 @@ export async function GET(req) {
           email: true,
           role: true,
           isActive: true,
+          isVerified: true,
+          dni: true,
+          payoutAccount: true,
           createdAt: true,
         },
       }),
     ]);
 
-    return NextResponse.json({ success: true, users, total, page, pageSize });
+    // DNI y cuenta de cobro nunca salen: solo si están cargados
+    const safe = users.map(({ dni, payoutAccount, ...u }) => ({ ...u, hasDni: !!dni, hasPayout: !!payoutAccount }));
+    return NextResponse.json({ success: true, users: safe, total, page, pageSize });
   } catch (error) {
     console.error("[ADMIN/USUARIOS] GET error:", error);
     return NextResponse.json(
@@ -268,8 +273,17 @@ export async function PATCH(req) {
       updates.isActive = body.isActive;
     }
 
-    // ===== Manejo de isVerified (opcional)
+    // ===== Manejo de isVerified (opcional): para dar el ✓ tiene que tener DNI y cuenta de cobro
     if (wantsVerifiedChange) {
+      if (body.isVerified) {
+        const ids = await prisma.user.findUnique({ where: { id: userId }, select: { dni: true, payoutAccount: true } });
+        if (!ids?.dni || !ids?.payoutAccount) {
+          return NextResponse.json(
+            { success: false, error: "Le falta cargar el DNI o los datos de cobro." },
+            { status: 400 }
+          );
+        }
+      }
       updates.isVerified = body.isVerified;
     }
 
