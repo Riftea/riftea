@@ -5,6 +5,7 @@ export const revalidate = 0;
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { publicProductWhere } from "@/lib/product-rules";
+import { PUBLIC_USER_SELECT, toPublicUser } from "@/lib/public-user";
 
 export async function GET(req) {
   try {
@@ -54,6 +55,7 @@ export async function GET(req) {
           category: true,
           ageRange: true,
           sellerId: true,
+          seller: { select: PUBLIC_USER_SELECT },
         },
       }),
       prisma.product.count({ where }),
@@ -61,7 +63,7 @@ export async function GET(req) {
 
     const totalPages = Math.max(1, Math.ceil(total / limit));
     return NextResponse.json({
-      items,
+      items: items.map(({ seller, ...p }) => ({ ...p, seller: seller ? toPublicUser(seller) : null })),
       pagination: {
         page,
         limit,

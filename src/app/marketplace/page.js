@@ -394,6 +394,11 @@ function MarketplaceContent() {
                         {p.title}
                       </h3>
                     </Link>
+                    {p.seller && (
+                      <Link href={`/tienda/${p.seller.id}`} className="mt-1 text-xs text-muted hover:text-orange-600 dark:hover:text-orange-400 truncate">
+                        por {p.seller.name}
+                      </Link>
+                    )}
 
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <span className="text-lg font-bold tabular-nums">{formatARS(p.priceCents)}</span>

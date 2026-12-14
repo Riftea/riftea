@@ -621,6 +621,7 @@ export default function Header() {
       items: [
         { href: "/ventas/publicar", label: "Publicar contenido", short: "Publicar", icon: "edit" },
         { href: "/ventas", label: "Mis ventas", icon: "bag" },
+        ...(sessionUserId ? [{ href: `/tienda/${sessionUserId}`, label: "Mi tienda", icon: "gift" }] : []),
         { href: "/referidos", label: "Mis referidos", icon: "users" },
       ],
     },

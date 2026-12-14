@@ -165,7 +165,10 @@ export default function MarketplaceProductDetailPage() {
                       </span>
                     )}
                     <span>
-                      Por <b>{p.seller.name}</b>
+                      Por{" "}
+                      <Link href={`/tienda/${p.seller.id}`} className="font-bold hover:text-orange-600 dark:hover:text-orange-400 hover:underline">
+                        {p.seller.name}
+                      </Link>
                     </span>
                     {p.salesCount > 0 && <span className="text-subtle">· {p.salesCount} {p.salesCount === 1 ? "venta" : "ventas"}</span>}
                   </div>
