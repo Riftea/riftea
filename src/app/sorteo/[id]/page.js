@@ -282,7 +282,7 @@ function MediaCarousel({ imageUrl, youtubeEmbedUrl, title = "Sorteo" }) {
 
   return (
     <div className="relative">
-      <div className="relative w-full aspect-[16/9] md:aspect-[4/3] rounded-xl overflow-hidden shadow-xl border border-line bg-black/20">
+      <div className="relative w-full aspect-[16/9] md:aspect-[4/3] overflow-hidden bg-black/20">
         {current.type === "image" ? (
           <>
             <Image
@@ -324,37 +324,36 @@ function MediaCarousel({ imageUrl, youtubeEmbedUrl, title = "Sorteo" }) {
             allowFullScreen
           />
         )}
+        {/* Flechas visibles */}
+        {total > 1 && current.type === "image" && (
+          <>
+            <button
+              aria-label="Anterior"
+              onClick={() => setIdx((p) => (p - 1 + total) % total)}
+              className="absolute inset-y-0 left-0 z-10 px-2 flex items-center justify-center"
+            >
+              <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-black/45 text-white text-xl leading-none backdrop-blur-sm hover:bg-black/60 transition">‹</span>
+            </button>
+            <button
+              aria-label="Siguiente"
+              onClick={() => setIdx((p) => (p + 1) % total)}
+              className="absolute inset-y-0 right-0 z-10 px-2 flex items-center justify-center"
+            >
+              <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-black/45 text-white text-xl leading-none backdrop-blur-sm hover:bg-black/60 transition">›</span>
+            </button>
+          </>
+        )}
       </div>
-
-      {/* Flechas visibles */}
-      {total > 1 && (
-        <>
-          <button
-            aria-label="Anterior"
-            onClick={() => setIdx((p) => (p - 1 + total) % total)}
-            className="absolute inset-y-0 left-0 px-2 flex items-center justify-center text-fg hover:text-fg"
-          >
-            <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-black/30">‹</span>
-          </button>
-          <button
-            aria-label="Siguiente"
-            onClick={() => setIdx((p) => (p + 1) % total)}
-            className="absolute inset-y-0 right-0 px-2 flex items-center justify-center text-fg hover:text-fg"
-          >
-            <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-black/30">›</span>
-          </button>
-        </>
-      )}
 
       {/* Miniaturas */}
       {total > 1 && (
-        <div className="mt-2 flex items-center gap-2">
+        <div className="flex items-center gap-2 p-2">
           {slides.map((s, i) => (
             <button
               key={i}
               onClick={() => setIdx(i)}
               className={`border rounded-lg overflow-hidden bg-hover hover:bg-hover transition
-                          ${i === idx ? "ring-2 ring-white/80" : "ring-1 ring-line"}`}
+                          ${i === idx ? "ring-2 ring-violet-500" : "ring-1 ring-line opacity-80 hover:opacity-100"}`}
               style={{ width: 56, height: 40 }}
               title={s.type === "image" ? "Imagen" : "Video"}
             >
@@ -605,6 +604,8 @@ export default function SorteoPage() {
   /* =================== Estado derivado =================== */
 
   const isOwner = session?.user?.id === raffle?.ownerId;
+  const descText = stripAutoLines(raffle?.description || "");
+  const descLong = descText.length > 280 || descText.split("\n").length > 6;
   const isExpired = raffle?.endsAt ? new Date() > new Date(raffle.endsAt) : false;
 
   const canPurchase =
@@ -1082,9 +1083,9 @@ export default function SorteoPage() {
           )}
 
           {/* HERO */}
-          <div className="grid grid-cols-12 gap-5 mb-6">
+          <div className="grid grid-cols-12 gap-5 mb-6 lg:items-start">
             {/* Izquierda: Imagen + Descripción */}
-            <div className="col-span-12 lg:col-span-6">
+            <div className="col-span-12 lg:col-span-6 lg:col-start-1 lg:row-start-1 order-1">
               <div className="rounded-2xl overflow-hidden ring-1 ring-line bg-card shadow-2xl shadow-black/10 dark:shadow-black/40">
               <MediaCarousel
                 imageUrl={raffle?.imageUrl || null}
@@ -1092,55 +1093,42 @@ export default function SorteoPage() {
                 title={raffle?.title || "Sorteo"}
               />
               </div>
+            </div>
 
-              {raffle?.description && (
+            {/* Descripción: debajo de la foto en PC, debajo del panel en celular */}
+            {raffle?.description && (
+            <div className="col-span-12 lg:col-span-6 lg:col-start-1 lg:row-start-2 order-3">
                 <FadeIn delay={120}>
-                  <div className="mt-4 bg-card rounded-2xl p-5 ring-1 ring-line relative">
+                  <div className="bg-card rounded-2xl p-5 ring-1 ring-line">
                     <h3 className="text-fg font-bold mb-2">
                       Descripción
                     </h3>
 
-                    <div className={`relative ${descOpen ? "" : "max-h-32 overflow-hidden"}`}>
-                      <p className="text-fg text-sm leading-relaxed whitespace-pre-line dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
-                        {stripAutoLines(raffle?.description)}
+                    <div className={`relative ${descOpen || !descLong ? "" : "max-h-40 overflow-hidden"}`}>
+                      <p className="text-fg text-sm leading-relaxed whitespace-pre-line">
+                        {descText}
                       </p>
+                      {!descOpen && descLong && (
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[var(--app-card)] to-transparent" />
+                      )}
                     </div>
-
-                    {/* Handle inferior con triangulito */}
-                    <div
-                      role="button"
-                      aria-label={descOpen ? "Contraer descripción" : "Expandir descripción"}
-                      onClick={() => setDescOpen((v) => !v)}
-                      className={`absolute left-0 right-0 bottom-0 rounded-b-xl cursor-pointer select-none
-                               ${descOpen ? "h-7" : "h-10"} flex items-end justify-center`}
-                      style={{ zIndex: 1 }}
-                    >
-                      <div
-                        className={`pointer-events-none w-full h-full rounded-b-xl 
-                                  ${descOpen ? "bg-card" : "bg-gradient-to-t from-[var(--app-bg)] to-transparent"}`}
-                      />
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        className="absolute bottom-1 opacity-70"
-                        style={{
-                          transform: descOpen ? "rotate(180deg)" : "rotate(0deg)",
-                          transition: "transform 200ms ease",
-                        }}
-                        aria-hidden="true"
+                    {descLong && (
+                      <button
+                        type="button"
+                        onClick={() => setDescOpen((v) => !v)}
+                        className="mt-2 text-sm font-semibold text-violet-700 hover:text-violet-800 dark:text-violet-300 dark:hover:text-violet-200"
                       >
-                        <path d="M12 16L6 10h12l-6 6z" fill="white" fillOpacity="0.85" />
-                      </svg>
-                    </div>
+                        {descOpen ? "Ver menos ▲" : "Ver más ▼"}
+                      </button>
+                    )}
                   </div>
                 </FadeIn>
-              )}
             </div>
+            )}
 
             {/* Derecha: Estado + progreso + CTA + info */}
-            <div className="col-span-12 lg:col-span-6 flex flex-col">
-              <div className="flex-1 rounded-2xl p-6 bg-gradient-to-b from-white to-cyan-50/60 dark:from-[#161a33]/90 dark:to-[#121528]/90 ring-1 ring-cyan-500/30 dark:ring-cyan-300/25 dark:shadow-[0_0_40px_-12px_rgba(34,211,238,0.45)]">
+            <div className="col-span-12 lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2 order-2 flex flex-col lg:self-start lg:sticky lg:top-24">
+              <div className="rounded-2xl p-6 bg-gradient-to-b from-white to-cyan-50/60 dark:from-[#161a33]/90 dark:to-[#121528]/90 ring-1 ring-cyan-500/30 dark:ring-cyan-300/25 dark:shadow-[0_0_40px_-12px_rgba(34,211,238,0.45)]">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2 text-fg/85 text-xs">
                     {statusPill}
@@ -1272,6 +1260,14 @@ export default function SorteoPage() {
                         Sugerido: <b>{minTicketsRequired}</b> ticket{minTicketsRequired > 1 ? "s" : ""} para mejores chances
                       </p>
                     )}
+                  </div>
+                ) : isOwner && !["FINISHED", "COMPLETED", "CANCELLED"].includes(String(raffle?.status)) && !isFull ? (
+                  <div className="mt-6 rounded-2xl bg-card ring-1 ring-line p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="text-fg font-bold">Es tu sorteo</div>
+                      <div className="text-xs text-muted">No podés participar. Compartilo para que se complete el cupo.</div>
+                    </div>
+                    <ShareButton raffle={raffle} variant="solid" size="md" className="ring-1 ring-line font-semibold" label="Compartir sorteo" />
                   </div>
                 ) : null}
 
