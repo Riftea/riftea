@@ -5,6 +5,7 @@ import ContentStrip from "@/components/products/ContentStrip";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useHiddenView } from "@/lib/hidden-view";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 const PER_PAGE = 12;
@@ -97,6 +98,7 @@ function SlimBar({ current = 0, target = 1 }) {
 
 export default function SorteosPublicosPage() {
   const router = useRouter();
+  const { showHidden } = useHiddenView();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -188,6 +190,7 @@ export default function SorteosPublicosPage() {
         perPage: String(PER_PAGE),
         show: showMode === "available" || showMode === "finalized" ? showMode : "all",
       });
+      if (showHidden) params.set("ocultos", "1");
 
       const res = await fetch(`/api/raffles/public?${params}`, {
         cache: "no-store",
@@ -222,7 +225,7 @@ export default function SorteosPublicosPage() {
   useEffect(() => {
     loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, sortKey, page, showMode]);
+  }, [q, sortKey, page, showMode, showHidden]);
 
   // Helpers de estado solicitados
   const isReadyToDraw = (st) => String(st) === "READY_TO_DRAW";
@@ -532,6 +535,12 @@ export default function SorteosPublicosPage() {
                         <div className="absolute inset-0 grid place-items-center text-subtle">
                           Sin imagen
                         </div>
+                      )}
+
+                      {r?.isPrivate && (
+                        <span className="absolute bottom-2 left-2 z-10 rounded-full bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold text-white shadow">
+                          🔗 Oculto
+                        </span>
                       )}
 
                       {/* Ribbons estado */}

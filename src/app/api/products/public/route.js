@@ -6,6 +6,8 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { publicProductWhere } from "@/lib/product-rules";
 import { PUBLIC_USER_SELECT, toPublicUser } from "@/lib/public-user";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
 
 export async function GET(req) {
   try {
@@ -23,8 +25,17 @@ export async function GET(req) {
       : sort === "precio_desc" ? [{ priceCents: "desc" }, { createdAt: "desc" }]
       : [{ createdAt: "desc" }];
 
+    // Superadmin con "ver ocultos" activado: ve también los ocultos (solo por link para el resto)
+    let withHidden = false;
+    if (searchParams.get("ocultos") === "1") {
+      const session = await getServerSession(authOptions).catch(() => null);
+      withHidden = String(session?.user?.role || "").toUpperCase() === "SUPERADMIN";
+    }
+    const base = publicProductWhere();
+    if (withHidden) delete base.isPrivate;
+
     const where = {
-      ...publicProductWhere(),
+      ...base,
       ...(category ? { category } : {}),
       ...(type ? { AND: [{ type }] } : {}),
       ...(q
@@ -55,6 +66,7 @@ export async function GET(req) {
           category: true,
           ageRange: true,
           sellerId: true,
+          isPrivate: true,
           seller: { select: PUBLIC_USER_SELECT },
         },
       }),

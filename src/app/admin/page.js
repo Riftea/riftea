@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Icon from "@/components/ui/icons";
+import { useHiddenView } from "@/lib/hidden-view";
 
 /* ============================================================
    Panel de administración (claro y oscuro)
@@ -94,6 +95,7 @@ export default function AdminPage() {
   const router = useRouter();
   const userRole = role(session?.user?.role);
   const isSuperAdmin = userRole === "SUPERADMIN";
+  const { showHidden, setShowHidden } = useHiddenView();
   const isAdminish = userRole === "ADMIN" || isSuperAdmin;
 
   const [overview, setOverview] = useState(null);
@@ -188,6 +190,27 @@ export default function AdminPage() {
         <p className="mt-4 text-lg text-muted">
           Bienvenido, {session?.user?.name} • <span className="text-orange-500">{session?.user?.email}</span>
         </p>
+
+        {/* Ver ocultos (solo superadmin) */}
+        {isSuperAdmin && (
+          <div className="mt-6 rounded-xl border border-line bg-card px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="font-semibold text-fg">🔗 Ver contenido y sorteos ocultos</div>
+              <div className="text-sm text-muted">
+                Los muestra en el Marketplace y en Sorteos como si fueran públicos, con la etiqueta &quot;Oculto&quot;. Solo lo ves vos; el resto sigue entrando solo con el link.
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showHidden}
+              onClick={() => setShowHidden(!showHidden)}
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition ${showHidden ? "bg-orange-500" : "bg-black/20 dark:bg-white/20"}`}
+            >
+              <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition ${showHidden ? "translate-x-6" : "translate-x-1"}`} />
+            </button>
+          </div>
+        )}
 
         {/* Franja de estado */}
         <div className="mt-6 rounded-xl border border-line bg-card px-4 sm:px-5 py-3.5 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm">

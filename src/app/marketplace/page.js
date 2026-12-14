@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
+import { useHiddenView } from "@/lib/hidden-view";
 import { useSearchParams, useRouter } from "next/navigation";
 import { formatARS } from "@/lib/commerce";
 import useRaffleConfig from "@/hooks/useRaffleConfig";
@@ -26,6 +27,7 @@ export default function MarketplacePage() {
 
 function MarketplaceContent() {
   const { data: session, status } = useSession();
+  const { showHidden } = useHiddenView();
   const isAuthed = status === "authenticated";
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -168,6 +170,7 @@ function MarketplaceContent() {
         if (sortParam) url.searchParams.set("sort", sortParam);
         url.searchParams.set("page", String(pageParam));
         url.searchParams.set("limit", String(limitParam));
+        if (showHidden) url.searchParams.set("ocultos", "1");
 
         const res = await fetch(url, { cache: "no-store" });
         const text = await res.text();
@@ -189,7 +192,7 @@ function MarketplaceContent() {
         setLoading(false);
       }
     })();
-  }, [qParam, catParam, typeParam, sortParam, pageParam, limitParam, reloadKey]);
+  }, [qParam, catParam, typeParam, sortParam, pageParam, limitParam, reloadKey, showHidden]);
 
   // Navegación manteniendo filtros
   function goTo(params) {
@@ -381,6 +384,11 @@ function MarketplaceContent() {
                   >
                     <Link href={`/marketplace/${p.id}`} className="relative block">
                       <ProductCover product={p} />
+                      {p.isPrivate && (
+                        <span className="absolute bottom-2 left-2 rounded-full bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold text-white shadow">
+                          🔗 Oculto
+                        </span>
+                      )}
                       {owned.has(p.id) && (
                         <span className="absolute top-2 left-2 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white shadow">
                           ✓ Ya lo tenés

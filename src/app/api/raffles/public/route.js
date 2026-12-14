@@ -6,6 +6,8 @@ export const revalidate = 0;
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { TICKET_PRICE } from '@/lib/ticket.server';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
 
 function toPosInt(v, def) {
   const n = Number.parseInt(String(v ?? ''), 10);
@@ -38,9 +40,16 @@ export async function GET(req) {
     const page = Math.max(1, toPosInt(searchParams.get('page'), 1));
     const perPage = Math.min(toPosInt(searchParams.get('perPage'), 12), 50);
 
+    // Superadmin con "ver ocultos" activado: ve también los ocultos (solo por link para el resto)
+    let withHidden = false;
+    if (searchParams.get('ocultos') === '1') {
+      const session = await getServerSession(authOptions).catch(() => null);
+      withHidden = String(session?.user?.role || '').toUpperCase() === 'SUPERADMIN';
+    }
+
     // Catálogo público: solo listados públicos + APROBADOS + estados visibles
     const where = {
-      isPrivate: false,
+      ...(withHidden ? {} : { isPrivate: false }),
       listingStatus: 'APPROVED',
       status: { in: STATUS_BY_SHOW[show] },
       ...(qRaw
