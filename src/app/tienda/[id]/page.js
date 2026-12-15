@@ -76,7 +76,7 @@ export default function TiendaPage() {
           <div className="h-28 rounded-2xl bg-card ring-1 ring-line" />
           <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
             {Array.from({ length: 10 }).map((_, i) => (
-              <div key={i} className="aspect-[9/16] rounded-2xl bg-card ring-1 ring-line" />
+              <div key={i} className="aspect-[2/3] rounded-2xl bg-card ring-1 ring-line" />
             ))}
           </div>
         </div>
@@ -115,8 +115,12 @@ export default function TiendaPage() {
                     {data.stats.sales} {data.stats.sales === 1 ? "venta" : "ventas"}
                   </span>
                 )}
-                {s.memberSince && <span>En Riftea desde {new Date(s.memberSince).toLocaleDateString("es-AR", { month: "long", year: "numeric" })}</span>}
               </div>
+              {s.memberSince && (
+                <div className="text-xs text-subtle mt-0.5">
+                  En Riftea desde {new Date(s.memberSince).toLocaleDateString("es-AR", { month: "long", year: "numeric" })}
+                </div>
+              )}
             </div>
           </div>
           <div className="sm:ml-auto flex items-center gap-2">
@@ -217,7 +221,8 @@ function StoreCard({ p, inCart, owned, mine, onBuy }) {
     <article className="group flex flex-col">
       <Link href={`/marketplace/${p.id}`} className="relative block" onContextMenu={(e) => isPack && e.preventDefault()}>
         {isPack ? (
-          <div className="relative aspect-[9/16] overflow-hidden rounded-[1.4rem] bg-hover ring-4 ring-black/80 dark:ring-white/10 shadow-lg transition-transform duration-200 group-hover:-translate-y-1">
+          <div className="aspect-[2/3] flex items-center justify-center">
+          <div className="relative h-full aspect-[9/16] overflow-hidden rounded-[1.4rem] bg-hover ring-4 ring-black/80 dark:ring-white/10 shadow-lg transition-transform duration-200 group-hover:-translate-y-1">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={first.url}
@@ -238,6 +243,7 @@ function StoreCard({ p, inCart, owned, mine, onBuy }) {
                 {previews.length} fondos
               </span>
             )}
+          </div>
           </div>
         ) : (
           <div className="transition-transform duration-200 group-hover:-translate-y-1">

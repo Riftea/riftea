@@ -69,8 +69,8 @@ function FeaturedCard({ data, loading }) {
     { ico: I.users, label: "Participantes", value: nf.format(r.participants), tone: "bg-fuchsia-500" },
     r.drawAt
       ? { ico: I.clock, label: "Se sortea en", value: timeLeft(r.drawAt), tone: "bg-orange-500" }
-      : { ico: I.clock, label: "Faltan", value: left != null ? `${nf.format(left)} tickets` : "—", tone: "bg-orange-500" },
-    { ico: I.target, label: "Objetivo", value: r.maxParticipants ? `${nf.format(r.maxParticipants)} tickets` : "—", tone: "bg-sky-500" },
+      : { ico: I.clock, label: "Tickets que faltan", value: left != null ? nf.format(left) : "—", tone: "bg-orange-500" },
+    { ico: I.target, label: "Cupo total", value: r.maxParticipants ? nf.format(r.maxParticipants) : "—", tone: "bg-sky-500" },
   ];
 
   return (
@@ -117,7 +117,7 @@ function FeaturedCard({ data, loading }) {
                 <Ico d={s.ico} />
               </span>
               <span className="min-w-0">
-                <span className="block text-[11px] text-muted">{s.label}</span>
+                <span className="block text-[11px] leading-tight text-muted">{s.label}</span>
                 <span className="block truncate text-base font-bold text-fg">{s.value}</span>
               </span>
             </div>
@@ -173,8 +173,8 @@ export default function HomePage() {
       <div className="pointer-events-none absolute -top-40 -left-40 h-[520px] w-[520px] rounded-full bg-orange-200/50 dark:bg-orange-500/10 blur-3xl" />
       <div className="pointer-events-none absolute top-0 right-0 h-[600px] w-[600px] rounded-full bg-violet-200/60 dark:bg-violet-600/15 blur-3xl" />
 
-      <div className="relative mx-auto max-w-6xl px-4 pt-28 pb-16">
-        <div className="grid items-center gap-12 lg:grid-cols-2">
+      <div className="relative mx-auto max-w-6xl px-4 pt-8 sm:pt-14 pb-16">
+        <div className="grid items-center gap-10 lg:gap-12 lg:grid-cols-2">
           {/* Izquierda */}
           <div className="home-in">
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.05] tracking-tight">
@@ -187,27 +187,27 @@ export default function HomePage() {
               Cursos, libros, actividades y más. Cada compra te regala tickets para participar en sorteos transparentes.
             </p>
 
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
               {session ? (
-                <Link href="/mis-tickets" className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-3 font-semibold text-white shadow-lg shadow-orange-500/30 hover:bg-orange-600">
+                <Link href="/mis-tickets" className="col-span-2 justify-center sm:justify-start inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-3 font-semibold text-white shadow-lg shadow-orange-500/30 hover:bg-orange-600">
                   <Ico d={I.ticket} /> Mis tickets
                 </Link>
               ) : (
                 <button
                   onClick={() => signIn("google")}
-                  className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-3 font-semibold text-white shadow-lg shadow-orange-500/30 hover:bg-orange-600"
+                  className="col-span-2 justify-center sm:justify-start inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-3 font-semibold text-white shadow-lg shadow-orange-500/30 hover:bg-orange-600"
                 >
                   <Ico d={I.ticket} /> Empezar gratis
                 </button>
               )}
-              <Link href="/sorteos" className="inline-flex items-center gap-2 rounded-xl bg-card px-5 py-3 font-semibold ring-1 ring-line hover:ring-fg/30">
-                <Ico d={I.sparkle} /> Explorar sorteos
+              <Link href="/sorteos" className="justify-center sm:justify-start inline-flex items-center gap-2 rounded-xl bg-card px-3 sm:px-5 py-3 text-sm sm:text-base font-semibold ring-1 ring-line hover:ring-fg/30">
+                <Ico d={I.sparkle} /> Sorteos
               </Link>
-              <Link href="/marketplace" className="inline-flex items-center gap-2 rounded-xl bg-card px-5 py-3 font-semibold ring-1 ring-line hover:ring-fg/30">
+              <Link href="/marketplace" className="justify-center sm:justify-start inline-flex items-center gap-2 rounded-xl bg-card px-3 sm:px-5 py-3 text-sm sm:text-base font-semibold ring-1 ring-line hover:ring-fg/30">
                 <Ico d={I.book} /> Contenido digital
               </Link>
               {isAdmin && (
-                <Link href="/admin" className="inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm text-muted ring-1 ring-line hover:bg-card">
+                <Link href="/admin" className="col-span-2 justify-center sm:justify-start inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm text-muted ring-1 ring-line hover:bg-card">
                   <Ico d={I.key} className="w-4 h-4" /> Panel admin
                 </Link>
               )}
@@ -232,23 +232,23 @@ export default function HomePage() {
         </div>
 
         {/* Por qué Riftea */}
-        <section className="mt-24">
-          <h2 className="text-center text-3xl font-extrabold">Simple y transparente</h2>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="mt-14 sm:mt-24">
+          <h2 className="text-center text-2xl sm:text-3xl font-extrabold">Simple y transparente</h2>
+          <div className="mt-6 sm:mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {pillars.map((p) => (
-              <div key={p.title} className="rounded-2xl bg-card p-5 ring-1 ring-line shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+              <div key={p.title} className="rounded-2xl bg-card p-4 sm:p-5 ring-1 ring-line shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-orange-500 text-white">
                   <Ico d={p.ico} />
                 </span>
-                <h3 className="mt-3 font-bold">{p.title}</h3>
-                <p className="mt-1 text-sm text-muted">{p.text}</p>
+                <h3 className="mt-3 font-bold leading-snug">{p.title}</h3>
+                <p className="mt-1 text-xs sm:text-sm text-muted">{p.text}</p>
               </div>
             ))}
           </div>
         </section>
 
         {/* Cómo funciona */}
-        <section className="mt-20 rounded-3xl bg-card p-8 ring-1 ring-line">
+        <section className="mt-12 sm:mt-20 rounded-3xl bg-card p-6 sm:p-8 ring-1 ring-line">
           <h2 className="text-2xl font-extrabold">Cómo funciona</h2>
           <ol className="mt-6 grid gap-6 sm:grid-cols-3">
             {[

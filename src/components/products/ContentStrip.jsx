@@ -32,7 +32,7 @@ export default function ContentStrip({ title = "📚 Contenido digital", subtitl
           Ver todo →
         </Link>
       </div>
-      <div className="flex gap-4 overflow-x-auto pb-3 -mx-4 px-4 snap-x">
+      <div className="flex gap-4 overflow-x-auto pb-3 -mx-4 px-4 scroll-px-4 snap-x">
         {(items || Array.from({ length: 6 }, (_, i) => ({ id: `s${i}` }))).map((p) =>
           items ? (
             <Link key={p.id} href={`/marketplace/${p.id}`} className="group w-32 sm:w-40 shrink-0 snap-start">

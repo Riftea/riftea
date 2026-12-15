@@ -113,7 +113,7 @@ export default function MarketplaceProductDetailPage() {
 
   return (
     <div className="min-h-screen bg-app app-glow text-fg">
-      <div className="max-w-5xl mx-auto px-4 pt-24 pb-32 space-y-6">
+      <div className="max-w-5xl mx-auto px-4 pt-6 pb-32 space-y-6">
         <Link href="/marketplace" className="inline-block text-sm text-muted hover:text-fg">← Volver al marketplace</Link>
 
         {loading && <div className="rounded-xl border border-line bg-card p-6">Cargando…</div>}

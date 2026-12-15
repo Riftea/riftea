@@ -327,134 +327,74 @@ export default function SorteosPublicosPage() {
 
   return (
     <div className="min-h-screen bg-app app-glow text-fg">
-      {/* Header */}
-      <div className="border-b border-line">
-        <div className="max-w-6xl mx-auto px-4 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-            <div className="min-w-0">
-              <h1 className="text-2xl md:text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 to-purple-500 dark:from-indigo-400 dark:to-purple-400">
-                Elegí Premios
-              </h1>
-              <p className="text-muted text-xs md:text-sm">
-                Descubrí sorteos activos de toda la comunidad
-              </p>
-            </div>
+      {/* Encabezado (mismo estilo que el Marketplace) */}
+      <div className="max-w-6xl mx-auto px-4 pt-6">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/10 px-3 py-1 text-xs font-semibold text-violet-700 dark:text-violet-300">
+          🎟️ Cupo exacto · azar verificable
+        </span>
+        <h1 className="mt-2 text-3xl md:text-4xl font-extrabold tracking-tight text-fg">Sorteos</h1>
+        <p className="mt-1 text-sm md:text-base text-muted">
+          Usá tus tickets en el premio que quieras. Cada sorteo se hace solo cuando se completa el cupo.
+        </p>
 
-            {/* Barra compacta: Mis tickets + acciones sutiles */}
-            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-              <Link
-                href="/mis-tickets"
-                className="px-3 py-2 rounded-lg border border-line text-muted hover:bg-hover transition text-sm"
-                title="Ver mis tickets"
-              >
-                Mis tickets
-              </Link>
-
-              {/* Buscar (icono) */}
-              <button
-                onClick={() => {
-                  setShowSearch((v) => !v);
-                  setShowFilters(false);
-                }}
-                className="px-3 py-2 rounded-lg border border-line text-muted hover:bg-hover transition text-sm"
-                title="Buscar"
-                type="button"
-                aria-expanded={showSearch}
-                aria-controls="search-pop"
-              >
-                🔎
-              </button>
-
-              {/* Filtros (icono) */}
-              <div className="relative" ref={filtersRef}>
-                <button
-                  onClick={() => {
-                    setShowFilters((v) => !v);
-                    setShowSearch(false);
-                  }}
-                  className="px-3 py-2 rounded-lg border border-line text-muted hover:bg-hover transition text-sm"
-                  title="Filtros"
-                  type="button"
-                  aria-expanded={showFilters}
-                  aria-controls="filters-pop"
-                >
-                  ⚙️
-                </button>
-
-                {/* Panel flotante de filtros */}
-                {showFilters && (
-                  <div
-                    id="filters-pop"
-                    className="absolute right-0 mt-2 w-[min(88vw,360px)] z-30 rounded-xl border border-line bg-elev shadow-2xl p-3 backdrop-blur-md"
-                  >
-                    <div className="text-muted text-sm mb-2">Filtros</div>
-
-                    <div className="grid grid-cols-1 gap-2">
-                      {/* Mostrar */}
-                      <label className="text-xs text-muted">Mostrar</label>
-                      <select
-                        value={showMode}
-                        onChange={(e) => {
-                          handleChangeShowMode(e.target.value);
-                          setShowFilters(false);
-                        }}
-                        className="px-3 py-2 rounded-lg bg-card border border-line text-fg"
-                        title="Mostrar"
-                      >
-                        <option value="all">Todos</option>
-                        <option value="available">Disponibles</option>
-                        <option value="finalized">Finalizados</option>
-                        <option value="favorites">Solo favoritos</option>
-                      </select>
-
-                      {/* Ordenar */}
-                      <label className="text-xs text-muted mt-2">Ordenar por</label>
-                      <select
-                        value={sortKey}
-                        onChange={(e) => {
-                          setPage(1);
-                          setSortKey(e.target.value);
-                          setShowFilters(false);
-                        }}
-                        className="px-3 py-2 rounded-lg bg-card border border-line text-fg"
-                        title="Ordenar por"
-                      >
-                        <optgroup label="Fecha de creación">
-                          <option value="createdAt_desc">Más nuevo</option>
-                          <option value="createdAt_asc">Más viejo</option>
-                        </optgroup>
-                        <optgroup label="Participantes">
-                          <option value="participants_desc">Mayor a menor</option>
-                          <option value="participants_asc">Menor a mayor</option>
-                        </optgroup>
-                        <optgroup label="Tiempo restante">
-                          <option value="timeLeft_asc">Menos a más</option>
-                          <option value="timeLeft_desc">Más a menos</option>
-                        </optgroup>
-                      </select>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Buscador flotante (pill) */}
-          {showSearch && (
-            <div id="search-pop" className="mt-3 relative">
-              <input
-                autoFocus
-                value={q}
-                onChange={(e) => {
-                  setPage(1);
-                  setQ(e.target.value);
-                }}
-                placeholder="Buscar por título o descripción…"
-                className="w-full px-4 py-3 rounded-full bg-card border border-line focus:outline-none focus:ring-2 focus:ring-indigo-500/30 text-fg shadow-lg"
-                onBlur={() => setShowSearch(false)}
-              />
-            </div>
+        {/* Buscador */}
+        <div className="mt-4 flex items-center gap-2 rounded-2xl bg-card ring-1 ring-line px-3 py-2 shadow-sm focus-within:ring-2 focus-within:ring-violet-500/40">
+          <svg className="h-5 w-5 text-muted shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" strokeLinecap="round" />
+          </svg>
+          <input
+            value={q}
+            onChange={(e) => {
+              setPage(1);
+              setQ(e.target.value);
+            }}
+            placeholder="Buscar premios…"
+            className="flex-1 min-w-0 bg-transparent py-1.5 text-fg placeholder:text-subtle focus:outline-none"
+          />
+          {q && (
+            <button type="button" onClick={() => setQ("")} className="text-xs font-semibold text-muted hover:text-fg px-1">
+              Borrar
+            </button>
           )}
+        </div>
+
+        {/* Filtros rápidos + orden */}
+        <div className="mt-3 flex items-center gap-2">
+          <div className="flex-1 min-w-0 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+            {[
+              ["all", "Todos"],
+              ["available", "Disponibles"],
+              ["finalized", "Finalizados"],
+              ["favorites", "★ Favoritos"],
+            ].map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => handleChangeShowMode(v)}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${
+                  showMode === v ? "bg-fg text-app ring-fg" : "bg-card text-fg ring-line hover:bg-hover"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <select
+            value={sortKey}
+            onChange={(e) => {
+              setPage(1);
+              setSortKey(e.target.value);
+            }}
+            className="shrink-0 max-w-[9.5rem] rounded-full bg-card ring-1 ring-line border-0 px-3 py-1.5 text-sm font-semibold text-fg"
+            title="Ordenar"
+          >
+            <option value="createdAt_desc">Más nuevos</option>
+            <option value="createdAt_asc">Más viejos</option>
+            <option value="participants_desc">Más participantes</option>
+            <option value="participants_asc">Menos participantes</option>
+            <option value="timeLeft_asc">Por cerrar</option>
+          </select>
         </div>
       </div>
 
@@ -499,7 +439,15 @@ export default function SorteosPublicosPage() {
                 const participants =
                   r?._count?.participations ?? r?.stats?.totalParticipations ?? 0;
                 const max = r?.maxParticipants ?? r?.stats?.maxParticipants ?? null;
-                const timeLeft = timeLeftText(r?.endsAt);
+                const st = String(r?.status || "");
+                const timeLeft =
+                  st === "FINISHED" || st === "COMPLETED"
+                    ? "Sorteado"
+                    : st === "READY_TO_DRAW"
+                    ? "Sorteándose"
+                    : st === "CANCELLED"
+                    ? "Cancelado"
+                    : timeLeftText(r?.endsAt);
                 const detailHref = makeDetailHref(r.id);
 
                 const remaining = max != null ? Math.max(0, max - participants) : null;
@@ -587,9 +535,9 @@ export default function SorteosPublicosPage() {
                         </span>
                       </div>
 
-                      <p className="text-muted text-sm line-clamp-2 break-words min-h-[2.5rem]">
-                        {r?.description || "Sin descripción"}
-                      </p>
+                      {r?.description ? (
+                        <p className="text-muted text-sm line-clamp-2 break-words">{r.description}</p>
+                      ) : null}
 
                       <div className="space-y-2">
                         <div className="flex items-center justify-between text-xs text-muted">
@@ -633,11 +581,18 @@ export default function SorteosPublicosPage() {
                               fallback="/avatar-default.png"
                             />
                           ) : (
-                            <div className="w-5 h-5 rounded-full bg-hover shrink-0" />
+                            <div className="w-5 h-5 rounded-full bg-violet-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+                              {(r?.owner?.name || "O").slice(0, 1).toUpperCase()}
+                            </div>
                           )}
                           <span className="truncate max-w-[160px]">
                             {r?.owner?.name || "Organizador"}
                           </span>
+                          {r?.owner?.role === "SUPERADMIN" ? (
+                            <span className="shrink-0 text-[10px] font-semibold text-violet-700 dark:text-violet-300">✓ Oficial</span>
+                          ) : r?.owner?.verified || r?.owner?.isVerified ? (
+                            <span className="shrink-0 inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-sky-500 text-[8px] font-black text-white" title="Verificado">✓</span>
+                          ) : null}
                         </div>
                         <span className="shrink-0">{timeLeft}</span>
                       </div>

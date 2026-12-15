@@ -7,6 +7,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { TICKET_PRICE } from '@/lib/ticket.server';
 import { getServerSession } from 'next-auth/next';
+import { PUBLIC_USER_SELECT, toPublicUser } from '@/lib/public-user';
 import { authOptions } from '@/lib/auth';
 
 function toPosInt(v, def) {
@@ -99,15 +100,17 @@ export async function GET(req) {
           updatedAt: true,
           ownerId: true,
           isPrivate: true,
-          owner: { select: { name: true, image: true } },
+          owner: { select: { ...PUBLIC_USER_SELECT, role: true } },
           _count: { select: { participations: true, tickets: true } },
         },
       }),
     ]);
 
     // Adjuntar precio derivado del server (constante)
+    // Organizador con nombre público (nunca el nombre real de Google) y su sello
     const items = rows.map((r) => ({
       ...r,
+      owner: r.owner ? { ...toPublicUser(r.owner), role: r.owner.role === 'SUPERADMIN' ? 'SUPERADMIN' : undefined } : null,
       unitPrice: TICKET_PRICE,
     }));
 
