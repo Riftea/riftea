@@ -57,7 +57,7 @@ export default function AdminProductsPage() {
               🌐 Marketplace
             </Link>
             <Link
-              href="/admin/products/new"
+              href="/ventas/publicar"
               className="px-3 py-2 rounded-lg bg-hover hover:bg-hover"
             >
               + Nuevo producto
@@ -73,7 +73,7 @@ export default function AdminProductsPage() {
         ) : items.length === 0 ? (
           <div className="rounded-2xl border border-line p-6 bg-card">
             <p className="mb-3">No tenés productos aún.</p>
-            <Link href="/admin/products/new" className="inline-block px-3 py-2 rounded-lg bg-hover hover:bg-hover">
+            <Link href="/ventas/publicar" className="inline-block px-3 py-2 rounded-lg bg-hover hover:bg-hover">
               Crear el primero →
             </Link>
           </div>

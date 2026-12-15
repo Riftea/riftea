@@ -2,6 +2,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import IdentityPayoutCard from "@/components/profile/IdentityPayoutCard";
+import ImageFramer from "@/components/ui/ImageFramer";
 import { shrinkImage } from "@/lib/upload-client";
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
@@ -514,17 +515,21 @@ export default function PerfilPage() {
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
           <div className="w-full max-w-md rounded-2xl border border-line bg-elev p-6 text-fg">
             <h3 className="text-xl font-bold text-fg mb-5">Cambiar foto</h3>
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif"
-              onChange={handlePhotoChange}
-              className="w-full text-sm text-fg/85 file:mr-4 file:px-4 file:py-2 file:rounded-lg file:border-0 file:bg-orange-500 file:text-white file:font-semibold hover:file:bg-orange-600"
+            <ImageFramer
+              aspect={1}
+              round
+              fileName="perfil.webp"
+              label="Tu foto"
+              maxWidthClass="max-w-[16rem]"
+              initialUrl=""
+              onChange={(f) => {
+                setPhotoFile(f || null);
+                setPhotoPreview(f ? URL.createObjectURL(f) : null);
+              }}
             />
-            {photoPreview && (
-              <div className="flex justify-center mt-5">
-                <Image src={photoPreview} alt="Vista previa" width={120} height={120} className="w-28 h-28 rounded-full object-cover" />
-              </div>
-            )}
+            <p className="mt-3 text-xs text-muted text-center">
+              Tocá para elegir, soltá una imagen o pegala con Ctrl+V. Arrastrala para encuadrar.
+            </p>
             <div className="flex gap-3 mt-6">
               <button onClick={updatePhoto} disabled={!photoFile || updateLoading} className="flex-1 py-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white font-semibold disabled:from-transparent disabled:to-transparent disabled:bg-black/10 dark:disabled:bg-white/10 disabled:text-subtle disabled:shadow-none disabled:cursor-not-allowed">
                 {updateLoading ? "Subiendo..." : "Guardar"}

@@ -10,7 +10,7 @@ const OUT_SIZE = 1080;
 const MAX_ZOOM = 4;
 
 // aspect = ancho / alto del recorte (1 = cuadrado; 2/3 = tapa vertical tipo libro)
-export default function ImageFramer({ initialUrl = "", onChange, disabled = false, label = "Imagen del premio", aspect = 1, fileName = "premio.webp", maxWidthClass = "max-w-sm", globalPaste = true }) {
+export default function ImageFramer({ initialUrl = "", onChange, disabled = false, label = "Imagen del premio", aspect = 1, fileName = "premio.webp", maxWidthClass = "max-w-sm", globalPaste = true, round = false }) {
   const boxRef = useRef(null);
   const inputRef = useRef(null);
   const imgRef = useRef(null);
@@ -208,7 +208,7 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
         onDragLeave={() => setOver(false)}
         onDrop={onDrop}
         style={{ aspectRatio: String(aspect) }}
-        className={`group relative w-full ${maxWidthClass} overflow-hidden rounded-2xl border-2 select-none touch-none ${
+        className={`group relative w-full ${maxWidthClass} overflow-hidden ${round ? "rounded-full mx-auto" : "rounded-2xl"} border-2 select-none touch-none ${
           over ? "border-orange-400 ring-4 ring-orange-400/30" : showing ? "border-line" : "border-dashed border-line"
         } ${src ? "cursor-grab active:cursor-grabbing bg-white" : "cursor-pointer bg-card"} ${disabled ? "opacity-50 pointer-events-none" : ""}`}
         title={src ? "Arrastrá para encuadrar" : "Hacé clic para elegir una imagen, o soltala acá"}
@@ -247,7 +247,10 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
         {src && <div className="pointer-events-none absolute inset-0 opacity-0 group-active:opacity-100 transition bg-[linear-gradient(to_right,transparent_33%,rgba(255,255,255,.35)_33%,rgba(255,255,255,.35)_calc(33%+1px),transparent_calc(33%+1px),transparent_66%,rgba(255,255,255,.35)_66%,rgba(255,255,255,.35)_calc(66%+1px),transparent_calc(66%+1px)),linear-gradient(to_bottom,transparent_33%,rgba(255,255,255,.35)_33%,rgba(255,255,255,.35)_calc(33%+1px),transparent_calc(33%+1px),transparent_66%,rgba(255,255,255,.35)_66%,rgba(255,255,255,.35)_calc(66%+1px),transparent_calc(66%+1px))]" />}
 
         {/* Botoncitos en la esquina */}
-        <div className="absolute right-2 top-2 flex gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
+        <div
+          className={`absolute flex gap-1.5 ${round ? "left-1/2 -translate-x-1/2 bottom-3" : "right-2 top-2"}`}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
           <button
             type="button"
             onClick={pasteFromClipboard}
