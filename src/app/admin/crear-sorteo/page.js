@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import useRaffleConfig from "@/hooks/useRaffleConfig";
 import Image from "next/image";
+import DateTimePicker from "@/components/ui/DateTimePicker";
 
 /* =======================
    Zona horaria (AR)
@@ -296,6 +297,7 @@ export default function CrearSorteoAdminPage() {
   function addMs(d, ms) { return new Date(d.getTime() + ms); }
   const minEndInputAR = useMemo(() => dateToArInputValue(addMs(new Date(), 60_000)), []);
   const todayArStr = useMemo(() => dateToArDateInputValue(new Date()), []);
+  const tomorrowArStr = useMemo(() => dateToArDateInputValue(new Date(Date.now() + 86_400_000)), []);
   const isFutureStartDay = isArFutureDay(startsDate);
 
   // Validaciones
@@ -778,7 +780,10 @@ export default function CrearSorteoAdminPage() {
                   <label className="block text-sm font-medium text-fg mb-2">Categoría</label>
                   <select
                     value={category}
-                    onChange={(e) => setCategory(e.target.value)}
+                    onChange={(e) => {
+                      setCategory(e.target.value);
+                      if (e.target.value === "Servicios") setFreeShipping(false);
+                    }}
                     className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 text-fg"
                     disabled={loading}
                   >
@@ -790,6 +795,7 @@ export default function CrearSorteoAdminPage() {
                       { value: "Moda y Accesorios", label: "Moda y Accesorios" },
                       { value: "Deportes", label: "Deportes" },
                       { value: "Gaming", label: "Gaming" },
+                      { value: "Servicios", label: "Servicios (foto y video, belleza, clases…)" },
                       { value: "Otros", label: "Otros" },
                     ].map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -867,7 +873,12 @@ export default function CrearSorteoAdminPage() {
                 </div>
               </div>
 
-              {/* 🚚 Envío / Entrega */}
+              {/* 🚚 Envío / Entrega (un servicio no se envía: se coordina con el ganador) */}
+              {category === "Servicios" ? (
+                <div className="rounded-xl border border-line bg-hover px-4 py-3 text-sm">
+                  <b>🤝 Servicio:</b> día, hora y lugar se coordinan con el ganador. Aclaralo en la descripción: <b>en qué zona lo prestás</b>, cuánto dura y hasta cuándo se puede usar.
+                </div>
+              ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-fg mb-2">Entrega del premio</label>
@@ -894,6 +905,7 @@ export default function CrearSorteoAdminPage() {
                   </p>
                 </div>
               </div>
+              )}
 
               {/* 🔁 Sorteo en loop */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -982,75 +994,34 @@ export default function CrearSorteoAdminPage() {
               </div>
 
               {startMode === "scheduled" && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="block text-sm font-medium text-fg">Fecha de inicio</label>
-                    <span className="text-[11px] px-2 py-0.5 rounded bg-hover text-muted border border-line">{tzBadge()}</span>
-                  </div>
-                  <input
-                    type="date"
-                    className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg"
-                    value={startsDate}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      setStartsDate(v);
-                      if (!v || isArSameDay(v)) setStartsTime("");
+                  <label className="block text-sm font-medium text-fg mb-2">Día y hora de inicio</label>
+                  <DateTimePicker
+                    value={startsDate && startsTime ? `${startsDate}T${startsTime}` : ""}
+                    onChange={(v) => {
+                      const [d, t] = v ? v.split("T") : ["", ""];
+                      setStartsDate(d);
+                      setStartsTime(t);
                     }}
-                    min={todayArStr}
+                    min={tomorrowArStr}
                     disabled={loading}
+                    placeholder="Tocá para elegir cuándo arranca"
                   />
-                  <p className="text-xs text-muted mt-2">
-                    Elegí un día futuro y el horario de inicio.
-                  </p>
+                  <p className="text-xs text-muted mt-2">Desde mañana en adelante. Si querés que arranque hoy, elegí “Iniciar ahora”.</p>
                 </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className={`block text-sm font-medium ${isFutureStartDay ? "text-fg" : "text-subtle"}`}>
-                      Horario de inicio (solo si la fecha es futura)
-                    </label>
-                    <span className="text-[11px] px-2 py-0.5 rounded bg-hover text-muted border border-line">{tzBadge()}</span>
-                  </div>
-                  <input
-                    type="time"
-                    className={`w-full bg-hover border ${isFutureStartDay ? "border-line" : "border-line"} rounded-xl px-4 py-3.5 focus:ring-2 ${isFutureStartDay ? "focus:ring-orange-500 focus:border-orange-500" : "focus:ring-line focus:border-line"} text-fg placeholder:text-subtle`}
-                    value={startsTime}
-                    onChange={(e) => setStartsTime(e.target.value)}
-                    disabled={loading || !isFutureStartDay}
-                  />
-                  {isFutureStartDay ? (
-                    <p className="text-xs text-muted mt-2">
-                      Requerido para programar el inicio en un día futuro.
-                    </p>
-                  ) : (
-                    <p className="text-xs text-subtle mt-2">
-                      Se habilita al elegir una fecha posterior a hoy.
-                    </p>
-                  )}
-                </div>
-              </div>
               )}
 
-              {/* FIN: datetime-local AR */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="md:col-span-2">
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="block text-sm font-medium text-fg">Fecha de finalización (opcional)</label>
-                    <span className="text-[11px] px-2 py-0.5 rounded bg-hover text-muted border border-line">{tzBadge()}</span>
-                  </div>
-                  <input
-                    type="datetime-local"
-                    className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg"
-                    value={endsAt}
-                    onChange={(e) => setEndsAt(e.target.value)}
-                    disabled={loading}
-                    min={minEndInputAR}
-                  />
-                  <p className="text-xs text-muted mt-2">
-                    Debe ser futura. Si programaste inicio futuro, la finalización debe ser posterior al inicio.
-                  </p>
-                </div>
+              {/* FIN */}
+              <div>
+                <label className="block text-sm font-medium text-fg mb-2">Día y hora de finalización (opcional)</label>
+                <DateTimePicker
+                  value={endsAt}
+                  onChange={setEndsAt}
+                  min={startMode === "scheduled" && startsDate && startsTime ? `${startsDate}T${startsTime}` : minEndInputAR}
+                  disabled={loading}
+                  placeholder="Sin fecha: termina al completar el cupo"
+                />
+                <p className="text-xs text-muted mt-2">Tiene que ser después del inicio.</p>
               </div>
 
               {/* Video YouTube (opcional) */}

@@ -3,6 +3,7 @@
 
 import { stripAutoLines } from "@/lib/description";
 import ImageFramer from "@/components/ui/ImageFramer";
+import DateTimePicker from "@/components/ui/DateTimePicker";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import NextImage from "next/image";
@@ -38,6 +39,8 @@ function toLocalDateTimeInputValue(d) {
     dt.getDate()
   )}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
 }
+
+const nowArInput = () => toLocalDateTimeInputValue(new Date());
 
 // Probabilidad aprox.: 1 - ((N-1)/N)^k
 function probabilityPct(k, total) {
@@ -750,6 +753,7 @@ export default function AdminRaffleEditPage() {
                       { value: "Moda y Accesorios", label: "Moda y Accesorios" },
                       { value: "Deportes", label: "Deportes" },
                       { value: "Gaming", label: "Gaming" },
+                      { value: "Servicios", label: "Servicios (foto y video, belleza, clases…)" },
                       { value: "Otros", label: "Otros" },
                     ].map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -834,24 +838,12 @@ export default function AdminRaffleEditPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <label className="block text-sm font-medium text-fg mb-2">Fecha de inicio (opcional)</label>
-                  <input
-                    type="datetime-local"
-                    className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg"
-                    value={startsAt}
-                    onChange={(e) => setStartsAt(e.target.value)}
-                    min={new Date().toISOString().slice(0, 16)}
-                  />
+                  <DateTimePicker value={startsAt} onChange={setStartsAt} min={nowArInput()} placeholder="Tocá para elegir día y hora" />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-fg mb-2">Fecha de finalización</label>
-                  <input
-                    type="datetime-local"
-                    className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg"
-                    value={endsAt}
-                    onChange={(e) => setEndsAt(e.target.value)}
-                    min={new Date().toISOString().slice(0, 16)}
-                  />
+                  <DateTimePicker value={endsAt} onChange={setEndsAt} min={startsAt || nowArInput()} placeholder="Tocá para elegir día y hora" />
                 </div>
               </div>
 

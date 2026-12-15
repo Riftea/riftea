@@ -1283,7 +1283,13 @@ export default function SorteoPage() {
                   {typeof raffle?.freeShipping === "boolean" && (
                     <li className="flex items-center gap-3 px-3 py-2.5">
                       <span className="w-6 text-center">{raffle.freeShipping ? "🚚" : "🤝"}</span>
-                      <span className="text-fg">{raffle.freeShipping ? "Envío gratis" : "Entrega a acordar con el organizador"}</span>
+                      <span className="text-fg">
+                        {raffle.prizeCategory === "Servicios"
+                          ? "Servicio: día y lugar se coordinan con el organizador"
+                          : raffle.freeShipping
+                          ? "Envío gratis"
+                          : "Entrega a acordar con el organizador"}
+                      </span>
                     </li>
                   )}
                 </ul>
