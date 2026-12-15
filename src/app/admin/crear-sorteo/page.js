@@ -2,7 +2,8 @@
 "use client";
 
 import ImageFramer from "@/components/ui/ImageFramer";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { getDraft, saveDraft, deleteDraft } from "@/lib/draft-store";
 import { useRouter } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import useRaffleConfig from "@/hooks/useRaffleConfig";
@@ -248,6 +249,90 @@ export default function CrearSorteoAdminPage() {
   // UI
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // 💾 Borrador: se guarda solo mientras cargás (en este navegador), así un refresco no borra nada
+  const draftKey = session?.user?.id ? `sorteo:${session.user.id}` : null;
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(null); // fecha del borrador recuperado
+  const [initialImage, setInitialImage] = useState(null);
+  const [framerKey, setFramerKey] = useState(0);
+  const published = useRef(false);
+
+  useEffect(() => {
+    if (!draftKey || draftReady) return;
+    (async () => {
+      const d = await getDraft(draftKey);
+      if (d && (d.title || d.description || d.prizeValueInput || d.file)) {
+        setTitle(d.title || "");
+        setDescription(d.description || "");
+        setCategory(d.category || "");
+        setMinTickets(d.minTicketsPerParticipant || 1);
+        setMinTicketsMandatory(!!d.minTicketsMandatory);
+        setFreeShipping(!!d.freeShipping);
+        setLoopTotal(d.loopTotal || 1);
+        setPrizeValueInput(d.prizeValueInput || "");
+        setParticipantGoal(d.participantGoal || "");
+        setStartMode(d.startMode || "now");
+        setStartsDate(d.startsDate || "");
+        setStartsTime(d.startsTime || "");
+        setEndMode(d.endMode || "full");
+        setEndsAt(d.endsAt || "");
+        setSingleOk(!!d.singleOk);
+        setServiceArea(d.serviceArea || null);
+        setYoutubeUrl(d.youtubeUrl || "");
+        setIsPrivate(!!d.isPrivate);
+        setPromoInput(d.promoInput || "");
+        if (d.file instanceof Blob) {
+          const f = new File([d.file], "premio.webp", { type: d.file.type || "image/webp" });
+          setFile(f);
+          setInitialImage(f);
+          setFramerKey((k) => k + 1);
+        }
+        setDraftRestored(d.savedAt || Date.now());
+      }
+      setDraftReady(true);
+    })();
+  }, [draftKey, draftReady]);
+
+  const draftData = {
+    title, description, category, minTicketsPerParticipant, minTicketsMandatory, freeShipping, loopTotal,
+    prizeValueInput, participantGoal, startMode, startsDate, startsTime, endMode, endsAt, singleOk,
+    serviceArea, youtubeUrl, isPrivate, promoInput, file,
+  };
+  const hasContent = !!(title || description || prizeValueInput || file);
+  const draftJson = JSON.stringify({ ...draftData, file: file ? `${file.size}-${file.lastModified}` : null });
+
+  useEffect(() => {
+    if (!draftKey || !draftReady || published.current) return;
+    const t = setTimeout(() => {
+      if (hasContent) saveDraft(draftKey, draftData);
+      else deleteDraft(draftKey);
+    }, 700);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftJson, draftKey, draftReady]);
+
+  // Aviso del navegador si querés cerrar con cosas cargadas
+  useEffect(() => {
+    if (!hasContent) return;
+    const onBefore = (e) => {
+      if (published.current) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBefore);
+    return () => window.removeEventListener("beforeunload", onBefore);
+  }, [hasContent]);
+
+  function discardDraft() {
+    if (draftKey) deleteDraft(draftKey);
+    setTitle(""); setDescription(""); setCategory(""); setMinTickets(1); setMinTicketsMandatory(false);
+    setFreeShipping(false); setLoopTotal(1); setPrizeValueInput(""); setParticipantGoal("");
+    setStartMode("now"); setStartsDate(""); setStartsTime(""); setEndMode("full"); setEndsAt("");
+    setSingleOk(false); setServiceArea(null); setYoutubeUrl(""); setIsPrivate(false); setPromoInput("");
+    setFile(null); setInitialImage(null); setFramerKey((k) => k + 1);
+    setDraftRestored(null);
+  }
 
   const isAuthLoading = status === "loading";
 
@@ -556,6 +641,8 @@ export default function CrearSorteoAdminPage() {
       const data = await res.json().catch(() => ({}));
 
       if (res.ok) {
+        published.current = true;
+        if (draftKey) await deleteDraft(draftKey);
         router.push("/mis-sorteos");
         return;
       }
@@ -679,6 +766,19 @@ export default function CrearSorteoAdminPage() {
               </div>
             )}
 
+            {draftRestored && (
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sky-500/10 ring-1 ring-sky-500/30 px-4 py-3 text-sm text-sky-900 dark:text-sky-100">
+                <span>
+                  💾 Recuperamos lo que estabas cargando ({new Date(draftRestored).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}).
+                </span>
+                <button type="button" onClick={discardDraft} className="font-semibold underline hover:no-underline">
+                  Empezar de cero
+                </button>
+              </div>
+            )}
+            {!draftRestored && hasContent && (
+              <p className="-mt-2 mb-4 text-xs text-subtle">💾 Se guarda solo mientras cargás: si se refresca la página, no perdés nada.</p>
+            )}
             <form onSubmit={handleSubmit} className="space-y-7">
               {/* Título */}
               <div>
@@ -704,6 +804,8 @@ export default function CrearSorteoAdminPage() {
               {/* Imagen: un solo cuadro (clic, soltar, pegar) y encuadre arrastrando */}
               <div>
                 <ImageFramer
+                  key={framerKey}
+                  initialFile={initialImage}
                   disabled={loading}
                   onChange={(f) => {
                     setFile(f || null);
