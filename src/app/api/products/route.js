@@ -2,6 +2,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
+import { titleCase } from '@/lib/title-case';
 import { isOwnPrivatePath, checkPrivateFile } from '@/lib/private-storage';
 import { normalizeExternalUrl, EXTERNAL_HOSTS_TEXT } from '@/lib/external-link';
 import { NextResponse } from 'next/server';
@@ -41,7 +42,7 @@ export async function POST(req) {
 
     const body = await req.json().catch(() => ({}));
     const type = sanitizeText(body.type, 32);
-    const title = sanitizeText(body.title, 160);
+    const title = titleCase(sanitizeText(body.title, 160));
     const description = sanitizeText(body.description, 4000);
     const priceCents = toInt(body.priceCents);
     const currency = sanitizeText(body.currency || 'ARS', 8) || 'ARS';

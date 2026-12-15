@@ -13,9 +13,12 @@ const HOSTS = [
   { re: /(^|\.)icloud\.com$/i, label: "iCloud" },
   { re: /(^|\.)canva\.com$/i, label: "Canva", path: /^\/design\//i },
   { re: /(^|\.)notion\.(so|site)$/i, label: "Notion" },
+  // Videos: YouTube "no listado" (solo watch, playlist y youtu.be)
+  { re: /^(www\.|m\.)?youtube\.com$/i, label: "YouTube", path: /^\/(watch|playlist)$/i },
+  { re: /^youtu\.be$/i, label: "YouTube" },
 ];
 
-export const EXTERNAL_HOSTS_TEXT = "Mega, MediaFire, Google Drive, Dropbox, OneDrive, iCloud, Canva o Notion";
+export const EXTERNAL_HOSTS_TEXT = "Mega, MediaFire, Google Drive, Dropbox, OneDrive, iCloud, Canva, Notion o YouTube";
 
 /** Devuelve { url, label } si el link es https y de un servicio permitido; si no, null. */
 export function normalizeExternalUrl(raw) {

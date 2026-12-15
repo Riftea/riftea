@@ -49,15 +49,37 @@ export default function TiendaPage() {
     })();
   }, [id]);
 
-  const types = useMemo(() => {
-    const set = new Map();
-    for (const p of data?.items || []) set.set(p.type, (set.get(p.type) || 0) + 1);
-    return [...set.entries()];
-  }, [data]);
-  const items = (data?.items || []).filter((p) => !filter || p.type === filter);
   const isOwner = !!(session?.user?.id && session.user.id === id);
   // "Ver como me ven": el dueño mira su tienda como el público (sin panel ni botones de edición)
   const [asVisitor, setAsVisitor] = useState(false);
+  // El dueño y el superadmin ven todo (oculto, en revisión, rechazado); el resto, solo lo público
+  const showAll = !!data?.full && !asVisitor;
+  const isPublicItem = (p) => !p.isPrivate && (p.listingStatus || "APPROVED") === "APPROVED";
+  const allItems = useMemo(() => (data?.items || []).filter((p) => showAll || isPublicItem(p)), [data, showAll]);
+  const types = useMemo(() => {
+    const set = new Map();
+    for (const p of allItems) set.set(p.type, (set.get(p.type) || 0) + 1);
+    return [...set.entries()];
+  }, [allItems]);
+  const items = allItems.filter((p) => !filter || p.type === filter);
+  const isSuperViewer = String(session?.user?.role || "").toUpperCase() === "SUPERADMIN";
+  const canManage = !asVisitor && (isOwner || isSuperViewer);
+
+  async function removeProduct(p) {
+    const ok = window.confirm(
+      `¿Eliminar "${p.title}"?\n\nSi alguien ya lo compró, lo sigue pudiendo descargar, pero deja de estar a la venta. No se puede deshacer.`
+    );
+    if (!ok) return;
+    const r = await fetch(`/api/products/${p.id}`, { method: "DELETE" });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      setToast({ text: j?.error || "No se pudo eliminar", ok: false });
+    } else {
+      setData((d) => (d ? { ...d, items: d.items.filter((x) => x.id !== p.id) } : d));
+      setToast({ text: "Contenido eliminado.", ok: true });
+    }
+    setTimeout(() => setToast(null), 3000);
+  }
   const isMine = isOwner && !asVisitor;
   const canEditBanner = !asVisitor && (isOwner || String(session?.user?.role || "").toUpperCase() === "SUPERADMIN");
 
@@ -167,11 +189,11 @@ export default function TiendaPage() {
   }
 
   const s = data.seller;
-  const packs = (data.items || []).filter((p) => Array.isArray(p.previews) && p.previews.length);
+  const packs = allItems.filter((p) => Array.isArray(p.previews) && p.previews.length);
   const gallery = packs.flatMap((p) => p.previews.map((pv, i) => ({ ...pv, product: p, key: `${p.id}-${i}` })));
-  const cats = [...new Set((data.items || []).map((p) => categoryLabel(p.category)).filter(Boolean))];
+  const cats = [...new Set(allItems.map((p) => categoryLabel(p.category)).filter(Boolean))];
   const mainCat = cats[0] || null;
-  const raffles = data.raffles || [];
+  const raffles = (data.raffles || []).filter((r) => showAll || isPublicItem(r));
   const TABS = [
     ["contenido", "Contenido"],
     ...(gallery.length ? [["galeria", "Galería"]] : []),
@@ -341,7 +363,7 @@ export default function TiendaPage() {
                         onClick={() => setFilter("")}
                         className={`rounded-full px-3 py-1.5 text-sm font-medium ${!filter ? "bg-orange-500 text-white" : "bg-hover text-muted hover:text-fg"}`}
                       >
-                        Todo ({data.items.length})
+                        Todo ({allItems.length})
                       </button>
                       {types.map(([t, n]) => (
                         <button
@@ -364,7 +386,7 @@ export default function TiendaPage() {
                       onClick={() => setFilter("")}
                       className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${!filter ? "bg-orange-500 text-white" : "bg-card ring-1 ring-line text-muted"}`}
                     >
-                      Todo ({data.items.length})
+                      Todo ({allItems.length})
                     </button>
                     {types.map(([t, n]) => (
                       <button
@@ -395,6 +417,8 @@ export default function TiendaPage() {
                         inCart={cart.some((c) => c.id === p.id)}
                         owned={owned.has(p.id)}
                         mine={isMine}
+                        manage={canManage}
+                        onDelete={() => removeProduct(p)}
                         onBuy={() => buy(p)}
                       />
                     ))}
@@ -440,6 +464,11 @@ export default function TiendaPage() {
                   <Link key={r.id} href={`/sorteo/${r.id}`} className="group rounded-2xl bg-card ring-1 ring-line overflow-hidden hover:shadow-lg transition">
                     <div className="relative aspect-[4/3] bg-hover overflow-hidden">
                       {r.imageUrl && <FitImage src={r.imageUrl} imgClassName="p-2 group-hover:scale-[1.03] transition-transform" />}
+                      {showAll && (r.isPrivate || (r.listingStatus && r.listingStatus !== "APPROVED")) && (
+                        <span className="absolute top-2 left-2 rounded-full bg-gray-800/90 px-2 py-0.5 text-[10px] font-bold text-white">
+                          {r.listingStatus === "PENDING" ? "⏳ En revisión" : r.listingStatus === "REJECTED" ? "❌ Rechazado" : "🔗 No listado"}
+                        </span>
+                      )}
                     </div>
                     <div className="p-4">
                       <div className="font-semibold leading-snug line-clamp-2">{r.title}</div>
@@ -561,7 +590,13 @@ export default function TiendaPage() {
   );
 }
 
-function StoreCard({ p, inCart, owned, mine, onBuy }) {
+const STATUS_BADGE = {
+  PENDING: { t: "⏳ En revisión", c: "bg-amber-500" },
+  REJECTED: { t: "❌ Rechazado", c: "bg-red-600" },
+};
+
+function StoreCard({ p, inCart, owned, mine, manage, onDelete, onBuy }) {
+  const st = manage ? STATUS_BADGE[p.listingStatus] : null;
   const previews = Array.isArray(p.previews) ? p.previews : [];
   const isPack = previews.length > 0;
   const first = previews[0];
@@ -610,14 +645,35 @@ function StoreCard({ p, inCart, owned, mine, onBuy }) {
         </h3>
       </Link>
       <div className="mt-1 text-[15px] font-bold tabular-nums">{formatARS(p.priceCents)}</div>
+      {manage && (
+        <div className="mt-1 flex flex-wrap gap-1">
+          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold text-white ${p.isPrivate ? "bg-gray-700" : "bg-emerald-600"}`}>
+            {p.isPrivate ? "🔗 Oculto" : "🌎 Público"}
+          </span>
+          {st && <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold text-white ${st.c}`}>{st.t}</span>}
+        </div>
+      )}
 
-      {mine ? (
-        <Link
-          href={`/ventas/publicar?id=${p.id}`}
-          className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-xl bg-hover hover:bg-black/10 dark:hover:bg-white/10 px-3 py-2 text-sm font-semibold"
-        >
-          <Icon name="edit" className="w-4 h-4" /> Editar
-        </Link>
+      {manage ? (
+        <div className="mt-2 flex gap-1.5">
+          {mine && (
+            <Link
+              href={`/ventas/publicar?id=${p.id}`}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-hover hover:bg-black/10 dark:hover:bg-white/10 px-3 py-2 text-sm font-semibold"
+            >
+              <Icon name="edit" className="w-4 h-4" /> Editar
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={onDelete}
+            title="Eliminar"
+            aria-label={`Eliminar ${p.title}`}
+            className={`${mine ? "" : "flex-1 "}inline-flex items-center justify-center gap-1.5 rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-500/20 dark:text-red-300`}
+          >
+            🗑{mine ? "" : " Eliminar"}
+          </button>
+        </div>
       ) : owned ? (
         <Link
           href="/mis-compras"

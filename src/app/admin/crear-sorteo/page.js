@@ -1,6 +1,7 @@
 // src/app/admin/crear-sorteo/page.js
 "use client";
 
+import { titleCase } from "@/lib/title-case";
 import ImageFramer from "@/components/ui/ImageFramer";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getDraft, saveDraft, deleteDraft } from "@/lib/draft-store";
@@ -794,6 +795,7 @@ export default function CrearSorteoAdminPage() {
                   placeholder="Ej: iPhone 15 Pro Max"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
+                  onBlur={() => setTitle((t) => titleCase(t))}
                   disabled={loading}
                   maxLength={100}
                   required

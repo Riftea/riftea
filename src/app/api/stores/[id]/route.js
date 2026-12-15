@@ -5,7 +5,9 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { PUBLIC_USER_SELECT, toPublicUser } from "@/lib/public-user";
-import { publicProductWhere } from "@/lib/product-rules";
+import { publicProductWhere, sellableProductWhere } from "@/lib/product-rules";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
 
 export async function GET(_req, { params }) {
   const { id } = await params;
@@ -18,7 +20,13 @@ export async function GET(_req, { params }) {
   });
   if (!user || user.isActive === false) return NextResponse.json({ error: "Tienda no encontrada" }, { status: 404 });
 
-  const where = { ...publicProductWhere({ includePrivateStores: true }), sellerId };
+  // El dueño y el superadmin ven todo lo suyo (oculto, en revisión o rechazado) con su estado
+  const session = await getServerSession(authOptions).catch(() => null);
+  const full =
+    session?.user?.id === sellerId || String(session?.user?.role || "").toUpperCase() === "SUPERADMIN";
+  const where = full
+    ? { ...sellableProductWhere(), sellerId, isActive: true }
+    : { ...publicProductWhere({ includePrivateStores: true }), sellerId };
   const [items, salesCount, raffles] = await Promise.all([
     prisma.product.findMany({
       where,
@@ -27,6 +35,7 @@ export async function GET(_req, { params }) {
       select: {
         id: true, title: true, type: true, category: true, ageRange: true, priceCents: true,
         coverUrl: true, previews: true, createdAt: true,
+        ...(full ? { isPrivate: true, listingStatus: true, listingReason: true } : {}),
       },
     }),
     prisma.purchaseItem
@@ -37,14 +46,14 @@ export async function GET(_req, { params }) {
       .findMany({
         where: {
           ownerId: sellerId,
-          isPrivate: false,
-          listingStatus: "APPROVED",
+          ...(full ? {} : { isPrivate: false, listingStatus: "APPROVED" }),
           status: { in: ["ACTIVE", "PUBLISHED", "READY_TO_DRAW", "FINISHED", "COMPLETED"] },
         },
         orderBy: [{ status: "asc" }, { createdAt: "desc" }],
         take: 12,
         select: {
           id: true, title: true, imageUrl: true, status: true, maxParticipants: true, prizeValue: true,
+          ...(full ? { isPrivate: true, listingStatus: true } : {}),
           _count: { select: { participations: { where: { isActive: true } } } },
         },
       })
@@ -53,7 +62,12 @@ export async function GET(_req, { params }) {
 
   return NextResponse.json({
     seller: { ...toPublicUser(user), memberSince: user.createdAt, bannerUrl: user.bannerUrl || null, storePrivate: !!user.storePrivate },
-    stats: { products: items.length, sales: salesCount, raffles: raffles.length },
+    full,
+    stats: {
+      products: full ? items.filter((p) => !p.isPrivate && p.listingStatus === "APPROVED").length : items.length,
+      sales: salesCount,
+      raffles: full ? raffles.filter((r) => !r.isPrivate && r.listingStatus === "APPROVED").length : raffles.length,
+    },
     items,
     raffles: raffles.map(({ _count, ...r }) => ({ ...r, participants: _count?.participations || 0 })),
   });

@@ -3,6 +3,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
+import { titleCase } from "@/lib/title-case";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { PUBLIC_USER_SELECT, toPublicUser } from "@/lib/public-user";
@@ -145,7 +146,7 @@ export async function PATCH(req, { params }) {
     }
     if (typeof body.isActive === "boolean") data.isActive = body.isActive;
     if (typeof body.isPrivate === "boolean") data.isPrivate = body.isPrivate;
-    if (body.title != null) data.title = str(body.title, 160);
+    if (body.title != null) data.title = titleCase(str(body.title, 160));
     if (body.description != null) data.description = str(body.description, 4000) || null;
     if (body.type != null) data.type = str(body.type, 32).toUpperCase();
     if (body.priceCents != null) data.priceCents = toInt(body.priceCents);
@@ -231,13 +232,8 @@ export async function DELETE(_req, { params }) {
       return NextResponse.json({ error: "No autorizado" }, { status: 403 });
     }
     if (existing.items?.length) {
-      if (!isSuper) {
-        return NextResponse.json(
-          { error: "No se puede eliminar: tiene compras asociadas" },
-          { status: 409 }
-        );
-      }
-      // Con compras: se retira del marketplace pero se conserva el historial de ventas.
+      // Con compras: se retira de Riftea pero se conserva el historial de ventas,
+      // y quien ya lo compró lo sigue pudiendo descargar.
       await prisma.product.update({ where: { id }, data: { isActive: false } });
       return NextResponse.json({ ok: true, archived: true });
     }

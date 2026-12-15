@@ -3,6 +3,7 @@ export const runtime = 'nodejs';
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { titleCase } from "@/lib/title-case";
 import { SERVICE_CATEGORY, parseServiceZone } from "@/lib/service-zone";
 import { checkPromo, consumePromo, describePromo } from "@/services/promo.service";
 import { NextResponse } from "next/server";
@@ -331,7 +332,7 @@ export async function POST(request) {
       return tx.raffle.create({
         data: {
           ...(promo ? { potContributionPerTicket: promo.potPerTicket, promoCodeId: promo.id } : {}),
-          title: title.trim(),
+          title: titleCase(title),
           description: description.trim(),
           prizeValue: prizeValueInt,
           maxParticipants,

@@ -2,6 +2,8 @@
 // Publicar contenido digital: tipo, categoría, tapa, archivo y precio.
 "use client";
 
+import Tikito from "@/components/tikito/Tikito";
+import { titleCase } from "@/lib/title-case";
 import Tip from "@/components/tikito/Tip";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -252,6 +254,12 @@ function PublicarProductoForm() {
       alive = false;
     };
   }, [pendingFile, coverFile, coverUrl]);
+
+  // Video nuevo → por defecto, link (YouTube no listado)
+  useEffect(() => {
+    if (type === "VIDEO_COURSE" && !editId && !pendingFile) setDeliveryMode("link");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [type]);
 
   // Infantil → sugerir categoría
   useEffect(() => {
@@ -509,6 +517,7 @@ function PublicarProductoForm() {
           <TypeChooser
             onPick={(v) => {
               setType(v);
+              if (v === "VIDEO_COURSE") setDeliveryMode("link");
               // "infantil" se pone solo para libros de chicos: si cambiás de tipo, se saca
               if (v !== "KIDS_BOOK" && category === "infantil") {
                 setCategory("");
@@ -550,6 +559,16 @@ function PublicarProductoForm() {
                 />
               ) : (
               <div>
+                {type === "VIDEO_COURSE" && (
+                  <div className="mb-3 flex items-end gap-2">
+                    <span className="shrink-0"><Tikito expr="guino" size={56} /></span>
+                    <div className="rounded-2xl border border-line bg-elev px-3.5 py-2.5 text-[13px] leading-snug shadow-sm">
+                      <b className="block text-xs text-orange-600 dark:text-violet-300">Tikito</b>
+                      ¿Es un video? Subilo a <b>YouTube como “No listado”</b> (no aparece en búsquedas) y pegá el link acá con
+                      “🔗 Link de descarga”. Se ve en cualquier celu y no ocupa espacio. Solo lo recibe quien compra.
+                    </div>
+                  </div>
+                )}
                 <span className="block text-sm font-semibold mb-2">¿Cómo recibe el contenido el comprador? *<Tip>“Subir archivo”: lo guardamos privado y solo lo baja quien compró. “Link”: usás tu Mega, MediaFire o Drive; solo lo ve quien compró.</Tip></span>
                 <div className="mb-3 grid grid-cols-2 gap-2">
                   {[
@@ -636,7 +655,7 @@ function PublicarProductoForm() {
 
             <label className="block">
               <span className="block text-sm font-semibold mb-2">Título</span>
-              <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} placeholder="Ej. Cuaderno de actividades: los animales" className={inputCls} />
+              <input value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => setTitle((t) => titleCase(t))} maxLength={160} placeholder="Ej. Cuaderno de actividades: los animales" className={inputCls} />
             </label>
 
             <label className="block">

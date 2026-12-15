@@ -1,6 +1,7 @@
 // src/app/admin/raffles/[id]/page.js
 "use client";
 
+import { titleCase } from "@/lib/title-case";
 import { stripAutoLines } from "@/lib/description";
 import ImageFramer from "@/components/ui/ImageFramer";
 import DateTimePicker from "@/components/ui/DateTimePicker";
@@ -630,6 +631,7 @@ export default function AdminRaffleEditPage() {
                   placeholder="Ej: iPhone 15 Pro Max"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
+                  onBlur={() => setTitle((t) => titleCase(t))}
                   maxLength={100}
                   required
                 />

@@ -2,6 +2,7 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+import { titleCase } from "@/lib/title-case";
 import { publicServiceZone, SERVICE_CATEGORY, parseServiceZone } from "@/lib/service-zone";
 import { toPublicUser } from "@/lib/public-user";
 import { NextResponse } from "next/server";
@@ -275,7 +276,7 @@ export async function PUT(req, ctx) {
       if (hasParticipants && !isFinalized) {
         // ignorar si hay actividad y no está finalizado
       } else {
-        const t = String(title).trim();
+        const t = titleCase(String(title));
         if (!t) {
           return NextResponse.json({ error: "El título no puede estar vacío" }, { status: 400 });
         }
