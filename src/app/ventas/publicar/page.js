@@ -2,7 +2,7 @@
 // Publicar contenido digital: tipo, categoría, tapa, archivo y precio.
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
@@ -12,6 +12,7 @@ import { PRODUCT_TYPES, CATEGORIES, AGE_RANGES, MAX_PREVIEWS } from "@/lib/produ
 import { uploadPrivateFile, uploadPublicImage } from "@/lib/upload-client";
 import { makePreview } from "@/lib/preview-image";
 import ImageFramer from "@/components/ui/ImageFramer";
+import { getDraft, saveDraft, deleteDraft } from "@/lib/draft-store";
 
 const onlyDigits = (s = "") => String(s).replace(/[^\d]/g, "");
 const money = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
@@ -62,6 +63,105 @@ function PublicarProductoForm() {
 
   const role = String(session?.user?.role || "").toUpperCase();
   const isAdmin = role === "ADMIN" || role === "SUPERADMIN";
+
+  /* ===== Borrador: lo cargado no se pierde si la página se refresca ===== */
+  const draftKey = session?.user?.id && !editId ? `publicar:${session.user.id}` : null;
+  const [draftLoaded, setDraftLoaded] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(null); // fecha del borrador recuperado
+  const [framerKey, setFramerKey] = useState(0);
+  const published = useRef(false);
+
+  // En el celular, tirar la página para abajo la refresca: en este formulario lo desactivamos
+  useEffect(() => {
+    const html = document.documentElement;
+    const body = document.body;
+    const prev = [html.style.overscrollBehaviorY, body.style.overscrollBehaviorY];
+    html.style.overscrollBehaviorY = "contain";
+    body.style.overscrollBehaviorY = "contain";
+    return () => {
+      html.style.overscrollBehaviorY = prev[0];
+      body.style.overscrollBehaviorY = prev[1];
+    };
+  }, []);
+
+  // Recuperar el borrador (solo al publicar algo nuevo)
+  useEffect(() => {
+    if (!draftKey || draftLoaded) return;
+    let alive = true;
+    getDraft(draftKey).then((d) => {
+      if (!alive) return;
+      if (d) {
+        if (d.type) setType(d.type);
+        setCategory(d.category || "");
+        setAgeRange(d.ageRange || "");
+        setTitle(d.title || "");
+        setDescription(d.description || "");
+        setPriceARS(d.priceARS || "");
+        setIsPrivate(!!d.isPrivate);
+        if (typeof d.blurAll === "boolean") setBlurAll(d.blurAll);
+        if (d.coverFile instanceof Blob) {
+          setCoverFile(d.coverFile);
+          setCoverUrl(URL.createObjectURL(d.coverFile));
+          setFramerKey((k) => k + 1);
+        }
+        if (d.pendingFile instanceof Blob) {
+          setPendingFile(d.pendingFile);
+          setFileName(d.pendingFile.name || d.fileName || "archivo");
+        }
+        if (d.pendingBonus instanceof Blob) setPendingBonus(d.pendingBonus);
+        if (Array.isArray(d.pack) && d.pack.length) {
+          setPackFiles(
+            d.pack
+              .filter((x) => x?.file instanceof Blob)
+              .map((x, i) => ({ id: `draft-${i}-${Math.random()}`, file: x.file, url: URL.createObjectURL(x.file), blurred: !!x.blurred }))
+          );
+        }
+        setDraftRestored(d.savedAt || Date.now());
+      }
+      setDraftLoaded(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [draftKey, draftLoaded]);
+
+  const hasContent =
+    !!(title.trim() || description.trim() || priceARS || coverFile || pendingFile || pendingBonus || packFiles.length);
+
+  // Guardar el borrador mientras se carga (medio segundo después del último cambio)
+  useEffect(() => {
+    if (!draftKey || !draftLoaded || published.current) return;
+    const t = setTimeout(() => {
+      if (!hasContent) return deleteDraft(draftKey);
+      saveDraft(draftKey, {
+        type, category, ageRange, title, description, priceARS, isPrivate, blurAll, fileName,
+        coverFile: coverFile || null,
+        pendingFile: pendingFile || null,
+        pendingBonus: pendingBonus || null,
+        pack: packFiles.map((x) => ({ file: x.file, blurred: x.blurred })),
+      });
+    }, 500);
+    return () => clearTimeout(t);
+  }, [draftKey, draftLoaded, hasContent, type, category, ageRange, title, description, priceARS, isPrivate, blurAll, fileName, coverFile, pendingFile, pendingBonus, packFiles]);
+
+  // Aviso del navegador si se intenta salir con cosas cargadas sin publicar
+  useEffect(() => {
+    if (!hasContent) return;
+    const onBefore = (e) => {
+      if (published.current) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBefore);
+    return () => window.removeEventListener("beforeunload", onBefore);
+  }, [hasContent]);
+
+  function discardDraft() {
+    if (draftKey) deleteDraft(draftKey);
+    setTitle(""); setDescription(""); setPriceARS(""); setCategory(""); setAgeRange("");
+    setCoverFile(null); setCoverUrl(""); setPendingFile(null); setFileName(""); setPendingBonus(null);
+    setPackFiles([]); setIsPrivate(false); setDraftRestored(null); setFramerKey((k) => k + 1);
+  }
 
   // Para vender hace falta cuenta de cobro (salvo admins)
   useEffect(() => {
@@ -292,6 +392,8 @@ function PublicarProductoForm() {
         if (j?.code === "PAYOUT_REQUIRED") setNeedsPayout(true);
         throw new Error(j?.error || "No se pudo publicar");
       }
+      published.current = true;
+      if (draftKey) await deleteDraft(draftKey);
       router.push(`/marketplace/${editId || j.id}`);
     } catch (err) {
       setMsg({ type: "error", text: err.message });
@@ -329,6 +431,21 @@ function PublicarProductoForm() {
             Para vender necesitás cargar dónde cobrar (CBU/CVU o alias).{" "}
             <Link href="/perfil" className="underline font-semibold">Ir a Mi Perfil → Datos de cobro</Link>
           </div>
+        )}
+
+        {draftRestored && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sky-500/10 ring-1 ring-sky-500/30 px-4 py-3 text-sm text-sky-900 dark:text-sky-100">
+            <span>
+              💾 Recuperamos lo que estabas cargando
+              {" "}({new Date(draftRestored).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}).
+            </span>
+            <button type="button" onClick={discardDraft} className="font-semibold underline hover:no-underline">
+              Empezar de cero
+            </button>
+          </div>
+        )}
+        {!editId && !draftRestored && hasContent && (
+          <p className="-mt-4 mb-4 text-xs text-subtle">💾 Se guarda solo mientras cargás: si se refresca la página, no perdés nada.</p>
         )}
 
         <form onSubmit={handleSubmit} className="grid md:grid-cols-[1fr_240px] gap-x-8 gap-y-5 md:items-start">
@@ -479,7 +596,7 @@ function PublicarProductoForm() {
           {/* Tapa + vista previa */}
           <div className="space-y-3 order-2 md:col-start-2 md:row-start-1 md:row-span-2">
             <ImageFramer
-              key={editId || "nuevo"}
+              key={`${editId || "nuevo"}-${framerKey}`}
               aspect={2 / 3}
               fileName="tapa.webp"
               label="Tapa"
