@@ -13,6 +13,7 @@ import { uploadPrivateFile, uploadPublicImage } from "@/lib/upload-client";
 import { makePreview } from "@/lib/preview-image";
 import ImageFramer from "@/components/ui/ImageFramer";
 import { getDraft, saveDraft, deleteDraft } from "@/lib/draft-store";
+import { normalizeExternalUrl, EXTERNAL_HOSTS_TEXT } from "@/lib/external-link";
 
 const onlyDigits = (s = "") => String(s).replace(/[^\d]/g, "");
 const money = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
@@ -51,6 +52,9 @@ function PublicarProductoForm() {
   // Archivos elegidos que todavía no se subieron: se suben recién al publicar (así no quedan huérfanos)
   const [pendingFile, setPendingFile] = useState(null);
   const [pendingBonus, setPendingBonus] = useState(null);
+  // Cómo se entrega: archivo subido a Riftea o link externo (Mega, MediaFire, Drive…)
+  const [deliveryMode, setDeliveryMode] = useState("file");
+  const [externalUrl, setExternalUrl] = useState("");
   // Pack de imágenes (tipo "Fondos e imágenes")
   const [packFiles, setPackFiles] = useState([]); // [{ id, file, url, blurred }]
   const [blurAll, setBlurAll] = useState(true);
@@ -98,6 +102,8 @@ function PublicarProductoForm() {
         setDescription(d.description || "");
         setPriceARS(d.priceARS || "");
         setIsPrivate(!!d.isPrivate);
+        if (d.deliveryMode) setDeliveryMode(d.deliveryMode);
+        if (d.externalUrl) setExternalUrl(d.externalUrl);
         if (typeof d.blurAll === "boolean") setBlurAll(d.blurAll);
         if (d.coverFile instanceof Blob) {
           setCoverFile(d.coverFile);
@@ -126,7 +132,7 @@ function PublicarProductoForm() {
   }, [draftKey, draftLoaded]);
 
   const hasContent =
-    !!(title.trim() || description.trim() || priceARS || coverFile || pendingFile || pendingBonus || packFiles.length);
+    !!(title.trim() || description.trim() || priceARS || externalUrl.trim() || coverFile || pendingFile || pendingBonus || packFiles.length);
 
   // Guardar el borrador mientras se carga (medio segundo después del último cambio)
   useEffect(() => {
@@ -134,7 +140,7 @@ function PublicarProductoForm() {
     const t = setTimeout(() => {
       if (!hasContent) return deleteDraft(draftKey);
       saveDraft(draftKey, {
-        type, category, ageRange, title, description, priceARS, isPrivate, blurAll, fileName,
+        type, category, ageRange, title, description, priceARS, isPrivate, blurAll, fileName, deliveryMode, externalUrl,
         coverFile: coverFile || null,
         pendingFile: pendingFile || null,
         pendingBonus: pendingBonus || null,
@@ -142,7 +148,7 @@ function PublicarProductoForm() {
       });
     }, 500);
     return () => clearTimeout(t);
-  }, [draftKey, draftLoaded, hasContent, type, category, ageRange, title, description, priceARS, isPrivate, blurAll, fileName, coverFile, pendingFile, pendingBonus, packFiles]);
+  }, [draftKey, draftLoaded, hasContent, type, category, ageRange, title, description, priceARS, isPrivate, blurAll, fileName, deliveryMode, externalUrl, coverFile, pendingFile, pendingBonus, packFiles]);
 
   // Aviso del navegador si se intenta salir con cosas cargadas sin publicar
   useEffect(() => {
@@ -190,6 +196,8 @@ function PublicarProductoForm() {
         setPriceARS(String(Math.round((p.priceCents || 0) / 100)));
         setCoverUrl(p.coverUrl || "");
         setFilePath(p.filePath || "");
+        setExternalUrl(p.externalUrl || "");
+        if (p.externalUrl && !p.filePath) setDeliveryMode("link");
         setFileName(p.filePath ? "Archivo actual (subí otro para reemplazarlo)" : "");
         setBonusFilePath(p.bonusFilePath || "");
         setPreviews(Array.isArray(p.previews) ? p.previews : []);
@@ -334,7 +342,12 @@ function PublicarProductoForm() {
     setMsg(null);
     if (!title.trim()) return setMsg({ type: "error", text: "Poné un título." });
     if (!category) return setMsg({ type: "error", text: "Elegí una categoría." });
-    if (isPack ? !packFiles.length && !filePath : !filePath && !pendingFile) {
+    const useLink = !isPack && deliveryMode === "link";
+    if (useLink) {
+      if (!normalizeExternalUrl(externalUrl)) {
+        return setMsg({ type: "error", text: `Pegá un link https:// de ${EXTERNAL_HOSTS_TEXT}.` });
+      }
+    } else if (isPack ? !packFiles.length && !filePath : !filePath && !pendingFile) {
       return setMsg({ type: "error", text: isPack ? "Agregá las imágenes del pack." : "Subí el archivo que va a recibir el comprador." });
     }
     if (!precio || belowMin) {
@@ -346,7 +359,7 @@ function PublicarProductoForm() {
       let finalBonusPath = bonusFilePath;
       let finalPreviews = isPack ? previews : null;
       // Ya subidos: si el servidor rechaza y se reintenta, no se vuelven a subir
-      if (!isPack && pendingFile) {
+      if (!isPack && !useLink && pendingFile) {
         finalFilePath = await uploadPending(pendingFile, "file");
         setFilePath(finalFilePath);
         setPendingFile(null);
@@ -380,7 +393,8 @@ function PublicarProductoForm() {
           priceCents: precio * 100,
           currency: "ARS",
           coverUrl: finalCover,
-          filePath: finalFilePath,
+          filePath: useLink ? null : finalFilePath,
+          externalUrl: useLink ? externalUrl.trim() : "",
           previews: finalPreviews && finalPreviews.length ? finalPreviews : null,
           bonusFilePath: finalBonusPath || null,
           isActive: true,
@@ -532,6 +546,43 @@ function PublicarProductoForm() {
                 />
               ) : (
               <div>
+                <span className="block text-sm font-semibold mb-2">¿Cómo recibe el contenido el comprador? *</span>
+                <div className="mb-3 grid grid-cols-2 gap-2">
+                  {[
+                    ["file", "📁 Subir archivo", "Se guarda privado en Riftea"],
+                    ["link", "🔗 Link de descarga", "Mega, MediaFire, Drive…"],
+                  ].map(([v, label, hint]) => (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => setDeliveryMode(v)}
+                      className={`rounded-xl px-3 py-2.5 text-left ring-1 transition ${
+                        deliveryMode === v ? "ring-2 ring-orange-500 bg-orange-500/10" : "ring-line bg-card hover:bg-hover"
+                      }`}
+                    >
+                      <span className="block text-sm font-semibold">{label}</span>
+                      <span className="block text-[11px] text-muted">{hint}</span>
+                    </button>
+                  ))}
+                </div>
+                {deliveryMode === "link" ? (
+                  <div>
+                    <input
+                      value={externalUrl}
+                      onChange={(e) => setExternalUrl(e.target.value)}
+                      placeholder="https://mega.nz/…"
+                      inputMode="url"
+                      className="w-full px-3 py-2.5 rounded-xl bg-card ring-1 ring-line text-fg"
+                    />
+                    <span className="mt-1 block text-xs text-muted">
+                      Solo lo ve quien lo compra. Aceptamos {EXTERNAL_HOSTS_TEXT}. Fijate que el link sea público (que no pida permiso) y que no venza.
+                    </span>
+                    {externalUrl && !normalizeExternalUrl(externalUrl) && (
+                      <span className="mt-1 block text-xs text-red-700 dark:text-red-300">Ese link no es de un servicio aceptado o no empieza con https://</span>
+                    )}
+                  </div>
+                ) : (
+                <>
                 <span className="block text-sm font-semibold mb-1">Archivo que recibe el comprador *</span>
                 <span className="block text-xs text-muted mb-2">PDF, ePub, ZIP, HTML interactivo, audio o video. Hasta {MAX_FILE_MB} MB. Se guarda privado.</span>
                 <input type="file" accept={FILE_ACCEPT} onChange={(e) => selectPrivate(e, "file")} disabled={busy.save} className="block w-full text-sm file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-black/10 dark:file:bg-white/15 file:text-fg" />
@@ -539,6 +590,8 @@ function PublicarProductoForm() {
                   <span className="text-xs text-emerald-700 dark:text-emerald-300">
                     ✓ {fileName || "Archivo listo"}{pendingFile ? " · se sube al publicar" : ""}
                   </span>
+                )}
+                </>
                 )}
               </div>
               )}

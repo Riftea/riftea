@@ -24,7 +24,7 @@ export async function GET() {
         select: {
           quantity: true,
           product: {
-            select: { id: true, title: true, type: true, coverUrl: true, category: true, filePath: true, bonusFilePath: true },
+            select: { id: true, title: true, type: true, coverUrl: true, category: true, filePath: true, bonusFilePath: true, externalUrl: true },
           },
         },
       },
@@ -49,7 +49,8 @@ export async function GET() {
             type: it.product.type,
             coverUrl: it.product.coverUrl,
             category: it.product.category,
-            hasFile: !!it.product.filePath,
+            hasFile: !!(it.product.filePath || it.product.externalUrl),
+            isLink: !it.product.filePath && !!it.product.externalUrl,
             readable: /\.pdf$/i.test(it.product.filePath || ""), // se puede leer en el lector tipo libro
             hasBonus: !!it.product.bonusFilePath,
           },

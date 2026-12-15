@@ -9,6 +9,7 @@ import { PUBLIC_USER_SELECT, toPublicUser } from "@/lib/public-user";
 import { isValidType, isValidCategory, AGE_RANGES, sanitizePreviews } from "@/lib/product-catalog";
 import { Prisma } from "@prisma/client";
 import { isOwnPrivatePath, checkPrivateFile } from "@/lib/private-storage";
+import { normalizeExternalUrl, externalLabel, EXTERNAL_HOSTS_TEXT } from "@/lib/external-link";
 import { productRuleError } from "@/lib/product-rules";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
@@ -41,6 +42,7 @@ export async function GET(_req, { params }) {
         isActive: true,
         filePath: true,
         bonusFilePath: true,
+        externalUrl: true,
         sellerId: true,
         createdAt: true,
         updatedAt: true,
@@ -71,6 +73,8 @@ export async function GET(_req, { params }) {
     // Datos para la ficha: formato del archivo, si trae bonus, vendedor público y ventas
     const ext = (product.filePath || "").split(".").pop()?.toUpperCase() || null;
     product.fileFormat = product.filePath && ext && ext.length <= 5 ? ext : null;
+    // Entrega por link: se muestra el servicio (Mega, Drive…), el link solo lo ve el vendedor/admin
+    product.deliveryLink = product.externalUrl ? externalLabel(product.externalUrl) : null;
     product.hasBonus = !!product.bonusFilePath;
     product.seller = product.seller ? toPublicUser(product.seller) : null;
     product.salesCount = await prisma.purchaseItem
@@ -80,6 +84,7 @@ export async function GET(_req, { params }) {
     if (!canSeeFiles) {
       delete product.filePath;
       delete product.bonusFilePath;
+      delete product.externalUrl;
     }
 
     return NextResponse.json(product, { status: 200 });
@@ -104,7 +109,7 @@ export async function PATCH(req, { params }) {
     const existing = await prisma.product.findUnique({
       where: { id },
       select: {
-        sellerId: true, type: true, priceCents: true, filePath: true, bonusFilePath: true, listingStatus: true,
+        sellerId: true, type: true, priceCents: true, filePath: true, bonusFilePath: true, externalUrl: true, listingStatus: true,
         title: true, description: true, coverUrl: true, previews: true, category: true, ageRange: true,
       },
     });
@@ -147,6 +152,17 @@ export async function PATCH(req, { params }) {
     if (body.currency != null) data.currency = str(body.currency, 8) || "ARS";
     if (body.filePath !== undefined) data.filePath = str(body.filePath, 512) || null;
     if (body.bonusFilePath !== undefined) data.bonusFilePath = str(body.bonusFilePath, 512) || null;
+    if (body.externalUrl !== undefined) {
+      const raw = str(body.externalUrl, 1000);
+      if (raw) {
+        const ext = normalizeExternalUrl(raw);
+        if (!ext) return NextResponse.json({ error: `El link tiene que empezar con https:// y ser de ${EXTERNAL_HOSTS_TEXT}.` }, { status: 400 });
+        data.externalUrl = ext.url;
+        data.filePath = null; // con link no hay archivo principal
+      } else {
+        data.externalUrl = null;
+      }
+    }
     // Un archivo nuevo tiene que haberlo subido el dueño del producto (se acepta dejar el que ya estaba)
     for (const k of ["filePath", "bonusFilePath"]) {
       const v = data[k];
@@ -169,7 +185,7 @@ export async function PATCH(req, { params }) {
 
     // Si el vendedor cambia lo que se vende o cómo se muestra, vuelve a revisión de un admin
     // (cambiar solo la visibilidad o pausarlo no hace falta revisarlo; el superadmin no pasa por revisión)
-    const CONTENT_KEYS = ["title", "description", "coverUrl", "filePath", "bonusFilePath", "previews", "type", "category", "ageRange", "priceCents"];
+    const CONTENT_KEYS = ["title", "description", "coverUrl", "filePath", "bonusFilePath", "externalUrl", "previews", "type", "category", "ageRange", "priceCents"];
     // Solo cuenta si el valor cambió de verdad (el formulario manda todo aunque no lo toques)
     const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
     const changedContent = CONTENT_KEYS.some((k) => {

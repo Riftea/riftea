@@ -52,7 +52,7 @@ export async function PATCH(req) {
     if (!dni) return Response.json({ ok: false, error: 'El DNI debe tener 7 u 8 números.' }, { status: 400 });
     if (current?.dni && current.dni !== dni) {
       return Response.json(
-        { ok: false, error: 'Tu DNI ya está cargado. Para cambiarlo escribí a soporte.' },
+        { ok: false, error: 'Tu DNI ya está cargado. Para cambiarlo escribinos desde Ayuda.' },
         { status: 409 }
       );
     }
@@ -103,8 +103,8 @@ export async function PATCH(req) {
             type: "SYSTEM_ALERT",
             subtype: "PAYOUT_CHANGED",
             title: current?.payoutAccount ? "🔒 Cambiaste tu cuenta de cobro" : "🔒 Cargaste tu cuenta de cobro",
-            message: "Por seguridad, los retiros quedan pausados 72 h. Si no fuiste vos, escribinos a Soporte ya.",
-            actionUrl: "/soporte",
+            message: "Por seguridad, los retiros quedan pausados 72 h. Si no fuiste vos, escribinos desde Ayuda ya.",
+            actionUrl: "/ayuda",
           },
         })
         .catch(() => {});
@@ -119,7 +119,7 @@ export async function PATCH(req) {
   } catch (e) {
     if (e?.code === 'P2002') {
       return Response.json(
-        { ok: false, error: 'Ese DNI ya está registrado en otra cuenta. Si es tuyo, escribí a soporte.' },
+        { ok: false, error: 'Ese DNI ya está registrado en otra cuenta. Si es tuyo, escribinos desde Ayuda.' },
         { status: 409 }
       );
     }

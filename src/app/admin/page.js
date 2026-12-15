@@ -267,7 +267,7 @@ export default function AdminPage() {
             href="/admin/reportes"
             tone="purple"
             icon="shield"
-            title="Denuncias y Soporte"
+            title="Denuncias y Ayuda"
             desc="Atención a usuarios y reportes"
             badge={reports > 0 ? `${reports} abierta${reports !== 1 ? "s" : ""}` : null}
           />

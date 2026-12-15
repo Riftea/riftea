@@ -265,13 +265,9 @@ export default function LeerPage() {
       <div className="rf-top flex items-center gap-2 px-3 py-2 bg-black/30 backdrop-blur">
         <button
           onClick={() => {
-            // Volver atrás solo si veníamos de una página de Riftea; si no, a Mis compras
-            let fromRiftea = false;
-            try {
-              fromRiftea = !!document.referrer && new URL(document.referrer).origin === window.location.origin;
-            } catch {}
-            if (fromRiftea && window.history.length > 1) router.back();
-            else router.push("/mis-compras");
+            // Vuelve a la página de Riftea desde la que se abrió el lector (?from=); si no, a Mis compras
+            const from = new URLSearchParams(window.location.search).get("from") || "";
+            router.push(from.startsWith("/") && !from.startsWith("//") ? from : "/mis-compras");
           }}
           className="rounded-lg px-2.5 py-1.5 text-sm hover:bg-white/10"
           aria-label="Volver"

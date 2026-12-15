@@ -83,7 +83,7 @@ export default function IdentityPayoutCard() {
         </span>
         {data.dni ? (
           <p className="text-fg text-sm">
-            {data.dni} · <span className="text-subtle">Para cambiarlo, escribí a soporte.</span>
+            {data.dni} · <span className="text-subtle">Para cambiarlo, escribinos desde Ayuda.</span>
           </p>
         ) : (
           <div className="flex gap-3">

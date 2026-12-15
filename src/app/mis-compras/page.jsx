@@ -157,7 +157,7 @@ export default function MisComprasPage() {
                         <div className="flex flex-col sm:flex-row gap-2 shrink-0">
                         {l.product.readable && (
                           <Link
-                            href={`/leer/${l.product.id}`}
+                            href={`/leer/${l.product.id}?from=/mis-compras`}
                             className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm text-center"
                           >
                             📖 Leer
@@ -168,7 +168,7 @@ export default function MisComprasPage() {
                           disabled={!!downloading[key]}
                           className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-semibold text-sm disabled:opacity-50"
                         >
-                          {downloading[key] ? "Generando…" : "⬇ Descargar"}
+                          {downloading[key] ? "Generando…" : l.product.isLink ? "🔗 Abrir link" : "⬇ Descargar"}
                         </button>
                         </div>
                       ) : p.status === "approved" ? (

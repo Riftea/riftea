@@ -164,7 +164,11 @@ export default function VerificacionesPage() {
             <div className="py-12 text-center text-muted">Cargando…</div>
           ) : items.length === 0 ? (
             <div className="rounded-2xl bg-card ring-1 ring-line py-12 text-center text-muted">
-              {filter === "pendientes" ? "No hay nadie esperando verificación." : "No hay usuarios en esta lista."}
+              {qDebounced
+                ? "No encontramos usuarios con esa búsqueda."
+                : filter === "pendientes"
+                ? "No hay nadie esperando verificación."
+                : "No hay usuarios en esta lista."}
             </div>
           ) : (
             items.map((u) => (

@@ -97,8 +97,8 @@ export async function PUT(req) {
         title: verified ? "✓ Tu cuenta está verificada" : "Tu verificación fue retirada",
         message: verified
           ? "Ahora aparecés con el sello de verificado en tus sorteos y en tu tienda."
-          : "Tu cuenta ya no figura como verificada. Si creés que es un error, escribinos desde Soporte.",
-        actionUrl: verified ? `/tienda/${userId}` : "/soporte",
+          : "Tu cuenta ya no figura como verificada. Si creés que es un error, escribinos desde Ayuda.",
+        actionUrl: verified ? `/tienda/${userId}` : "/ayuda",
       },
     });
     await prisma.auditLog.create({
@@ -190,7 +190,7 @@ export async function PATCH(req) {
           subtype: "PAYOUT_CHANGED",
           title: "🔒 Riftea actualizó tus datos",
           message:
-            "Un administrador cargó o corrigió tu DNI o tus datos de cobro. Por seguridad, los retiros quedan pausados 72 h si cambió la cuenta. Si no lo pediste, escribinos a Soporte.",
+            "Un administrador cargó o corrigió tu DNI o tus datos de cobro. Por seguridad, los retiros quedan pausados 72 h si cambió la cuenta. Si no lo pediste, escribinos desde Ayuda.",
           actionUrl: "/perfil",
         },
       });

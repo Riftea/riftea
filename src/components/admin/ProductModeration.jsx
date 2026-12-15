@@ -95,6 +95,11 @@ export default function ProductModeration({ status = "PENDING", onChanged }) {
                       ⬇ Revisar archivo
                     </a>
                   )}
+                  {p.externalUrl && (
+                    <a href={p.externalUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-orange-600 dark:text-orange-400 hover:underline break-all">
+                      🔗 Revisar link ({new URL(p.externalUrl).hostname})
+                    </a>
+                  )}
                   {p.bonusUrl && (
                     <a href={p.bonusUrl} className="font-medium text-orange-600 dark:text-orange-400 hover:underline">
                       ⬇ Revisar bonus

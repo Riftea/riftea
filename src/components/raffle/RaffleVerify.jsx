@@ -67,7 +67,7 @@ export default function RaffleVerify({ raffle, participants = [] }) {
       if (!winnerCode) setState({ ok: true, text: `El cálculo da como ganador al ticket ${ranking[0]}.` });
       else if (ranking[0] === winnerCode)
         setState({ ok: true, text: `Coincide: con el azar de la ronda #${round} y los ${codes.length} tickets, el ganador es el ticket ${winnerCode}.` });
-      else setState({ ok: false, text: `No coincide: el cálculo da ${ranking[0]} y el ganador publicado es ${winnerCode}. Escribinos desde Soporte.` });
+      else setState({ ok: false, text: `No coincide: el cálculo da ${ranking[0]} y el ganador publicado es ${winnerCode}. Escribinos desde Ayuda.` });
     } catch (e) {
       setState({ ok: false, text: e?.message || "No se pudo comprobar en este navegador." });
     } finally {

@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 import { isOwnPrivatePath, checkPrivateFile } from '@/lib/private-storage';
+import { normalizeExternalUrl, EXTERNAL_HOSTS_TEXT } from '@/lib/external-link';
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerSession } from 'next-auth/next';
@@ -44,7 +45,14 @@ export async function POST(req) {
     const description = sanitizeText(body.description, 4000);
     const priceCents = toInt(body.priceCents);
     const currency = sanitizeText(body.currency || 'ARS', 8) || 'ARS';
-    const filePath = sanitizeText(body.filePath, 512) || null;
+    let filePath = sanitizeText(body.filePath, 512) || null;
+    // Entrega por link externo (Mega, MediaFire, Drive…): reemplaza al archivo subido
+    const rawExternal = sanitizeText(body.externalUrl, 1000);
+    const external = rawExternal ? normalizeExternalUrl(rawExternal) : null;
+    if (rawExternal && !external) {
+      return NextResponse.json({ error: `El link tiene que empezar con https:// y ser de ${EXTERNAL_HOSTS_TEXT}.` }, { status: 400 });
+    }
+    if (external) filePath = null;
     const bonusFilePath = sanitizeText(body.bonusFilePath, 512) || null;
     const isActive = Boolean(body.isActive ?? true);
     const isPrivate = Boolean(body.isPrivate);
@@ -63,8 +71,8 @@ export async function POST(req) {
     if (!isValidType(type)) return NextResponse.json({ error: 'Elegí qué tipo de contenido es.' }, { status: 400 });
     if (category && !isValidCategory(category)) return NextResponse.json({ error: 'Categoría inválida.' }, { status: 400 });
     if (ageRange && !AGE_RANGES.includes(ageRange)) return NextResponse.json({ error: 'Edad inválida.' }, { status: 400 });
-    if (!filePath) return NextResponse.json({ error: 'Subí el archivo que va a recibir el comprador.' }, { status: 400 });
-    if (!isOwnPrivatePath(filePath, session.user.id) || (bonusFilePath && !isOwnPrivatePath(bonusFilePath, session.user.id))) {
+    if (!filePath && !external) return NextResponse.json({ error: 'Subí el archivo o pegá el link que va a recibir el comprador.' }, { status: 400 });
+    if ((filePath && !isOwnPrivatePath(filePath, session.user.id)) || (bonusFilePath && !isOwnPrivatePath(bonusFilePath, session.user.id))) {
       return NextResponse.json({ error: 'Archivo inválido: volvé a subirlo.' }, { status: 400 });
     }
     for (const fp of [filePath, bonusFilePath].filter(Boolean)) {
@@ -90,6 +98,7 @@ export async function POST(req) {
         currency,
         filePath,
         bonusFilePath,
+        externalUrl: external?.url || null,
         isActive,
         isPrivate,
         listingStatus: isSuperCreator ? 'APPROVED' : 'PENDING',

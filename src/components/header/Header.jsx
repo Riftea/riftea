@@ -639,7 +639,7 @@ export default function Header() {
       items: [
         { href: "/admin", label: "Panel de admin", icon: "settings" },
         { href: "/admin/publicaciones-pendientes", label: "Publicaciones pendientes", short: "Pendientes", icon: "alert", badge: moderationCount },
-        { href: "/admin/reportes", label: "Denuncias y soporte", short: "Denuncias", icon: "chat", badge: reportsCount },
+        { href: "/admin/reportes", label: "Denuncias y ayuda", short: "Denuncias", icon: "chat", badge: reportsCount },
         { href: "/admin/retiros", label: "Transferencias de billetera", short: "Transferencias", icon: "swap" },
       ],
     },
@@ -654,7 +654,7 @@ export default function Header() {
     },
   ].filter((sec) => sec.show !== false);
 
-  const allItems = [...sections.flatMap((sec) => sec.items), { href: "/soporte", label: "Soporte", icon: "help" }];
+  const allItems = [...sections.flatMap((sec) => sec.items), { href: "/ayuda", label: "Ayuda", icon: "help" }];
   const itemByHref = Object.fromEntries(allItems.map((it) => [it.href, it]));
 
   const MAX_PINS = 8;
@@ -1008,7 +1008,7 @@ export default function Header() {
                         </div>
                       </div>
 
-                      {renderRow(itemByHref["/soporte"])}
+                      {renderRow(itemByHref["/ayuda"])}
                       <button
                         onClick={handleSignOut}
                         className="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-hover focus-visible:bg-hover outline-none transition-colors text-[14px] text-red-500"

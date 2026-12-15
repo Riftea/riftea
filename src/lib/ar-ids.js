@@ -41,7 +41,9 @@ export function isValidCbu(v) {
 
 /** Alias bancario: 6 a 20 caracteres, letras, números, punto y guion. */
 export function isValidAlias(v) {
-  return /^[a-z0-9.-]{6,20}$/i.test(String(v ?? "").trim());
+  const t = String(v ?? "").trim();
+  // Un alias siempre tiene letras: así un CBU mal tipeado (solo números) no pasa como alias
+  return /^[a-z0-9.-]{6,20}$/i.test(t) && /[a-z]/i.test(t);
 }
 
 /**

@@ -201,7 +201,7 @@ export default function MarketplaceProductDetailPage() {
                         Ver mis ventas
                       </Link>
                       {p.fileFormat === "PDF" && (
-                        <Link href={`/leer/${p.id}`} className="text-center px-4 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold">
+                        <Link href={`/leer/${p.id}?from=/marketplace/${p.id}`} className="text-center px-4 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold">
                           📖 Ver como lo lee el comprador
                         </Link>
                       )}
@@ -211,7 +211,7 @@ export default function MarketplaceProductDetailPage() {
                   <div className="space-y-2">
                     <p className="text-sm text-emerald-800 dark:text-emerald-200">✓ Ya lo compraste.</p>
                     {p.fileFormat === "PDF" && (
-                      <Link href={`/leer/${p.id}`} className="block text-center px-4 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold">
+                      <Link href={`/leer/${p.id}?from=/marketplace/${p.id}`} className="block text-center px-4 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold">
                         📖 Leer acá
                       </Link>
                     )}
@@ -283,7 +283,7 @@ export default function MarketplaceProductDetailPage() {
                 )}
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm pt-2">
                   <dt className="text-muted">Formato</dt>
-                  <dd>{Array.isArray(p.previews) && p.previews.length ? `Pack de ${p.previews.length} imágenes (.zip)` : p.fileFormat || typeInfo(p.type).label}</dd>
+                  <dd>{Array.isArray(p.previews) && p.previews.length ? `Pack de ${p.previews.length} imágenes (.zip)` : p.fileFormat || (p.deliveryLink ? `Link de ${p.deliveryLink}` : typeInfo(p.type).label)}</dd>
                   {p.ageRange && (
                     <>
                       <dt className="text-muted">Edad</dt>
@@ -291,7 +291,7 @@ export default function MarketplaceProductDetailPage() {
                     </>
                   )}
                   <dt className="text-muted">Entrega</dt>
-                  <dd>Descarga inmediata en Mis compras</dd>
+                  <dd>{p.deliveryLink ? `Link de descarga (${p.deliveryLink}) en Mis compras` : "Descarga inmediata en Mis compras"}</dd>
                   {p.hasBonus && (
                     <>
                       <dt className="text-muted">Bonus</dt>

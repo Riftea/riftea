@@ -14,7 +14,7 @@ const ERRORS = {
   ALREADY_DELIVERED: [409, 'Esta entrega ya fue confirmada.'],
   NOT_CLAIMED_YET: [409, 'El ganador todavía no reclamó el premio.'],
   WRONG_KEYWORD: [400, 'La palabra clave no es correcta.'],
-  TOO_MANY_ATTEMPTS: [423, 'Demasiados intentos fallidos. Contactá a soporte para desbloquearlo.'],
+  TOO_MANY_ATTEMPTS: [423, 'Demasiados intentos fallidos. Escribinos desde Ayuda para desbloquearlo.'],
 };
 
 export async function POST(req, { params }) {

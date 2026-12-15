@@ -1,4 +1,4 @@
-// GET ?status=OPEN|RESOLVED → lista de denuncias y soporte (admin y superadmin)
+// GET ?status=OPEN|RESOLVED → lista de denuncias y pedidos de ayuda (admin y superadmin)
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -13,11 +13,16 @@ export async function GET(req) {
     return Response.json({ ok: false, error: "No autorizado" }, { status: 403 });
   }
   const status = new URL(req.url).searchParams.get("status") === "RESOLVED" ? "RESOLVED" : "OPEN";
-  const items = await prisma.report.findMany({
-    where: { status },
-    orderBy: { createdAt: status === "OPEN" ? "asc" : "desc" },
-    take: 200,
-  });
+  const RANK = { URGENTE: 0, ALTA: 1, NORMAL: 2, BAJA: 3 };
+  const items = (
+    await prisma.report.findMany({
+      where: { status },
+      orderBy: { createdAt: status === "OPEN" ? "asc" : "desc" },
+      take: 200,
+    })
+  )
+    // Abiertos: primero lo más urgente (según el admin), después los más viejos
+    .sort((a, b) => (status === "OPEN" ? (RANK[a.priority] ?? 2) - (RANK[b.priority] ?? 2) : 0));
   const raffleIds = [...new Set(items.map((r) => r.raffleId).filter(Boolean))];
   const raffles = raffleIds.length
     ? await prisma.raffle.findMany({ where: { id: { in: raffleIds } }, select: { id: true, title: true } })

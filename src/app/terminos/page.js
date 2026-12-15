@@ -174,14 +174,14 @@ export default function TerminosPage() {
           <div className="mt-12 bg-gradient-to-r from-blue-500/20 to-purple-500/20 border border-blue-400/30 rounded-2xl p-6">
             <h3 className="text-2xl font-bold text-fg mb-4 flex items-center">
               <span className="text-blue-600 dark:text-blue-400 mr-3">📧</span>
-              Contacto y Soporte
+              Contacto y Ayuda
             </h3>
             <p className="text-lg text-fg mb-4">
-              Si tienes dudas sobre estos términos o necesitas soporte:
+              Si tienes dudas sobre estos términos o necesitás ayuda:
             </p>
             <div className="grid md:grid-cols-2 gap-4 text-fg/85">
               <div>
-                <strong>Email:</strong> soporte@riftea.com
+                <strong>Email:</strong> ayuda@riftea.com
               </div>
               <div>
                 <strong>Horario:</strong> Lun-Vie 9:00-18:00 (GMT-3)

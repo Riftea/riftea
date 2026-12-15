@@ -299,7 +299,7 @@ export default function PremiosPage() {
                       <div className="text-xs text-muted">
                         {c.attemptsLeft > 0
                           ? `Intentos disponibles: ${c.attemptsLeft}`
-                          : "Bloqueado por intentos fallidos. Contactá a soporte."}
+                          : "Bloqueado por intentos fallidos. Escribinos desde Ayuda."}
                       </div>
                     </div>
                   )}

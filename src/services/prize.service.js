@@ -107,7 +107,7 @@ export async function offerNext(tx, raffleId, fromRank, { now = new Date() } = {
       type: "SYSTEM_ALERT",
       subtype: "PRIZE_NO_CLAIMANT",
       title: "Nadie reclamó el premio",
-      message: `Ningún participante de "${raffle.title}" reclamó el premio a tiempo. Contactá a soporte.`,
+      message: `Ningún participante de "${raffle.title}" reclamó el premio a tiempo. Escribinos desde Ayuda.`,
       raffleId,
     });
     return null;
@@ -279,7 +279,7 @@ export async function unlockKeywordAttempts(claimId, { now = new Date() } = {}) 
       type: "SYSTEM_ALERT",
       subtype: "PRIZE_UNLOCKED",
       title: "🔓 Entrega desbloqueada",
-      message: `Soporte desbloqueó la carga de la palabra clave de "${claim.raffle.title}". Pedísela de nuevo al ganador.`,
+      message: `Riftea desbloqueó la carga de la palabra clave de "${claim.raffle.title}". Pedísela de nuevo al ganador.`,
       raffleId: claim.raffleId,
     });
     return { unlocked: true, at: now };

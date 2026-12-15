@@ -52,6 +52,21 @@ export default function ReportesPage() {
     if (allowed) load();
   }, [allowed, load]);
 
+  const PRIOS = [
+    ["URGENTE", "🔴 Urgente", "bg-red-500/20 text-red-800 dark:text-red-200"],
+    ["ALTA", "🟠 Alta", "bg-orange-500/20 text-orange-800 dark:text-orange-200"],
+    ["NORMAL", "⚪ Normal", "bg-hover text-fg/85"],
+    ["BAJA", "🔵 Baja", "bg-sky-500/15 text-sky-800 dark:text-sky-200"],
+  ];
+  async function setPriority(id, priority) {
+    setItems((prev) => prev.map((r) => (r.id === id ? { ...r, priority } : r)));
+    await fetch(`/api/admin/reports/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ priority }),
+    }).catch(() => {});
+  }
+
   async function mark(id, next) {
     setBusy((b) => ({ ...b, [id]: true }));
     try {
@@ -72,7 +87,7 @@ export default function ReportesPage() {
   return (
     <div className="min-h-screen bg-app app-glow text-fg pt-24 pb-16">
       <div className="max-w-4xl mx-auto px-4 space-y-6">
-        <h1 className="text-3xl font-bold text-fg">🚩 Denuncias y soporte</h1>
+        <h1 className="text-3xl font-bold text-fg">🚩 Denuncias y ayuda</h1>
 
         <div className="flex gap-2">
           {[
@@ -102,9 +117,19 @@ export default function ReportesPage() {
             <div key={r.id} className="rounded-xl border border-line bg-card p-4 space-y-2">
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className={`px-2 py-0.5 rounded-full font-semibold ${r.kind === "SUPPORT" ? "bg-sky-500/20 text-sky-800 dark:text-sky-200" : "bg-red-500/20 text-red-800 dark:text-red-200"}`}>
-                  {r.kind === "SUPPORT" ? "Soporte" : "Denuncia"}
+                  {r.kind === "SUPPORT" ? "Ayuda" : "Denuncia"}
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-hover text-fg/85">{CAT[r.category] || r.category}</span>
+                <select
+                  value={r.priority || "NORMAL"}
+                  onChange={(e) => setPriority(r.id, e.target.value)}
+                  className={`rounded-full border-0 px-2 py-0.5 text-xs font-semibold ${(PRIOS.find((p) => p[0] === (r.priority || "NORMAL")) || PRIOS[2])[2]}`}
+                  title="Prioridad (la define el admin)"
+                >
+                  {PRIOS.map(([v, label]) => (
+                    <option key={v} value={v}>{label}</option>
+                  ))}
+                </select>
                 <span className="text-subtle ml-auto">{fmt(r.createdAt)}</span>
               </div>
               {r.subject && <div className="font-semibold text-fg">{r.subject}</div>}

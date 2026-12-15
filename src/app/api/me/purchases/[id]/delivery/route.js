@@ -39,7 +39,7 @@ export async function GET(req, { params }) {
       include: {
         items: {
           include: {
-            product: { select: { id: true, title: true, filePath: true, bonusFilePath: true } },
+            product: { select: { id: true, title: true, filePath: true, bonusFilePath: true, externalUrl: true } },
           },
         },
       },
@@ -59,7 +59,7 @@ export async function GET(req, { params }) {
     const pool = wantedProductId
       ? purchase.items.filter((it) => it?.product?.id === wantedProductId)
       : purchase.items;
-    const firstWithFile = pool.find((it) => it?.product?.filePath);
+    const firstWithFile = pool.find((it) => it?.product?.filePath || it?.product?.externalUrl);
     const firstWithBonus = pool.find((it) => it?.product?.bonusFilePath);
 
     if (!firstWithFile) {
@@ -86,7 +86,10 @@ export async function GET(req, { params }) {
     }
 
     // Firmamos URLs
-    const mainSignedUrl = await signIfPath(firstWithFile.product.filePath, firstWithFile.product.title);
+    // Con link externo (Mega, Drive…) se entrega ese link; si no, el archivo firmado
+    const mainSignedUrl = firstWithFile.product.externalUrl
+      ? firstWithFile.product.externalUrl
+      : await signIfPath(firstWithFile.product.filePath, firstWithFile.product.title);
     const bonusSignedUrl = firstWithBonus ? await signIfPath(firstWithBonus.product.bonusFilePath, `${firstWithBonus.product.title} - Bonus`) : null;
 
     // Actualizamos delivery (guardamos la última generación)

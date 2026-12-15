@@ -426,6 +426,8 @@ model Product {
   // Almacenamiento privado en Supabase (bucket privado)
   filePath      String?
   bonusFilePath String?
+  // Entrega por link externo (Mega, MediaFire, Drive…) en vez de archivo subido. Solo lo ve quien compró.
+  externalUrl   String?  @map("external_url")
   isActive      Boolean @default(true)
 
   // Vidriera: tapa vertical (tipo afiche/libro) y categoría
@@ -537,6 +539,7 @@ model Report {
   subject      String?
   message      String
   status       String    @default("OPEN") // OPEN | RESOLVED
+  priority     String    @default("NORMAL") // BAJA | NORMAL | ALTA | URGENTE (la pone un admin, no el usuario)
   raffleId     String?   @map("raffle_id")
   userId       String?   @map("user_id")
   contactEmail String?   @map("contact_email")
