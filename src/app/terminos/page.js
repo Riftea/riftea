@@ -88,21 +88,21 @@ export default function TerminosPage() {
               </h3>
               <div className="space-y-3 text-lg leading-relaxed">
                 <p>
-                  • Los sorteos utilizan <strong>algoritmos criptográficamente seguros</strong> para garantizar equidad.
+                  • Se participa con <strong>tickets</strong> que se obtienen al comprar contenido digital. Cada ticket es una chance.
                 </p>
                 <p>
-                  • Cada ticket tiene un <strong>identificador único UUID + hash SHA256</strong> para prevenir fraudes.
+                  • Por defecto el sorteo se hace <strong>al completarse el cupo</strong>, con azar público (drand) que cualquiera puede verificar. El orden completo queda publicado.
                 </p>
                 <p>
-                  • El ganador se selecciona de forma <strong>completamente aleatoria</strong> entre todos los tickets activos.
+                  • <strong>Sorteo en una fecha:</strong> si el organizador eligió una fecha, a esa hora se sortea con las participaciones que haya (mínimo 2), aunque no se complete el cupo. El organizador entrega el premio completo y cobra solo lo recaudado.
                 </p>
                 <p>
-                  • Los resultados son <strong>inmutables y verificables</strong> una vez publicados.
+                  • <strong>Servicios:</strong> el organizador indica la zona donde presta el servicio. Si el ganador está fuera de esa zona y no es viable prestarlo, el organizador puede entregarle el valor del premio en dinero, coordinándolo con él.
                 </p>
               </div>
             </section>
 
-            {/* 4. Devoluciones y Cancelaciones */}
+            {/* 4. Cancelaciones y tickets */}
             <section className="bg-card rounded-2xl p-6 backdrop-blur-sm">
               <h3 className="text-2xl font-bold text-fg mb-4 flex items-center">
                 <span className="text-orange-600 dark:text-orange-400 mr-3">🔄</span>
@@ -110,16 +110,13 @@ export default function TerminosPage() {
               </h3>
               <div className="space-y-3 text-lg leading-relaxed">
                 <p>
-                  • Puedes solicitar la <strong>devolución de tickets no utilizados</strong> hasta 24h antes del sorteo.
+                  • Si un sorteo vence sin completarse (o, en un sorteo en una fecha, con menos de 2 participaciones) o se cancela, <strong>los tickets vuelven a sus dueños</strong> para usarlos en otro sorteo.
                 </p>
                 <p>
-                  • Si un sorteo <strong>no alcanza el 100% de financiamiento</strong> en 30 días, se cancela automáticamente.
+                  • Los tickets no se canjean por dinero. Lo que se compra es el contenido digital; los tickets vienen de regalo.
                 </p>
                 <p>
-                  • En caso de cancelación, todos los fondos se <strong>devuelven proporcionalmente</strong> a los participantes.
-                </p>
-                <p>
-                  • Las devoluciones se procesan en <strong>5-7 días hábiles</strong> al método de pago original.
+                  • El ganador tiene <strong>20 días</strong> para reclamar el premio. Si no lo hace, pasa al siguiente del ranking.
                 </p>
               </div>
             </section>

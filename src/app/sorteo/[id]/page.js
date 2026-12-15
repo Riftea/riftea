@@ -1321,7 +1321,11 @@ export default function SorteoPage() {
                   <li className="flex items-center gap-3 px-3 py-2.5">
                     <span className="w-6 text-center">🎲</span>
                     <span className="text-fg">
-                      {maxParticipants ? `Se sortea solo al llegar a ${maxParticipants} tickets` : "Se sortea solo al completarse"}
+                      {raffle?.drawAtDeadline && raffle?.endsAt
+                        ? `Se sortea el ${new Date(raffle.endsAt).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}, o antes si se completan los ${maxParticipants} tickets`
+                        : maxParticipants
+                        ? `Se sortea solo al llegar a ${maxParticipants} tickets`
+                        : "Se sortea solo al completarse"}
                       <a href="#como-se-sortea" className="block text-xs text-violet-700 dark:text-violet-300 hover:underline">Con azar público verificable · cómo funciona ↓</a>
                     </span>
                   </li>

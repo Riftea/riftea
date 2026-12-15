@@ -2,7 +2,7 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-import { publicServiceZone } from "@/lib/service-zone";
+import { publicServiceZone, SERVICE_CATEGORY, parseServiceZone } from "@/lib/service-zone";
 import { toPublicUser } from "@/lib/public-user";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
@@ -240,6 +240,10 @@ export async function PUT(req, ctx) {
       // nuevos meta
       youtubeUrl,
       prizeCategory,
+      serviceZone,                 // 📍 servicios
+      serviceLat,
+      serviceLng,
+      serviceRadiusKm,
       freeShipping,                // 🚚 toggle de envío
       isPrivate,                   // toggle visibilidad
 
@@ -318,8 +322,27 @@ export async function PUT(req, ctx) {
       }
     }
 
+    // 📍 Servicios: zona obligatoria (la nueva o la que ya tenía)
+    const finalCategory = data.prizeCategory !== undefined ? data.prizeCategory : existing.prizeCategory;
+    if (finalCategory === SERVICE_CATEGORY) {
+      if (serviceZone !== undefined || serviceLat !== undefined) {
+        const z = parseServiceZone({ serviceZone, serviceLat, serviceLng, serviceRadiusKm });
+        if (!z.ok) return NextResponse.json({ error: z.error }, { status: 400 });
+        const changedZone =
+          z.data.serviceZone !== existing.serviceZone || z.data.serviceLat !== existing.serviceLat ||
+          z.data.serviceLng !== existing.serviceLng || z.data.serviceRadiusKm !== existing.serviceRadiusKm;
+        if (changedZone) {
+          Object.assign(data, z.data);
+          changed.push("zona del servicio");
+        }
+      } else if (existing.serviceLat == null) {
+        return NextResponse.json({ error: "Para un servicio, escribí la zona y marcala en el mapa." }, { status: 400 });
+      }
+      if (existing.freeShipping) data.freeShipping = false;
+    }
+
     // 🚚 Envío (toggle)
-    if (freeShipping !== undefined) {
+    if (freeShipping !== undefined && finalCategory !== SERVICE_CATEGORY) {
       const val = !!freeShipping;
       if (val !== existing.freeShipping) {
         data.freeShipping = val;

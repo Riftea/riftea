@@ -4,6 +4,7 @@
 import { stripAutoLines } from "@/lib/description";
 import ImageFramer from "@/components/ui/ImageFramer";
 import DateTimePicker from "@/components/ui/DateTimePicker";
+import { ServiceZonePicker } from "@/components/ui/ServiceZone";
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import NextImage from "next/image";
@@ -151,6 +152,7 @@ export default function AdminRaffleEditPage() {
   // Media/Metadatos
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [freeShipping, setFreeShipping] = useState(false);
+  const [serviceArea, setServiceArea] = useState(null); // 📍 Servicios: { zone, lat, lng, radiusKm }
 
   // Imagen
   const [currentImageUrl, setCurrentImageUrl] = useState("");
@@ -273,6 +275,7 @@ export default function AdminRaffleEditPage() {
         // Media / Metadatos
         setYoutubeUrl(r.youtubeUrl || "");
         setFreeShipping(!!r.freeShipping);
+        setServiceArea(r.serviceArea ? { zone: r.serviceArea.zone, lat: r.serviceArea.lat, lng: r.serviceArea.lng, radiusKm: r.serviceArea.radiusKm } : null);
 
         // Estado/Reglas previas (para restricciones)
         const pCount = (r?._count?.participations ?? 0) + (r?._count?.tickets ?? 0);
@@ -428,6 +431,9 @@ export default function AdminRaffleEditPage() {
     try {
       const finalImageUrl = await maybeUploadImage();
 
+      if (category === "Servicios" && (!serviceArea?.zone || serviceArea.zone.trim().length < 3 || serviceArea.lat == null)) {
+        throw new Error("Para un servicio, escribí la zona y marcala en el mapa.");
+      }
       const payload = {
         title: title.trim(),
         description: finalDescription,
@@ -437,6 +443,9 @@ export default function AdminRaffleEditPage() {
         startsAt: startsAt || null,
         endsAt: endsAt || null,
         prizeCategory: category || null,
+        ...(category === "Servicios" && serviceArea
+          ? { serviceZone: serviceArea.zone, serviceLat: serviceArea.lat, serviceLng: serviceArea.lng, serviceRadiusKm: serviceArea.radiusKm || 10 }
+          : {}),
         isPrivate,
         youtubeUrl: youtubeUrl || null,
         freeShipping,
@@ -735,6 +744,15 @@ export default function AdminRaffleEditPage() {
                   </label>
                 </div>
               </div>
+
+              {category === "Servicios" && (
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-line bg-hover px-4 py-3 text-sm">
+                    <b>🤝 Servicio:</b> día y hora se coordinan con el ganador. Marcá la zona donde lo prestás.
+                  </div>
+                  <ServiceZonePicker value={serviceArea} onChange={setServiceArea} />
+                </div>
+              )}
 
               {/* Categoría + mínimo tickets (stepper + toggle obligatoriedad) */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
