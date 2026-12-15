@@ -36,7 +36,7 @@ export async function GET() {
       },
     }),
     prisma.raffle.findMany({
-      where: { ownerId: me, status: { in: LIVE_RAFFLE } },
+      where: { ownerId: me, status: { in: LIVE_RAFFLE }, listingStatus: { not: "REJECTED" } },
       select: { id: true, title: true, maxParticipants: true, _count: { select: { participations: { where: { isActive: true } } } } },
       orderBy: { createdAt: "desc" },
       take: 20,
@@ -47,7 +47,7 @@ export async function GET() {
     prisma.participation.findMany({
       where: { raffle: { ownerId: me }, isActive: true },
       orderBy: { createdAt: "desc" },
-      take: 8,
+      take: 30,
       select: {
         id: true,
         createdAt: true,
@@ -83,14 +83,24 @@ export async function GET() {
       href: `/marketplace/${it.product?.id}`,
       amountCents: it.unitPrice * it.quantity,
     })),
-    ...recentParts.map((p) => ({
-      kind: "ticket",
-      id: `p-${p.id}`,
-      date: p.createdAt,
-      who: toPublicUser(p.ticket?.user),
-      title: p.raffle?.title || "Sorteo",
-      href: `/sorteo/${p.raffle?.id}`,
-    })),
+    // Una fila por persona y sorteo (si usó varios tickets, se agrupan: "con 3 tickets")
+    ...Object.values(
+      recentParts.reduce((acc, p) => {
+        const k = `${p.ticket?.user?.id || "?"}-${p.raffle?.id}`;
+        if (acc[k]) acc[k].count += 1;
+        else
+          acc[k] = {
+            kind: "ticket",
+            id: `p-${p.id}`,
+            date: p.createdAt,
+            who: toPublicUser(p.ticket?.user),
+            title: p.raffle?.title || "Sorteo",
+            href: `/sorteo/${p.raffle?.id}`,
+            count: 1,
+          };
+        return acc;
+      }, {})
+    ),
   ]
     .sort((a, b) => new Date(b.date) - new Date(a.date))
     .slice(0, 8);

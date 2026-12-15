@@ -718,6 +718,7 @@ function CreatorPanel({ onPreview }) {
                     <span className="text-lg">{a.kind === "sale" ? "🛒" : "🎟"}</span>
                     <span className="min-w-0 flex-1 truncate">
                       <b>{a.who?.name || "Alguien"}</b> {a.kind === "sale" ? "compró" : "participa en"} <span className="text-muted">{a.title}</span>
+                      {a.count > 1 && <span className="text-muted"> · con {a.count} tickets</span>}
                     </span>
                     {a.amountCents ? <span className="shrink-0 font-semibold text-emerald-700 dark:text-emerald-300">+{money(a.amountCents)}</span> : null}
                     <span className="shrink-0 text-xs text-subtle">{when(a.date)}</span>

@@ -509,6 +509,11 @@ function PublicarProductoForm() {
           <TypeChooser
             onPick={(v) => {
               setType(v);
+              // "infantil" se pone solo para libros de chicos: si cambiás de tipo, se saca
+              if (v !== "KIDS_BOOK" && category === "infantil") {
+                setCategory("");
+                setAgeRange("");
+              }
               setTypeChosen(true);
               window.scrollTo({ top: 0 });
             }}
