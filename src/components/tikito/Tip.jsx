@@ -62,6 +62,7 @@ export default function Tip({ children, expr = "feliz", align = "left", label = 
     if (!open) return;
     const onDoc = (e) => {
       if (boxRef.current?.contains(e.target) || popRef.current?.contains(e.target)) return;
+      clearTimeout(timer.current);
       setOpen(false);
     };
     const place = () => {
@@ -77,7 +78,11 @@ export default function Tip({ children, expr = "feliz", align = "left", label = 
     place();
     window.addEventListener("scroll", place, true);
     window.addEventListener("resize", place);
-    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      clearTimeout(timer.current);
+      setOpen(false);
+    };
     document.addEventListener("pointerdown", onDoc);
     document.addEventListener("keydown", onKey);
     return () => {
@@ -111,6 +116,7 @@ export default function Tip({ children, expr = "feliz", align = "left", label = 
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
+          clearTimeout(timer.current); // que el hover no lo vuelva a abrir
           setOpen((o) => !o);
         }}
         className="ml-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-[12px] font-black leading-none text-white shadow-sm ring-2 ring-orange-500/20 hover:bg-orange-600 dark:bg-violet-500 dark:ring-violet-500/25 dark:hover:bg-violet-600"
