@@ -3,13 +3,15 @@
 const HOSTS = [
   { re: /(^|\.)mega\.(nz|io)$/i, label: "Mega" },
   { re: /(^|\.)mediafire\.com$/i, label: "MediaFire" },
-  { re: /^(drive|docs)\.google\.com$/i, label: "Google Drive" },
+  { re: /^drive\.google\.com$/i, label: "Google Drive" },
+  // Docs/Hojas/Presentaciones sí; Formularios no (se usan para pedir datos)
+  { re: /^docs\.google\.com$/i, label: "Google Drive", path: /^\/(document|spreadsheets|presentation)\//i },
   { re: /(^|\.)dropbox\.com$/i, label: "Dropbox" },
   { re: /^dl\.dropboxusercontent\.com$/i, label: "Dropbox" },
   { re: /^(onedrive\.live\.com|1drv\.ms)$/i, label: "OneDrive" },
   { re: /\.sharepoint\.com$/i, label: "OneDrive" },
   { re: /(^|\.)icloud\.com$/i, label: "iCloud" },
-  { re: /(^|\.)canva\.com$/i, label: "Canva" },
+  { re: /(^|\.)canva\.com$/i, label: "Canva", path: /^\/design\//i },
   { re: /(^|\.)notion\.(so|site)$/i, label: "Notion" },
 ];
 
@@ -26,7 +28,7 @@ export function normalizeExternalUrl(raw) {
     return null;
   }
   if (u.protocol !== "https:" || u.username || u.password) return null;
-  const h = HOSTS.find((x) => x.re.test(u.hostname));
+  const h = HOSTS.find((x) => x.re.test(u.hostname) && (!x.path || x.path.test(u.pathname)));
   if (!h) return null;
   return { url: u.toString(), label: h.label };
 }

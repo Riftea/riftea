@@ -87,8 +87,9 @@ export default function MisComprasPage() {
       const res = await fetch(`/api/me/purchases/${p.id}/delivery?productId=${encodeURIComponent(productId)}`, { cache: "no-store" });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j?.error || "No se pudo generar la descarga");
-      if (j?.delivery?.mainUrl) window.open(j.delivery.mainUrl, "_blank");
-      if (j?.delivery?.bonusUrl) window.open(j.delivery.bonusUrl, "_blank");
+      // noopener: la página de afuera (Mega, Drive…) no puede tocar la pestaña de Riftea
+      if (j?.delivery?.mainUrl) window.open(j.delivery.mainUrl, "_blank", "noopener,noreferrer");
+      if (j?.delivery?.bonusUrl) window.open(j.delivery.bonusUrl, "_blank", "noopener,noreferrer");
     } catch (e) {
       alert(e.message);
     } finally {

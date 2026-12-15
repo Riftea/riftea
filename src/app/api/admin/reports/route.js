@@ -18,7 +18,7 @@ export async function GET(req) {
     await prisma.report.findMany({
       where: { status },
       orderBy: { createdAt: status === "OPEN" ? "asc" : "desc" },
-      take: 200,
+      take: status === "OPEN" ? 1000 : 200,
     })
   )
     // Abiertos: primero lo más urgente (según el admin), después los más viejos

@@ -267,7 +267,9 @@ export default function LeerPage() {
           onClick={() => {
             // Vuelve a la página de Riftea desde la que se abrió el lector (?from=); si no, a Mis compras
             const from = new URLSearchParams(window.location.search).get("from") || "";
-            router.push(from.startsWith("/") && !from.startsWith("//") ? from : "/mis-compras");
+            // Solo destinos conocidos de Riftea (evita redirigir a otro sitio con /\ o //)
+            const ok = /^\/(mis-compras|marketplace\/[A-Za-z0-9_-]+)$/.test(from);
+            router.push(ok ? from : "/mis-compras");
           }}
           className="rounded-lg px-2.5 py-1.5 text-sm hover:bg-white/10"
           aria-label="Volver"
