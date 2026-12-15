@@ -282,7 +282,7 @@ export default function TiendaPage() {
           {isMine && (
             <div className="flex gap-2 sm:pt-[4.75rem]">
               <Link href="/ventas/publicar" className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 px-4 py-2 text-sm font-semibold text-white">
-                <Icon name="plus" className="w-4 h-4" /> Publicar
+                <Icon name="plus" className="w-4 h-4" /> Crear
               </Link>
               <Link href="/perfil" className="inline-flex items-center gap-1.5 rounded-xl bg-card ring-1 ring-line hover:bg-hover px-4 py-2 text-sm font-semibold">
                 <Icon name="edit" className="w-4 h-4" /> Mi perfil

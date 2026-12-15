@@ -63,7 +63,7 @@ export default function VentasPage() {
               Mis referidos →
             </Link>
             <Link href="/ventas/publicar" className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 text-sm font-bold">
-              + Publicar contenido
+              ＋ Crear
             </Link>
           </div>
         </div>

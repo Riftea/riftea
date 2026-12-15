@@ -34,11 +34,16 @@ export default function PublicarProductoPage() {
 
 function PublicarProductoForm() {
   const router = useRouter();
-  const editId = useSearchParams().get("id");
+  const sp = useSearchParams();
+  const editId = sp.get("id");
+  const tipoParam = String(sp.get("tipo") || "").toUpperCase();
   const { data: session, status } = useSession();
   const { ticketPrice } = useRaffleConfig();
 
-  const [type, setType] = useState("PDF_COURSE");
+  const [type, setType] = useState(() => (PRODUCT_TYPES.some((t) => t.value === tipoParam) ? tipoParam : "PDF_COURSE"));
+  // Paso 1: elegir qué vas a publicar (salvo que ya venga elegido, se esté editando o haya borrador)
+  const [typeChosen, setTypeChosen] = useState(() => !!editId || PRODUCT_TYPES.some((t) => t.value === tipoParam));
+  const [autoCover, setAutoCover] = useState(null); // tapa armada sola (1ª página del PDF / 1ª imagen del pack)
   const [category, setCategory] = useState("");
   const [ageRange, setAgeRange] = useState("");
   const [title, setTitle] = useState("");
@@ -97,6 +102,7 @@ function PublicarProductoForm() {
       if (!alive) return;
       if (d) {
         if (d.type) setType(d.type);
+        setTypeChosen(true);
         setCategory(d.category || "");
         setAgeRange(d.ageRange || "");
         setTitle(d.title || "");
@@ -168,6 +174,8 @@ function PublicarProductoForm() {
     setTitle(""); setDescription(""); setPriceARS(""); setCategory(""); setAgeRange("");
     setCoverFile(null); setCoverUrl(""); setPendingFile(null); setFileName(""); setPendingBonus(null);
     setPackFiles([]); setIsPrivate(false); setDraftRestored(null); setFramerKey((k) => k + 1);
+    setAutoCover(null);
+    if (!PRODUCT_TYPES.some((t) => t.value === tipoParam)) setTypeChosen(false);
   }
 
   // Para vender hace falta cuenta de cobro (salvo admins)
@@ -210,6 +218,40 @@ function PublicarProductoForm() {
       }
     })();
   }, [editId, status]);
+
+  // PDF sin tapa → la armamos con la primera página (se puede cambiar)
+  useEffect(() => {
+    if (!pendingFile || coverFile || coverUrl || !/pdf$/i.test(pendingFile.type || pendingFile.name || "")) return;
+    let alive = true;
+    (async () => {
+      try {
+        const pdfjs = await import("pdfjs-dist");
+        pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker-4.10.38.min.mjs";
+        const doc = await pdfjs.getDocument({ data: await pendingFile.arrayBuffer() }).promise;
+        const page = await doc.getPage(1);
+        const vp0 = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: Math.min(3, 1200 / vp0.width) });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(vp.width);
+        canvas.height = Math.round(vp.height);
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.9));
+        doc.destroy();
+        if (alive && blob) {
+          setAutoCover(new File([blob], "pagina-1.jpg", { type: "image/jpeg" }));
+          setFramerKey((k) => k + 1);
+        }
+      } catch {
+        /* si el PDF no se puede leer, se queda la tapa armada con el título */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [pendingFile, coverFile, coverUrl]);
 
   // Infantil → sugerir categoría
   useEffect(() => {
@@ -438,7 +480,7 @@ function PublicarProductoForm() {
   return (
     <div className="min-h-screen bg-app app-glow pt-24 pb-16 text-fg">
       <div className="max-w-5xl mx-auto px-4">
-        <h1 className="text-3xl font-extrabold mb-1">{editId ? "Editar contenido" : "Publicar contenido digital"}</h1>
+        <h1 className="text-3xl font-extrabold mb-1">{editId ? "Editar contenido" : "＋ Crear"}</h1>
         <p className="text-muted mb-6">Cada compra le regala tickets al comprador para participar en sorteos.</p>
 
         {needsPayout && (
@@ -463,73 +505,29 @@ function PublicarProductoForm() {
           <p className="-mt-4 mb-4 text-xs text-subtle">💾 Se guarda solo mientras cargás: si se refresca la página, no perdés nada.</p>
         )}
 
+        {!typeChosen ? (
+          <TypeChooser
+            onPick={(v) => {
+              setType(v);
+              setTypeChosen(true);
+              window.scrollTo({ top: 0 });
+            }}
+          />
+        ) : (
         <form onSubmit={handleSubmit} className="grid md:grid-cols-[1fr_240px] gap-x-8 gap-y-5 md:items-start">
           <div className="space-y-5 order-1 md:col-start-1 md:row-start-1">
-            {/* Tipo */}
-            <div>
-              <label className="block text-sm font-semibold mb-2">¿Qué vas a vender?</label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {PRODUCT_TYPES.map((t) => (
-                  <button
-                    type="button"
-                    key={t.value}
-                    onClick={() => setType(t.value)}
-                    className={`rounded-xl border px-3 py-2 text-left text-sm transition ${
-                      type === t.value ? "border-emerald-400 bg-emerald-500/20" : "border-line bg-card hover:bg-hover"
-                    }`}
-                  >
-                    <div className="text-lg">{t.icon}</div>
-                    <div className="leading-tight">{t.label}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Categoría + edad */}
-            <div className="grid sm:grid-cols-2 gap-4">
-              <label className="block">
-                <span className="block text-sm font-semibold mb-2">Categoría</span>
-                <select value={category} onChange={(e) => setCategory(e.target.value)} className={inputCls}>
-                  <option value="">Elegí una…</option>
-                  {CATEGORIES.map((c) => (
-                    <option key={c.value} value={c.value}>{c.label}</option>
-                  ))}
-                </select>
-              </label>
-              {category === "infantil" && (
-                <label className="block">
-                  <span className="block text-sm font-semibold mb-2">Edad recomendada</span>
-                  <select value={ageRange} onChange={(e) => setAgeRange(e.target.value)} className={inputCls}>
-                    <option value="">Todas</option>
-                    {AGE_RANGES.map((a) => (
-                      <option key={a} value={a}>{a} años</option>
-                    ))}
-                  </select>
-                </label>
+            {/* Qué vas a publicar (ya elegido) */}
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3">
+              <span className="flex items-center gap-2 font-semibold">
+                <span className="text-2xl">{PRODUCT_TYPES.find((t) => t.value === type)?.icon}</span>
+                {PRODUCT_TYPES.find((t) => t.value === type)?.label}
+              </span>
+              {!editId && (
+                <button type="button" onClick={() => setTypeChosen(false)} className="text-sm font-semibold text-orange-600 dark:text-orange-400 hover:underline">
+                  Cambiar
+                </button>
               )}
             </div>
-
-            <label className="block">
-              <span className="block text-sm font-semibold mb-2">Título</span>
-              <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} placeholder="Ej. Cuaderno de actividades: los animales" className={inputCls} />
-            </label>
-
-            <label className="block">
-              <span className="block text-sm font-semibold mb-2">Descripción</span>
-              <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={5} maxLength={4000} placeholder="Qué incluye, cuántas páginas, para quién es…" className={inputCls} />
-            </label>
-
-            <label className="block">
-              <span className="block text-sm font-semibold mb-2">Precio (ARS)<Tip expr="festejo">Cada {ticketPrice ? money.format(ticketPrice) : "$10.000"} del precio le regala 1 ticket al comprador para los sorteos. Por eso hay un precio mínimo.</Tip></span>
-              <input inputMode="numeric" value={priceARS} onChange={(e) => setPriceARS(onlyDigits(e.target.value))} placeholder={ticketPrice ? String(ticketPrice) : "10000"} className={inputCls} />
-              <span className={`block text-xs mt-1 ${belowMin ? "text-red-700 dark:text-red-300" : "text-muted"}`}>
-                {belowMin
-                  ? `El mínimo es ${money.format(ticketPrice)} (el valor de un ticket).`
-                  : tickets > 0
-                  ? `🎟 El comprador recibe ${tickets} ${tickets === 1 ? "ticket" : "tickets"} de regalo.`
-                  : `Mínimo ${money.format(ticketPrice || 0)}. Cada ${money.format(ticketPrice || 0)} = 1 ticket de regalo.`}
-              </span>
-            </label>
 
             {/* Archivos */}
             <div className="rounded-xl border border-line bg-card p-4 space-y-3">
@@ -607,6 +605,52 @@ function PublicarProductoForm() {
               </div>
             </div>
 
+            {/* Categoría + edad */}
+            <div className="grid sm:grid-cols-2 gap-4">
+              <label className="block">
+                <span className="block text-sm font-semibold mb-2">Categoría</span>
+                <select value={category} onChange={(e) => setCategory(e.target.value)} className={inputCls}>
+                  <option value="">Elegí una…</option>
+                  {CATEGORIES.map((c) => (
+                    <option key={c.value} value={c.value}>{c.label}</option>
+                  ))}
+                </select>
+              </label>
+              {category === "infantil" && (
+                <label className="block">
+                  <span className="block text-sm font-semibold mb-2">Edad recomendada</span>
+                  <select value={ageRange} onChange={(e) => setAgeRange(e.target.value)} className={inputCls}>
+                    <option value="">Todas</option>
+                    {AGE_RANGES.map((a) => (
+                      <option key={a} value={a}>{a} años</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+
+            <label className="block">
+              <span className="block text-sm font-semibold mb-2">Título</span>
+              <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} placeholder="Ej. Cuaderno de actividades: los animales" className={inputCls} />
+            </label>
+
+            <label className="block">
+              <span className="block text-sm font-semibold mb-2">Descripción</span>
+              <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={5} maxLength={4000} placeholder="Qué incluye, cuántas páginas, para quién es…" className={inputCls} />
+            </label>
+
+            <label className="block">
+              <span className="block text-sm font-semibold mb-2">Precio (ARS)<Tip expr="festejo">Cada {ticketPrice ? money.format(ticketPrice) : "$10.000"} del precio le regala 1 ticket al comprador para los sorteos. Por eso hay un precio mínimo.</Tip></span>
+              <input inputMode="numeric" value={priceARS} onChange={(e) => setPriceARS(onlyDigits(e.target.value))} placeholder={ticketPrice ? String(ticketPrice) : "10000"} className={inputCls} />
+              <span className={`block text-xs mt-1 ${belowMin ? "text-red-700 dark:text-red-300" : "text-muted"}`}>
+                {belowMin
+                  ? `El mínimo es ${money.format(ticketPrice)} (el valor de un ticket).`
+                  : tickets > 0
+                  ? `🎟 El comprador recibe ${tickets} ${tickets === 1 ? "ticket" : "tickets"} de regalo.`
+                  : `Mínimo ${money.format(ticketPrice || 0)}. Cada ${money.format(ticketPrice || 0)} = 1 ticket de regalo.`}
+              </span>
+            </label>
+
             {/* Visibilidad */}
             <div>
               <span className="block text-sm font-semibold mb-2">¿Quién lo puede ver?</span>
@@ -656,6 +700,7 @@ function PublicarProductoForm() {
               label="Tapa"
               maxWidthClass="max-w-[16rem]"
               initialUrl={coverUrl}
+              initialFile={autoCover}
               disabled={busy.save}
               globalPaste={!isPack}
               onChange={(f) => {
@@ -674,6 +719,53 @@ function PublicarProductoForm() {
             </div>
           </div>
         </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ============ Paso 1: ¿qué vas a publicar? ============ */
+const TYPE_HINTS = {
+  PDF_COURSE: "Subís el PDF y la tapa se arma sola",
+  KIDS_BOOK: "Cuentos y actividades para leer y pintar en la página",
+  EBOOK: "PDF o ePub",
+  VIDEO_COURSE: "Archivo o link de Drive, Mega…",
+  TEMPLATE: "Canva, Notion, planillas, diseños",
+  PHOTO: "Soltás las imágenes y listo",
+  AUDIO: "Música, pistas, audiolibros",
+  FILE: "Cualquier otro archivo",
+};
+
+function TypeChooser({ onPick }) {
+  return (
+    <div>
+      <h2 className="mb-3 text-lg font-bold">¿Qué vas a publicar?</h2>
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
+        {PRODUCT_TYPES.map((t) => (
+          <button
+            key={t.value}
+            type="button"
+            onClick={() => onPick(t.value)}
+            className="flex flex-col items-start gap-2 rounded-2xl border border-line bg-card p-3 text-left transition hover:-translate-y-0.5 hover:border-orange-400 hover:shadow-lg sm:flex-row sm:items-center sm:gap-4 sm:p-4"
+          >
+            <span className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-hover text-xl sm:text-2xl">{t.icon}</span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold leading-tight text-fg sm:text-base">{t.label}</span>
+              <span className="mt-0.5 block text-[11px] leading-snug text-muted sm:text-xs">{TYPE_HINTS[t.value]}</span>
+            </span>
+          </button>
+        ))}
+        <Link
+          href="/admin/crear-sorteo"
+          className="flex flex-col items-start gap-2 rounded-2xl border border-orange-400/60 bg-gradient-to-br from-orange-500/10 to-violet-500/10 p-3 transition hover:-translate-y-0.5 hover:shadow-lg sm:flex-row sm:items-center sm:gap-4 sm:p-4"
+        >
+          <span className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-xl sm:text-2xl">🎁</span>
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold leading-tight text-fg sm:text-base">Un sorteo</span>
+            <span className="mt-0.5 block text-[11px] leading-snug text-muted sm:text-xs">Publicá un premio y se sortea con tickets</span>
+          </span>
+        </Link>
       </div>
     </div>
   );

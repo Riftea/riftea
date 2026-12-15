@@ -617,19 +617,13 @@ export default function Header() {
       ],
     },
     {
-      title: "Central de vendedores",
+      title: "Vender y sortear",
       items: [
-        { href: "/ventas/publicar", label: "Publicar contenido", short: "Publicar", icon: "edit" },
-        { href: "/ventas", label: "Mis ventas", icon: "bag" },
+        { href: "/ventas/publicar", label: "Crear (contenido o sorteo)", short: "Crear", icon: "plusCircle" },
         ...(sessionUserId ? [{ href: `/tienda/${sessionUserId}`, label: "Mi tienda", icon: "gift" }] : []),
-        { href: "/referidos", label: "Mis referidos", icon: "users" },
-      ],
-    },
-    {
-      title: "Organizar sorteos",
-      items: [
-        { href: "/admin/crear-sorteo", label: "Crear sorteo", icon: "plusCircle" },
+        { href: "/ventas", label: "Mis ventas", icon: "bag" },
         { href: "/mis-sorteos", label: "Mis sorteos", icon: "calendar" },
+        { href: "/referidos", label: "Mis referidos", icon: "users" },
       ],
     },
     {
@@ -821,6 +815,17 @@ export default function Header() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            {/* ＋ Crear: contenido o sorteo */}
+            {session && (
+              <Link
+                href="/ventas/publicar"
+                className="inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-3 py-1.5 text-sm font-semibold text-white hover:bg-orange-600 sm:px-4"
+                aria-label="Crear contenido o sorteo"
+              >
+                <span className="text-lg leading-none">＋</span>
+                <span className="hidden sm:inline">Crear</span>
+              </Link>
+            )}
             {/* Campana de notificaciones */}
             {session && (
               <div className="relative" ref={notifRef}>
