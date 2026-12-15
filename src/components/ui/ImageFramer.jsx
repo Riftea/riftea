@@ -9,6 +9,51 @@ import { normalizeImageFile } from "@/components/ui/ImagePasteDrop";
 const OUT_SIZE = 1080;
 const MAX_ZOOM = 4;
 
+/**
+ * Saca bordes lisos (franjas negras o blancas, ej. miniaturas de YouTube o capturas con barras).
+ * Solo recorta si las franjas son claras y la imagen sigue teniendo al menos la mitad.
+ */
+async function trimBorders(file) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const W = bmp.width, H = bmp.height;
+    const scale = Math.min(1, 400 / Math.max(W, H));
+    const w = Math.max(1, Math.round(W * scale)), h = Math.max(1, Math.round(H * scale));
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(bmp, 0, 0, w, h);
+    const d = ctx.getImageData(0, 0, w, h).data;
+    const px = (x, y) => {
+      const i = (y * w + x) * 4;
+      return [d[i], d[i + 1], d[i + 2]];
+    };
+    const ref = px(0, 0);
+    const solid = (rgb) => rgb.every((v, k) => Math.abs(v - ref[k]) < 24) && (Math.max(...ref) < 40 || Math.min(...ref) > 225);
+    const rowSolid = (y) => { for (let x = 0; x < w; x += 2) if (!solid(px(x, y))) return false; return true; };
+    const colSolid = (x) => { for (let y = 0; y < h; y += 2) if (!solid(px(x, y))) return false; return true; };
+    let top = 0, bottom = h - 1, left = 0, right = w - 1;
+    while (top < bottom && rowSolid(top)) top++;
+    while (bottom > top && rowSolid(bottom)) bottom--;
+    while (left < right && colSolid(left)) left++;
+    while (right > left && colSolid(right)) right--;
+    const cw = right - left + 1, ch = bottom - top + 1;
+    const trimmed = top + (h - 1 - bottom) + left + (w - 1 - right);
+    if (trimmed < Math.min(w, h) * 0.04 || cw < w * 0.5 || ch < h * 0.5) return file;
+    const sx = Math.round(left / scale), sy = Math.round(top / scale);
+    const sw = Math.round(cw / scale), sh = Math.round(ch / scale);
+    const out = document.createElement("canvas");
+    out.width = sw;
+    out.height = sh;
+    out.getContext("2d").drawImage(bmp, sx, sy, sw, sh, 0, 0, sw, sh);
+    const blob = await new Promise((r) => out.toBlob(r, "image/png"));
+    return blob ? new File([blob], "imagen.png", { type: "image/png" }) : file;
+  } catch {
+    return file;
+  }
+}
+
 // aspect = ancho / alto del recorte (1 = cuadrado; 2/3 = tapa vertical tipo libro)
 export default function ImageFramer({ initialUrl = "", onChange, disabled = false, label = "Imagen del premio", aspect = 1, fileName = "premio.webp", maxWidthClass = "max-w-sm", globalPaste = true, round = false, outWidth = OUT_SIZE, initialFile = null }) {
   const boxRef = useRef(null);
@@ -38,17 +83,18 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
 
   useEffect(() => () => src && URL.revokeObjectURL(src), [src]);
 
-  // Geometría: la imagen siempre cubre el cuadrado
+  // Geometría: zoom 1 = la imagen cubre el cuadro; se puede alejar hasta verla entera (fondo blanco)
   const boxH = box / aspect;
   const base = nat.w && box ? Math.max(box / nat.w, boxH / nat.h) : 1;
+  const minZoom = nat.w && box ? Math.min(1, Math.min(box / nat.w, boxH / nat.h) / base) : 1;
   const w = nat.w * base * zoom;
   const h = nat.h * base * zoom;
   const clamp = useCallback(
     (o, z = zoom) => {
       const ww = nat.w * base * z;
       const hh = nat.h * base * z;
-      const mx = Math.max(0, (ww - box) / 2);
-      const my = Math.max(0, (hh - boxH) / 2);
+      const mx = Math.abs(ww - box) / 2;
+      const my = Math.abs(hh - boxH) / 2;
       return { x: Math.max(-mx, Math.min(mx, o.x)), y: Math.max(-my, Math.min(my, o.y)) };
     },
     [nat, base, box, boxH, zoom]
@@ -83,7 +129,8 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
   );
 
   async function load(raw) {
-    const f = await normalizeImageFile(raw);
+    const n = await normalizeImageFile(raw);
+    const f = n ? await trimBorders(n) : n;
     if (!f) {
       setMsg("No pude leer esa imagen. Probá con JPG o PNG.");
       return;
@@ -174,7 +221,7 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
   }
 
   function changeZoom(z) {
-    const nz = Math.max(1, Math.min(MAX_ZOOM, z));
+    const nz = Math.max(minZoom, Math.min(MAX_ZOOM, z));
     const no = clamp(off, nz);
     setZoom(nz);
     setOff(no);
@@ -229,7 +276,11 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
             onLoad={(e) => {
               const n = { w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight };
               setNat(n);
-              scheduleExport(1, { x: 0, y: 0 }, n);
+              // Arranca mostrando la imagen entera (nada cortado); con + se acerca
+              const bh = box / aspect;
+              const z0 = box ? Math.min(1, Math.min(box / n.w, bh / n.h) / Math.max(box / n.w, bh / n.h)) : 1;
+              setZoom(z0);
+              scheduleExport(z0, { x: 0, y: 0 }, n);
             }}
             className="absolute max-w-none pointer-events-none"
             style={
@@ -293,7 +344,7 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
           <span className="text-xs text-muted">−</span>
           <input
             type="range"
-            min={1}
+            min={minZoom}
             max={MAX_ZOOM}
             step={0.01}
             value={zoom}
