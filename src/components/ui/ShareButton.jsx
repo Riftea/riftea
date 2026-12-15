@@ -7,17 +7,7 @@
 // - Si el usuario está logueado, el link lleva su código de referido (?ref=).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
-
-function ShareIcon({ className = "" }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} role="img">
-      <path d="M15 8a3 3 0 1 0-2.83-4H12a3 3 0 0 0 3 3z" fill="currentColor" />
-      <path d="M6 15a3 3 0 1 0-2.83 4H3a3 3 0 0 0 3-3z" fill="currentColor" />
-      <path d="M21 15a3 3 0 1 0-2.83 4H18a3 3 0 0 0 3-3z" fill="currentColor" />
-      <path d="M8.7 13.6l6.6-3.2M8.7 16.4l6.6 3.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
-}
+import { FaWhatsapp, FaFacebookF, FaXTwitter, FaTelegram, FaInstagram, FaLink, FaShareNodes } from "react-icons/fa6";
 
 let cachedRefCode = null;
 async function getMyRefCode() {
@@ -190,10 +180,10 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
 
   const enc = encodeURIComponent;
   const links = [
-    { name: "WhatsApp", icon: <NetIcon bg="#25D366">✆</NetIcon>, href: `https://wa.me/?text=${enc(`${text} ${shareUrl}`)}` },
-    { name: "Facebook", icon: <NetIcon bg="#1877F2" bold>f</NetIcon>, href: `https://www.facebook.com/sharer/sharer.php?u=${enc(shareUrl)}` },
-    { name: "X", icon: <NetIcon bg="#000000" bold>X</NetIcon>, href: `https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(shareUrl)}` },
-    { name: "Telegram", icon: <NetIcon bg="#229ED9">➤</NetIcon>, href: `https://t.me/share/url?url=${enc(shareUrl)}&text=${enc(text)}` },
+    { name: "WhatsApp", icon: <NetIcon bg="#25D366"><FaWhatsapp className="h-4 w-4" /></NetIcon>, href: `https://wa.me/?text=${enc(`${text} ${shareUrl}`)}` },
+    { name: "Facebook", icon: <NetIcon bg="#1877F2"><FaFacebookF className="h-3.5 w-3.5" /></NetIcon>, href: `https://www.facebook.com/sharer/sharer.php?u=${enc(shareUrl)}` },
+    { name: "X", icon: <NetIcon bg="#000000"><FaXTwitter className="h-3.5 w-3.5" /></NetIcon>, href: `https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(shareUrl)}` },
+    { name: "Telegram", icon: <NetIcon bg="#229ED9"><FaTelegram className="h-4 w-4" /></NetIcon>, href: `https://t.me/share/url?url=${enc(shareUrl)}&text=${enc(text)}` },
   ];
 
   const baseClasses =
@@ -209,7 +199,7 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
         className={`inline-flex items-center gap-2 rounded-lg ${full ? "w-full justify-center" : ""} ${pad} ${baseClasses} ${className}`}
         title={raffle ? "Compartir sorteo" : "Compartir"}
       >
-        <ShareIcon className={size === "sm" ? "w-4 h-4" : "w-5 h-5"} />
+        <FaShareNodes className={size === "sm" ? "w-4 h-4" : "w-[18px] h-[18px]"} />
         {label}
       </button>
 
@@ -217,7 +207,7 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
         <div className="absolute right-0 z-50 mt-2 w-60 rounded-xl bg-elev text-fg shadow-xl border border-line p-2 text-sm">
           {canNativeShare && (
             <button onClick={nativeShare} className="w-full flex items-center gap-3 text-left px-3 py-2 rounded-lg hover:bg-hover font-medium">
-              <NetIcon bg="#f97316">↗</NetIcon> Más apps (Instagram, TikTok…)
+              <NetIcon bg="#f97316"><FaShareNodes className="h-3.5 w-3.5" /></NetIcon> Más apps (Instagram, TikTok…)
             </button>
           )}
           {links.map((l) => (
@@ -233,7 +223,7 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
             </a>
           ))}
           <button onClick={copy} className="w-full flex items-center gap-3 text-left px-3 py-2 rounded-lg hover:bg-hover">
-            <NetIcon bg="#64748b">🔗</NetIcon>
+            <NetIcon bg="#64748b"><FaLink className="h-3.5 w-3.5" /></NetIcon>
             {copied ? "¡Link copiado!" : "Copiar link"}
           </button>
           <button
@@ -241,7 +231,7 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
             disabled={busy}
             className="w-full flex items-center gap-3 text-left px-3 py-2 rounded-lg hover:bg-hover disabled:opacity-50"
           >
-            <NetIcon bg="linear-gradient(45deg,#f58529,#dd2a7b,#8134af)">◎</NetIcon>
+            <NetIcon bg="linear-gradient(45deg,#f58529,#dd2a7b,#8134af)"><FaInstagram className="h-4 w-4" /></NetIcon>
             {busy ? "Generando…" : "Imagen para historia (Instagram/TikTok)"}
           </button>
           {session?.user && <p className="px-3 pt-1 text-[11px] text-subtle">El link incluye tu código de referido.</p>}
@@ -251,7 +241,7 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
   );
 }
 
-/** Circulito de color de cada red (sin logos oficiales) */
+/** Circulito con el color y el ícono de cada red (íconos de react-icons / Font Awesome) */
 function NetIcon({ bg, bold = false, children }) {
   return (
     <span
