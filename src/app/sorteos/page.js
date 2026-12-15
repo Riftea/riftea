@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useHiddenView } from "@/lib/hidden-view";
+import FitImage from "@/components/ui/FitImage";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 const PER_PAGE = 12;
@@ -468,16 +469,13 @@ export default function SorteosPublicosPage() {
                       href={detailHref}
                       aria-label={`Ver sorteo: ${r?.title || "Sorteo"}`}
                       title={r?.title || "Ver sorteo"}
-                      className="relative aspect-[16/9] bg-card overflow-hidden focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                      className="relative aspect-[4/3] bg-card overflow-hidden focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
                     >
                       {r?.imageUrl ? (
-                        <SafeImage
+                        <FitImage
                           src={r.imageUrl}
                           alt={r.title || "Sorteo"}
-                          className="object-cover transition-transform duration-300 group-hover:scale-[1.02] cursor-pointer"
-                          fill
-                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                          fallback="/file.svg"
+                          imgClassName="p-2 transition-transform duration-300 group-hover:scale-[1.03]"
                         />
                       ) : (
                         <div className="absolute inset-0 grid place-items-center text-subtle">
@@ -535,7 +533,7 @@ export default function SorteosPublicosPage() {
                         </span>
                       </div>
 
-                      {r?.description ? (
+                      {String(r?.description || "").trim().length >= 3 ? (
                         <p className="text-muted text-sm line-clamp-2 break-words">{r.description}</p>
                       ) : null}
 

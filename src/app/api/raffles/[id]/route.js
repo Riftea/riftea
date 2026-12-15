@@ -135,6 +135,8 @@ export async function GET(_req, ctx) {
         owner: raffle.owner
           ? {
               ...toPublicUser(raffle.owner),
+              // Sorteo oficial: se muestra como "Riftea"
+              ...(raffle.owner.role === "SUPERADMIN" ? { name: "Riftea", image: "/brand/riftea-icon.svg" } : {}),
               role: raffle.owner.role,
               ...(isOwner || isAdmin ? { email: raffle.owner.email } : {}),
             }

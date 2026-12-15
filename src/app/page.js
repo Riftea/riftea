@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import FitImage from "@/components/ui/FitImage";
 import { useSession, signIn } from "next-auth/react";
 import ContentStrip from "@/components/products/ContentStrip";
 
@@ -85,10 +86,9 @@ function FeaturedCard({ data, loading }) {
         </div>
 
         <Link href={`/sorteo/${r.id}`} className="block">
-          <div className="relative mx-auto mt-3 aspect-[4/3] w-full overflow-hidden rounded-2xl bg-gradient-to-b from-violet-100 to-orange-50 dark:from-violet-500/15 dark:to-orange-500/5">
+          <div className="relative mx-auto mt-3 aspect-[4/3] w-full overflow-hidden rounded-2xl bg-white ring-1 ring-line">
             {r.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={r.imageUrl} alt={r.title} className="home-float-slow absolute inset-0 h-full w-full object-contain p-4 drop-shadow-2xl" />
+              <FitImage src={r.imageUrl} alt={r.title} eager imgClassName="p-3" />
             ) : (
               <div className="absolute inset-0 flex items-center justify-center text-7xl">🎁</div>
             )}

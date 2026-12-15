@@ -7,6 +7,7 @@ import Link from "next/link";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import Icon from "@/components/ui/icons";
 import ShareButton from "@/components/ui/ShareButton";
+import FitImage from "@/components/ui/FitImage";
 import ProductCover from "@/components/products/ProductCover";
 import CartBar from "@/components/products/CartBar";
 import { useCart, addToCart } from "@/lib/cart";
@@ -295,11 +296,8 @@ export default function TiendaPage() {
                 const left = r.maxParticipants ? Math.max(0, r.maxParticipants - r.participants) : null;
                 return (
                   <Link key={r.id} href={`/sorteo/${r.id}`} className="group rounded-2xl bg-card ring-1 ring-line overflow-hidden hover:shadow-lg transition">
-                    <div className="aspect-[16/10] bg-hover overflow-hidden">
-                      {r.imageUrl && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={r.imageUrl} alt="" className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform" />
-                      )}
+                    <div className="relative aspect-[4/3] bg-hover overflow-hidden">
+                      {r.imageUrl && <FitImage src={r.imageUrl} imgClassName="p-2 group-hover:scale-[1.03] transition-transform" />}
                     </div>
                     <div className="p-4">
                       <div className="font-semibold leading-snug line-clamp-2">{r.title}</div>

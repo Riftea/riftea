@@ -110,7 +110,12 @@ export async function GET(req) {
     // Organizador con nombre público (nunca el nombre real de Google) y su sello
     const items = rows.map((r) => ({
       ...r,
-      owner: r.owner ? { ...toPublicUser(r.owner), role: r.owner.role === 'SUPERADMIN' ? 'SUPERADMIN' : undefined } : null,
+      // Los sorteos del superadmin se muestran como de "Riftea" (sorteo oficial)
+      owner: r.owner
+        ? r.owner.role === 'SUPERADMIN'
+          ? { id: r.owner.id, name: 'Riftea', image: '/brand/riftea-icon.svg', verified: true, role: 'SUPERADMIN' }
+          : toPublicUser(r.owner)
+        : null,
       unitPrice: TICKET_PRICE,
     }));
 

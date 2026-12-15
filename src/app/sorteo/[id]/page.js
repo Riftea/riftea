@@ -8,6 +8,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import RaffleVerify from "@/components/raffle/RaffleVerify";
+import FitImage from "@/components/ui/FitImage";
 import Image from "next/image";
 import ParticipateModal from "@/components/raffle/ParticipateModal";
 import ShareButton from "@/components/ui/ShareButton";
@@ -291,15 +292,7 @@ function MediaCarousel({ imageUrl, youtubeEmbedUrl, title = "Sorteo" }) {
       <div className="relative w-full aspect-[16/9] md:aspect-[4/3] lg:aspect-auto lg:flex-1 lg:min-h-[360px] overflow-hidden bg-black/20">
         {current.type === "image" ? (
           <>
-            <Image
-              src={current.src}
-              alt={title || "Sorteo"}
-              fill
-              className="object-cover"
-              loader={({ src }) => src}
-              unoptimized
-              priority
-            />
+            <FitImage src={current.src} alt={title || "Sorteo"} eager imgClassName="p-2" />
             {/* Zonas de toque (solo en imagen) */}
             {total > 1 && (
               <>
