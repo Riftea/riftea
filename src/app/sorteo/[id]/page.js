@@ -999,13 +999,7 @@ export default function SorteoPage() {
                 <span>
                   Organiza <b className="text-fg font-semibold">{raffle?.owner?.name || "un organizador"}</b>
                 </span>
-                {raffle?.owner?.role === "SUPERADMIN" ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2 py-0.5 text-xs font-semibold text-violet-800 dark:text-violet-200">
-                    ✓ Oficial de Riftea
-                  </span>
-                ) : raffle?.owner?.verified ? (
-                  <VerifiedBadge />
-                ) : null}
+                {raffle?.owner?.role === "SUPERADMIN" || raffle?.owner?.verified ? <VerifiedBadge compact /> : null}
                 {raffle?.owner?.role !== "SUPERADMIN" && raffle?.ownerReputation?.label ? (
                   <span className="rounded-full bg-hover px-2 py-0.5 text-xs font-semibold text-fg/80">
                     {raffle.ownerReputation.hasReputation ? "✓ " : ""}{raffle.ownerReputation.label}

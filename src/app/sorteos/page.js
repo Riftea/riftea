@@ -586,9 +586,7 @@ export default function SorteosPublicosPage() {
                           <span className="truncate max-w-[160px]">
                             {r?.owner?.name || "Organizador"}
                           </span>
-                          {r?.owner?.role === "SUPERADMIN" ? (
-                            <span className="shrink-0 text-[10px] font-semibold text-violet-700 dark:text-violet-300">✓ Oficial</span>
-                          ) : r?.owner?.verified || r?.owner?.isVerified ? (
+                          {r?.owner?.role === "SUPERADMIN" || r?.owner?.verified || r?.owner?.isVerified ? (
                             <span className="shrink-0 inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-sky-500 text-[8px] font-black text-white" title="Verificado">✓</span>
                           ) : null}
                         </div>
