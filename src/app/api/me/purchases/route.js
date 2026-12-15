@@ -50,6 +50,7 @@ export async function GET() {
             coverUrl: it.product.coverUrl,
             category: it.product.category,
             hasFile: !!it.product.filePath,
+            readable: /\.pdf$/i.test(it.product.filePath || ""), // se puede leer en el lector tipo libro
             hasBonus: !!it.product.bonusFilePath,
           },
         })),

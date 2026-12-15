@@ -200,11 +200,21 @@ export default function MarketplaceProductDetailPage() {
                       <Link href="/ventas" className="text-center px-4 py-3 rounded-xl bg-hover hover:bg-hover font-semibold">
                         Ver mis ventas
                       </Link>
+                      {p.fileFormat === "PDF" && (
+                        <Link href={`/leer/${p.id}`} className="text-center px-4 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold">
+                          📖 Ver como lo lee el comprador
+                        </Link>
+                      )}
                     </div>
                   </div>
                 ) : isOwned ? (
                   <div className="space-y-2">
                     <p className="text-sm text-emerald-800 dark:text-emerald-200">✓ Ya lo compraste.</p>
+                    {p.fileFormat === "PDF" && (
+                      <Link href={`/leer/${p.id}`} className="block text-center px-4 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold">
+                        📖 Leer acá
+                      </Link>
+                    )}
                     <div className="grid sm:grid-cols-2 gap-2">
                       <Link href="/mis-compras" className="text-center px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-bold">
                         ⬇ Descargar

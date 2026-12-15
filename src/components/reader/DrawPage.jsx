@@ -1,0 +1,290 @@
+"use client";
+// Modo "Hacer la actividad": se dibuja/escribe sobre la hoja del PDF.
+// Lo dibujado queda guardado en este dispositivo (IndexedDB), hoja por hoja.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getDraft, saveDraft, deleteDraft } from "@/lib/draft-store";
+
+export const OVERLAY_W = 1240; // resolución fija del dibujo (se adapta a cualquier pantalla)
+export const drawKey = (productId, i) => `dibujo:${productId}:${i}`;
+
+const COLORS = ["#111827", "#e11d48", "#f97316", "#facc15", "#16a34a", "#2563eb", "#9333ea", "#a16207"];
+const SIZES = [
+  { v: 6, label: "Fino" },
+  { v: 14, label: "Medio" },
+  { v: 28, label: "Grueso" },
+];
+
+export default function DrawPage({ doc, productId, index, numPages, onIndex, onClose, title }) {
+  const stageRef = useRef(null);
+  const bgRef = useRef(null);
+  const inkRef = useRef(null);
+  const drawing = useRef(null);
+  const history = useRef([]);
+  const saveTimer = useRef(null);
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const [aspect, setAspect] = useState(0.707);
+  const [tool, setTool] = useState("pen"); // pen | marker | eraser | hand
+  const [zoom, setZoom] = useState(false); // false = hoja entera; true = a lo ancho (se mueve con ✋)
+  const [color, setColor] = useState(COLORS[1]);
+  const [size, setSize] = useState(14);
+  const [canUndo, setCanUndo] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  const overlayH = Math.round(OVERLAY_W / aspect);
+
+  // Tamaño en pantalla: la hoja entera, lo más grande posible
+  const fit = useCallback(() => {
+    const st = stageRef.current;
+    if (!st) return;
+    const W = st.clientWidth;
+    const H = st.clientHeight;
+    const w = Math.floor(zoom ? W - 4 : Math.min(W, H * aspect));
+    setBox({ w, h: Math.floor(w / aspect) });
+  }, [aspect, zoom]);
+
+  useEffect(() => {
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [fit]);
+
+  // Fondo: la hoja del PDF
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const page = await doc.getPage(index + 1);
+      const base = page.getViewport({ scale: 1 });
+      if (cancelled) return;
+      setAspect(base.width / base.height);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const targetW = Math.max(box.w, 300);
+      const vp = page.getViewport({ scale: (targetW * dpr) / base.width });
+      const c = bgRef.current;
+      if (!c) return;
+      c.width = Math.floor(vp.width);
+      c.height = Math.floor(vp.height);
+      await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+    })().catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [doc, index, box.w]);
+
+  // Capa de dibujo: cargar lo guardado de esta hoja
+  useEffect(() => {
+    const c = inkRef.current;
+    if (!c) return;
+    c.width = OVERLAY_W;
+    c.height = overlayH;
+    const ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, c.width, c.height);
+    history.current = [];
+    setCanUndo(false);
+    let alive = true;
+    getDraft(drawKey(productId, index)).then((d) => {
+      if (!alive || !(d?.png instanceof Blob)) return;
+      const img = new Image();
+      img.onload = () => {
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(img.src);
+      };
+      img.src = URL.createObjectURL(d.png);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [productId, index, overlayH, box.w > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const persist = useCallback(() => {
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      inkRef.current?.toBlob((png) => png && saveDraft(drawKey(productId, index), { png }), "image/png");
+    }, 400);
+  }, [productId, index]);
+
+  const point = (e) => {
+    const r = inkRef.current.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * OVERLAY_W, y: ((e.clientY - r.top) / r.height) * overlayH };
+  };
+
+  const down = (e) => {
+    if (tool === "hand") return;
+    e.preventDefault();
+    const c = inkRef.current;
+    c.setPointerCapture?.(e.pointerId);
+    const ctx = c.getContext("2d");
+    history.current.push(ctx.getImageData(0, 0, c.width, c.height));
+    if (history.current.length > 25) history.current.shift();
+    setCanUndo(true);
+    const p = point(e);
+    drawing.current = { last: p, id: e.pointerId };
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    if (tool === "eraser") {
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.strokeStyle = "rgba(0,0,0,1)";
+      ctx.lineWidth = size * 2.2;
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = color;
+      ctx.lineWidth = tool === "marker" ? size * 2.4 : size;
+      ctx.globalAlpha = tool === "marker" ? 0.35 : 1;
+    }
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p.x + 0.01, p.y + 0.01);
+    ctx.stroke();
+  };
+  const move = (e) => {
+    if (!drawing.current || drawing.current.id !== e.pointerId) return;
+    e.preventDefault();
+    const ctx = inkRef.current.getContext("2d");
+    const p = point(e);
+    ctx.beginPath();
+    ctx.moveTo(drawing.current.last.x, drawing.current.last.y);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    drawing.current.last = p;
+  };
+  const up = () => {
+    if (!drawing.current) return;
+    drawing.current = null;
+    const ctx = inkRef.current.getContext("2d");
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    persist();
+  };
+
+  const undo = () => {
+    const prev = history.current.pop();
+    if (!prev) return;
+    inkRef.current.getContext("2d").putImageData(prev, 0, 0);
+    setCanUndo(history.current.length > 0);
+    persist();
+  };
+
+  const clearAll = () => {
+    if (!window.confirm("¿Borrar todo lo dibujado en esta hoja?")) return;
+    const c = inkRef.current;
+    history.current.push(c.getContext("2d").getImageData(0, 0, c.width, c.height));
+    setCanUndo(true);
+    c.getContext("2d").clearRect(0, 0, c.width, c.height);
+    deleteDraft(drawKey(productId, index));
+  };
+
+  const exportImage = async () => {
+    const bg = bgRef.current;
+    const out = document.createElement("canvas");
+    out.width = bg.width;
+    out.height = bg.height;
+    const ctx = out.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(bg, 0, 0);
+    ctx.drawImage(inkRef.current, 0, 0, out.width, out.height);
+    const blob = await new Promise((r) => out.toBlob(r, "image/png"));
+    const name = `${(title || "actividad").replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "actividad"} - hoja ${index + 1}.png`;
+    const file = new File([blob], name, { type: "image/png" });
+    try {
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: name });
+        return;
+      }
+    } catch {}
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    setMsg("Imagen guardada");
+    setTimeout(() => setMsg(""), 1800);
+  };
+
+  const toolBtn = (active) =>
+    `h-10 min-w-10 px-2 shrink-0 whitespace-nowrap rounded-xl text-sm font-semibold flex items-center justify-center gap-1 ${active ? "bg-white text-slate-900" : "bg-white/10 hover:bg-white/20"}`;
+
+  return (
+    <div className="absolute inset-0 z-10 flex flex-col bg-[#2a2433]">
+      {/* Herramientas */}
+      <div className="flex items-center gap-1.5 overflow-x-auto px-2 py-1.5 bg-black/35 [scrollbar-width:none]">
+        <button onClick={onClose} className={toolBtn(false)} title="Volver al libro">📖</button>
+        <span className="mx-1 h-6 w-px bg-white/20 shrink-0" />
+        <button onClick={() => setTool("pen")} className={toolBtn(tool === "pen")} title="Lápiz">✏️</button>
+        <button onClick={() => setTool("marker")} className={toolBtn(tool === "marker")} title="Resaltador">🖍️</button>
+        <button onClick={() => setTool("eraser")} className={toolBtn(tool === "eraser")} title="Goma">🧽</button>
+        <span className="mx-1 h-6 w-px bg-white/20 shrink-0" />
+        {COLORS.map((c) => (
+          <button
+            key={c}
+            onClick={() => {
+              setColor(c);
+              if (tool === "eraser") setTool("pen");
+            }}
+            className={`h-8 w-8 shrink-0 rounded-full ring-2 ${color === c && tool !== "eraser" ? "ring-white scale-110" : "ring-white/20"}`}
+            style={{ background: c }}
+            aria-label={`Color ${c}`}
+          />
+        ))}
+        <span className="mx-1 h-6 w-px bg-white/20 shrink-0" />
+        {SIZES.map((s) => (
+          <button key={s.v} onClick={() => setSize(s.v)} className={toolBtn(size === s.v)} title={s.label}>
+            <span className="rounded-full bg-current" style={{ width: Math.max(4, s.v / 2), height: Math.max(4, s.v / 2) }} />
+          </button>
+        ))}
+        <span className="mx-1 h-6 w-px bg-white/20 shrink-0" />
+        <button
+          onClick={() => {
+            const z = !zoom;
+            setZoom(z);
+            setTool(z ? "hand" : tool === "hand" ? "pen" : tool);
+          }}
+          className={toolBtn(zoom)}
+          title={zoom ? "Ver la hoja entera" : "Agrandar la hoja"}
+        >
+          {zoom ? "🔍−" : "🔍+"}
+        </button>
+        {zoom && (
+          <button onClick={() => setTool("hand")} className={toolBtn(tool === "hand")} title="Mover la hoja">✋</button>
+        )}
+        <span className="mx-1 h-6 w-px bg-white/20 shrink-0" />
+        <button onClick={undo} disabled={!canUndo} className={`${toolBtn(false)} disabled:opacity-30`} title="Deshacer">↶</button>
+        <button onClick={clearAll} className={toolBtn(false)} title="Borrar la hoja">🗑️</button>
+        <button onClick={exportImage} className={`${toolBtn(false)} whitespace-nowrap`} title="Guardar como imagen">💾 Imagen</button>
+      </div>
+
+      {/* Hoja */}
+      <div
+        ref={stageRef}
+        className={`relative flex-1 min-h-0 m-2 flex justify-center ${zoom ? "items-start overflow-y-auto overscroll-contain" : "items-center"}`}
+      >
+        {box.w > 0 && (
+          <div className="relative bg-white shadow-2xl shrink-0" style={{ width: box.w, height: box.h }}>
+            <canvas ref={bgRef} className="absolute inset-0 h-full w-full" />
+            <canvas
+              ref={inkRef}
+              className="absolute inset-0 h-full w-full"
+              style={{
+                touchAction: tool === "hand" ? "pan-y" : "none",
+                cursor: tool === "hand" ? "grab" : tool === "eraser" ? "cell" : "crosshair",
+              }}
+              onPointerDown={down}
+              onPointerMove={move}
+              onPointerUp={up}
+              onPointerCancel={up}
+              onPointerLeave={up}
+            />
+          </div>
+        )}
+        {msg && <div className="absolute bottom-3 rounded-full bg-black/70 px-3 py-1.5 text-sm">{msg}</div>}
+      </div>
+
+      {/* Cambiar de hoja */}
+      <div className="flex items-center justify-center gap-4 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <button onClick={() => onIndex(index - 1)} disabled={index === 0} className="h-10 w-10 rounded-full bg-white/10 text-xl disabled:opacity-30" aria-label="Hoja anterior">‹</button>
+        <span className="text-xs tabular-nums text-white/70">Hoja {index + 1} de {numPages}</span>
+        <button onClick={() => onIndex(index + 1)} disabled={index >= numPages - 1} className="h-10 w-10 rounded-full bg-white/10 text-xl disabled:opacity-30" aria-label="Hoja siguiente">›</button>
+      </div>
+    </div>
+  );
+}

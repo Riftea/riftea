@@ -154,6 +154,15 @@ export default function MisComprasPage() {
                         {l.quantity > 1 && <div className="text-xs text-muted">{l.quantity} unidades</div>}
                       </div>
                       {p.status === "approved" && l.product.hasFile ? (
+                        <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+                        {l.product.readable && (
+                          <Link
+                            href={`/leer/${l.product.id}`}
+                            className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm text-center"
+                          >
+                            📖 Leer
+                          </Link>
+                        )}
                         <button
                           onClick={() => download(p, l.product.id)}
                           disabled={!!downloading[key]}
@@ -161,6 +170,7 @@ export default function MisComprasPage() {
                         >
                           {downloading[key] ? "Generando…" : "⬇ Descargar"}
                         </button>
+                        </div>
                       ) : p.status === "approved" ? (
                         <span className="text-xs text-subtle">Sin archivo</span>
                       ) : null}
