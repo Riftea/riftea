@@ -55,8 +55,11 @@ export default function TiendaPage() {
     return [...set.entries()];
   }, [data]);
   const items = (data?.items || []).filter((p) => !filter || p.type === filter);
-  const isMine = session?.user?.id && session.user.id === id;
-  const canEditBanner = !!isMine || String(session?.user?.role || "").toUpperCase() === "SUPERADMIN";
+  const isOwner = !!(session?.user?.id && session.user.id === id);
+  // "Ver como me ven": el dueño mira su tienda como el público (sin panel ni botones de edición)
+  const [asVisitor, setAsVisitor] = useState(false);
+  const isMine = isOwner && !asVisitor;
+  const canEditBanner = !asVisitor && (isOwner || String(session?.user?.role || "").toUpperCase() === "SUPERADMIN");
 
   function openBannerWith(file) {
     if (!file || !/^image\//.test(file.type)) return;
@@ -291,6 +294,8 @@ export default function TiendaPage() {
           )}
         </section>
 
+        {isMine && <CreatorPanel onPreview={() => { setAsVisitor(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} />}
+
         {/* Pestañas */}
         <nav className="mt-6 flex justify-center gap-1 sm:gap-6 border-b border-line overflow-x-auto [scrollbar-width:none]">
           {TABS.map(([v, label]) => (
@@ -483,6 +488,17 @@ export default function TiendaPage() {
       )}
       <CartBar />
 
+      {isOwner && asVisitor && (
+        <div className="fixed inset-x-0 bottom-4 z-[65] flex justify-center px-4">
+          <div className="flex items-center gap-3 rounded-full bg-gray-900/90 px-4 py-2 text-sm text-white shadow-xl backdrop-blur">
+            👀 Así ve tu tienda el público
+            <button type="button" onClick={() => setAsVisitor(false)} className="rounded-full bg-orange-500 px-3 py-1 font-semibold hover:bg-orange-600">
+              Volver
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Editor de portada */}
       {bannerEdit && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4">
@@ -626,3 +642,92 @@ function StoreCard({ p, inCart, owned, mine, onBuy }) {
   );
 }
 
+
+
+/* ============ Panel del creador (solo lo ve el dueño) ============ */
+function CreatorPanel({ onPreview }) {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    fetch("/api/me/creator-summary", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => (j?.ok ? setD(j) : setErr(j?.error || "No se pudo cargar el resumen")))
+      .catch(() => setErr("No se pudo cargar el resumen"));
+  }, []);
+  const money = (c) => `$ ${Math.round((c || 0) / 100).toLocaleString("es-AR")}`;
+  const when = (x) => {
+    const m = Math.round((Date.now() - new Date(x).getTime()) / 60000);
+    if (m < 60) return `hace ${Math.max(1, m)} min`;
+    if (m < 1440) return `hace ${Math.round(m / 60)} h`;
+    return new Date(x).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit" });
+  };
+  const st = d?.stats;
+  const cards = st
+    ? [
+        { label: "Ventas del mes", value: money(st.monthCents), sub: `${money(st.totalCents)} en total`, href: "/ventas" },
+        { label: "Tickets regalados", value: st.ticketsGifted, sub: `${st.buyers} ${st.buyers === 1 ? "comprador" : "compradores"}`, href: "/ventas" },
+        { label: "Sorteos activos", value: st.liveRaffles, sub: `${st.liveParticipations} tickets jugando`, href: "/mis-sorteos" },
+        { label: "Para retirar", value: money(st.withdrawableCents), sub: st.onHoldCents ? `${money(st.onHoldCents)} en espera` : "Tu billetera", href: "/billetera" },
+      ]
+    : [];
+
+  return (
+    <section className="mt-6 rounded-3xl border border-line bg-card p-4 sm:p-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-fg">Tu panel</h2>
+          <p className="text-xs text-muted">Solo lo ves vos.</p>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" onClick={onPreview} className="rounded-xl bg-hover px-3 py-2 text-sm font-semibold ring-1 ring-line hover:bg-card">
+            👀 Ver como me ven
+          </button>
+        </div>
+      </div>
+
+      {err && <p className="text-sm text-red-700 dark:text-red-300">{err}</p>}
+      {!d && !err && <div className="h-24 animate-pulse rounded-2xl bg-hover" />}
+
+      {d && (
+        <>
+          {st.pending > 0 && (
+            <div className="mb-4 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-sm text-fg">
+              ⏳ Tenés <b>{st.pending}</b> {st.pending === 1 ? "publicación esperando" : "publicaciones esperando"} la revisión de un admin.
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {cards.map((c) => (
+              <Link key={c.label} href={c.href} className="rounded-2xl bg-hover p-4 transition hover:ring-1 hover:ring-orange-400">
+                <div className="text-xs text-muted">{c.label}</div>
+                <div className="mt-1 text-2xl font-extrabold text-fg">{c.value}</div>
+                <div className="mt-0.5 text-[11px] text-subtle">{c.sub}</div>
+              </Link>
+            ))}
+          </div>
+
+          <h3 className="mt-6 mb-2 text-sm font-bold text-fg">Última actividad</h3>
+          {d.activity.length === 0 ? (
+            <p className="rounded-xl bg-hover px-4 py-3 text-sm text-muted">
+              Todavía no hay movimiento. Compartí tu tienda con el botón de compartir o el QR para que lleguen los primeros.
+            </p>
+          ) : (
+            <ul className="divide-y divide-line rounded-2xl bg-hover">
+              {d.activity.map((a) => (
+                <li key={a.id}>
+                  <Link href={a.href} className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-card/60">
+                    <span className="text-lg">{a.kind === "sale" ? "🛒" : "🎟"}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      <b>{a.who?.name || "Alguien"}</b> {a.kind === "sale" ? "compró" : "participa en"} <span className="text-muted">{a.title}</span>
+                    </span>
+                    {a.amountCents ? <span className="shrink-0 font-semibold text-emerald-700 dark:text-emerald-300">+{money(a.amountCents)}</span> : null}
+                    <span className="shrink-0 text-xs text-subtle">{when(a.date)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
