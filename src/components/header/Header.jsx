@@ -797,9 +797,8 @@ export default function Header() {
           {/* Logo + navegación */}
           <div className="flex items-center gap-6 h-full min-w-0">
             <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="Riftea, inicio">
-              <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-400 to-orange-600 text-white flex items-center justify-center shadow-lg shadow-orange-500/30 -rotate-6">
-                <Icon name="ticket" className="w-5 h-5" />
-              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/riftea-icon.svg" alt="" width={36} height={36} className="w-9 h-9" />
               <span className="text-[22px] font-bold tracking-tight text-fg">Riftea</span>
             </Link>
             <nav className="hidden md:flex items-stretch h-full gap-1 border-l border-line pl-5">
