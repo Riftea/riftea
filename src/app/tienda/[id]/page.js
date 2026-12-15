@@ -11,7 +11,7 @@ import ProductCover from "@/components/products/ProductCover";
 import CartBar from "@/components/products/CartBar";
 import { useCart, addToCart } from "@/lib/cart";
 import { formatARS } from "@/lib/commerce";
-import { typeInfo } from "@/lib/product-catalog";
+import { typeInfo, categoryLabel } from "@/lib/product-catalog";
 import useOwnedProducts from "@/hooks/useOwnedProducts";
 
 export default function TiendaPage() {
@@ -23,6 +23,7 @@ export default function TiendaPage() {
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("");
   const [toast, setToast] = useState(null);
+  const [tab, setTab] = useState("contenido");
 
   useEffect(() => {
     if (!id) return;
@@ -85,113 +86,252 @@ export default function TiendaPage() {
   }
 
   const s = data.seller;
+  const packs = (data.items || []).filter((p) => Array.isArray(p.previews) && p.previews.length);
+  const gallery = packs.flatMap((p) => p.previews.map((pv, i) => ({ ...pv, product: p, key: `${p.id}-${i}` })));
+  const cats = [...new Set((data.items || []).map((p) => categoryLabel(p.category)).filter(Boolean))];
+  const mainCat = cats[0] || null;
+  const raffles = data.raffles || [];
+  const TABS = [
+    ["contenido", "Contenido"],
+    ...(gallery.length ? [["galeria", "Galería"]] : []),
+    ...(raffles.length ? [["sorteos", "Sorteos"]] : []),
+    ["planes", "Planes"],
+  ];
 
   return (
-    <div className="min-h-screen bg-app app-glow text-fg">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
-        {/* Encabezado de la tienda */}
-        <section className="rounded-2xl bg-card ring-1 ring-line p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-5">
-          <div className="flex items-center gap-4 min-w-0">
-            {s.image ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={s.image} alt="" className="h-16 w-16 sm:h-20 sm:w-20 rounded-full object-cover ring-2 ring-orange-500/60" />
-            ) : (
-              <span className="h-16 w-16 sm:h-20 sm:w-20 rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-400 flex items-center justify-center text-2xl font-bold">
-                {s.name?.[0] || "?"}
-              </span>
-            )}
-            <div className="min-w-0">
-              <div className="text-xs font-semibold uppercase tracking-wider text-subtle">Tienda</div>
-              <div className="flex items-center gap-2 min-w-0">
-                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight truncate">{s.name}</h1>
-                {s.verified && <VerifiedBadge className="shrink-0" />}
-              </div>
-              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted [&>span+span]:before:content-['·'] [&>span+span]:before:mr-3 [&>span+span]:before:text-subtle">
-                <span>
-                  {data.stats.products} {data.stats.products === 1 ? "producto" : "productos"}
-                </span>
-                {data.stats.sales > 0 && (
-                  <span>
-                    {data.stats.sales} {data.stats.sales === 1 ? "venta" : "ventas"}
-                  </span>
-                )}
-              </div>
+    <div className="min-h-screen bg-app text-fg">
+      {/* Portada */}
+      <div className="max-w-6xl mx-auto sm:px-6 sm:pt-4">
+        <div className="relative h-32 sm:h-44 overflow-hidden sm:rounded-t-3xl store-cover" aria-hidden="true" />
+      </div>
+
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        {/* Cabecera del perfil */}
+        <section className="relative -mt-12 sm:-mt-16 flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-5">
+          {s.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={s.image} alt="" className="h-24 w-24 sm:h-32 sm:w-32 rounded-full object-cover ring-4 ring-[var(--app-bg)] shadow-lg bg-card" />
+          ) : (
+            <span className="h-24 w-24 sm:h-32 sm:w-32 rounded-full ring-4 ring-[var(--app-bg)] shadow-lg bg-gradient-to-br from-violet-600 to-orange-500 text-white flex items-center justify-center text-4xl font-extrabold">
+              {s.name?.[0]?.toUpperCase() || "?"}
+            </span>
+          )}
+          <div className="min-w-0 flex-1 sm:pt-[4.75rem]">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{s.name}</h1>
+              {s.verified && <VerifiedBadge />}
+              {mainCat && (
+                <span className="rounded-full bg-violet-500/15 px-2.5 py-0.5 text-sm font-semibold text-violet-800 dark:text-violet-200">{mainCat}</span>
+              )}
+              <ShareButton
+                title={`Tienda de ${s.name}`}
+                text={`Mirá la tienda de ${s.name} en Riftea: contenido digital que suma tickets para los sorteos.`}
+                variant="ghost"
+                size="sm"
+                className="text-muted hover:text-fg"
+                label=""
+              />
+            </div>
+            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-muted">
+              <span><b className="text-fg">{data.stats.products}</b> {data.stats.products === 1 ? "contenido" : "contenidos"}</span>
+              {data.stats.sales > 0 && <span><b className="text-fg">{data.stats.sales}</b> {data.stats.sales === 1 ? "venta" : "ventas"}</span>}
+              {raffles.length > 0 && <span><b className="text-fg">{raffles.length}</b> {raffles.length === 1 ? "sorteo" : "sorteos"}</span>}
               {s.memberSince && (
-                <div className="text-xs text-subtle mt-0.5">
-                  En Riftea desde {new Date(s.memberSince).toLocaleDateString("es-AR", { month: "long", year: "numeric" })}
-                </div>
+                <span>En Riftea desde {new Date(s.memberSince).toLocaleDateString("es-AR", { month: "long", year: "numeric" })}</span>
               )}
             </div>
           </div>
-          <div className="sm:ml-auto flex items-center gap-2">
-            {isMine && (
-              <Link
-                href="/ventas/publicar"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 px-4 py-2 text-sm font-semibold text-white"
-              >
+          {isMine && (
+            <div className="flex gap-2 sm:pt-[4.75rem]">
+              <Link href="/ventas/publicar" className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 px-4 py-2 text-sm font-semibold text-white">
                 <Icon name="plus" className="w-4 h-4" /> Publicar
               </Link>
-            )}
-            <ShareButton
-              title={`Tienda de ${s.name}`}
-              text={`Mirá la tienda de ${s.name} en Riftea: contenido digital que suma tickets para los sorteos.`}
-              variant="solid"
-              size="md"
-              className="ring-1 ring-line font-semibold"
-              label="Compartir tienda"
-            />
-          </div>
+              <Link href="/perfil" className="inline-flex items-center gap-1.5 rounded-xl bg-card ring-1 ring-line hover:bg-hover px-4 py-2 text-sm font-semibold">
+                <Icon name="edit" className="w-4 h-4" /> Mi perfil
+              </Link>
+            </div>
+          )}
         </section>
 
-        {/* Filtro por tipo */}
-        {types.length > 1 && (
-          <div className="mt-6 flex flex-wrap gap-2">
+        {/* Pestañas */}
+        <nav className="mt-6 flex justify-center gap-1 sm:gap-6 border-b border-line overflow-x-auto [scrollbar-width:none]">
+          {TABS.map(([v, label]) => (
             <button
-              onClick={() => setFilter("")}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                !filter ? "bg-orange-500 text-white" : "bg-card ring-1 ring-line text-muted hover:text-fg"
+              key={v}
+              onClick={() => setTab(v)}
+              className={`shrink-0 px-3 py-2.5 text-[15px] font-semibold border-b-2 -mb-px transition-colors ${
+                tab === v ? "border-violet-600 text-violet-700 dark:text-violet-300" : "border-transparent text-muted hover:text-fg"
               }`}
             >
-              Todo ({data.items.length})
+              {label}
             </button>
-            {types.map(([t, n]) => (
-              <button
-                key={t}
-                onClick={() => setFilter(t)}
-                className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                  filter === t ? "bg-orange-500 text-white" : "bg-card ring-1 ring-line text-muted hover:text-fg"
-                }`}
-              >
-                {typeInfo(t).icon} {typeInfo(t).short || typeInfo(t).label} ({n})
-              </button>
-            ))}
-          </div>
-        )}
+          ))}
+        </nav>
 
-        {/* Catálogo */}
-        {items.length === 0 ? (
-          <div className="mt-8 rounded-2xl bg-card ring-1 ring-line px-6 py-14 text-center">
-            <p className="font-semibold">{isMine ? "Todavía no tenés contenido publicado." : "Esta tienda todavía no tiene contenido."}</p>
-            {isMine && (
-              <Link href="/ventas/publicar" className="mt-3 inline-block text-sm font-medium text-orange-600 dark:text-orange-400 hover:underline">
-                Publicar mi primer contenido
-              </Link>
-            )}
-          </div>
-        ) : (
-          <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            {items.map((p) => (
-              <StoreCard
-                key={p.id}
-                p={p}
-                inCart={cart.some((c) => c.id === p.id)}
-                owned={owned.has(p.id)}
-                mine={isMine}
-                onBuy={() => buy(p)}
-              />
-            ))}
-          </div>
-        )}
+        <div className="py-6 sm:py-8">
+          {/* ===== Contenido ===== */}
+          {tab === "contenido" && (
+            <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
+              <aside className="grid grid-cols-1 gap-3 lg:gap-4 lg:sticky lg:top-24 self-start">
+                {cats.length > 0 && (
+                  <div className="rounded-2xl bg-card ring-1 ring-line p-4">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-subtle mb-2.5">Categorías</div>
+                    <div className="flex flex-wrap gap-2">
+                      {cats.map((c) => (
+                        <span key={c} className="rounded-xl bg-violet-500/12 px-3 py-1.5 text-sm font-semibold text-violet-800 dark:text-violet-200">{c}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <div className="rounded-2xl bg-card ring-1 ring-line p-4 flex items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/brand/riftea-icon.svg" alt="" className="h-9 w-9" />
+                  <div className="text-sm">
+                    <b className="text-fg">× {data.stats.sales}</b> <span className="text-muted">tickets regalados con sus ventas</span>
+                  </div>
+                </div>
+                {types.length > 1 && (
+                  <div className="hidden lg:block rounded-2xl bg-card ring-1 ring-line p-4">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-subtle mb-2.5">Tipo</div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => setFilter("")}
+                        className={`rounded-full px-3 py-1.5 text-sm font-medium ${!filter ? "bg-orange-500 text-white" : "bg-hover text-muted hover:text-fg"}`}
+                      >
+                        Todo ({data.items.length})
+                      </button>
+                      {types.map(([t, n]) => (
+                        <button
+                          key={t}
+                          onClick={() => setFilter(t)}
+                          className={`rounded-full px-3 py-1.5 text-sm font-medium ${filter === t ? "bg-orange-500 text-white" : "bg-hover text-muted hover:text-fg"}`}
+                        >
+                          {typeInfo(t).icon} {typeInfo(t).short || typeInfo(t).label} ({n})
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </aside>
+
+              <div>
+                {types.length > 1 && (
+                  <div className="lg:hidden -mx-4 px-4 mb-4 flex gap-2 overflow-x-auto [scrollbar-width:none]">
+                    <button
+                      onClick={() => setFilter("")}
+                      className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${!filter ? "bg-orange-500 text-white" : "bg-card ring-1 ring-line text-muted"}`}
+                    >
+                      Todo ({data.items.length})
+                    </button>
+                    {types.map(([t, n]) => (
+                      <button
+                        key={t}
+                        onClick={() => setFilter(t)}
+                        className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${filter === t ? "bg-orange-500 text-white" : "bg-card ring-1 ring-line text-muted"}`}
+                      >
+                        {typeInfo(t).icon} {typeInfo(t).short || typeInfo(t).label} ({n})
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {items.length === 0 ? (
+                  <div className="rounded-2xl bg-card ring-1 ring-line px-6 py-14 text-center">
+                    <p className="font-semibold">{isMine ? "Todavía no tenés contenido publicado." : "Esta tienda todavía no tiene contenido."}</p>
+                    {isMine && (
+                      <Link href="/ventas/publicar" className="mt-3 inline-block text-sm font-medium text-orange-600 dark:text-orange-400 hover:underline">
+                        Publicar mi primer contenido
+                      </Link>
+                    )}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
+                    {items.map((p) => (
+                      <StoreCard
+                        key={p.id}
+                        p={p}
+                        inCart={cart.some((c) => c.id === p.id)}
+                        owned={owned.has(p.id)}
+                        mine={isMine}
+                        onBuy={() => buy(p)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ===== Galería: todas las imágenes de sus packs, difuminadas hasta comprar ===== */}
+          {tab === "galeria" && (
+            <div>
+              <p className="mb-4 text-sm text-muted">
+                🔒 Las imágenes se ven difuminadas: al comprar el pack te llegan completas y en alta calidad.
+              </p>
+              <div className="columns-2 sm:columns-3 lg:columns-4 gap-3 [&>*]:mb-3">
+                {gallery.map((g) => (
+                  <Link
+                    key={g.key}
+                    href={`/marketplace/${g.product.id}`}
+                    className="group relative block overflow-hidden rounded-2xl ring-1 ring-line bg-hover break-inside-avoid"
+                    onContextMenu={(e) => e.preventDefault()}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={g.url} alt="" draggable={false} loading="lazy" className="w-full h-auto select-none pointer-events-none" />
+                    <span className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2 rounded-xl bg-black/55 px-2.5 py-1.5 text-[11px] font-semibold text-white backdrop-blur opacity-90 group-hover:opacity-100">
+                      <span className="truncate">{g.product.title}</span>
+                      <span className="shrink-0">{owned.has(g.product.id) ? "✓ Tuyo" : g.blurred ? "🔒" : formatARS(g.product.priceCents)}</span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ===== Sorteos que organiza ===== */}
+          {tab === "sorteos" && (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {raffles.map((r) => {
+                const open = ["ACTIVE", "PUBLISHED"].includes(r.status);
+                const left = r.maxParticipants ? Math.max(0, r.maxParticipants - r.participants) : null;
+                return (
+                  <Link key={r.id} href={`/sorteo/${r.id}`} className="group rounded-2xl bg-card ring-1 ring-line overflow-hidden hover:shadow-lg transition">
+                    <div className="aspect-[16/10] bg-hover overflow-hidden">
+                      {r.imageUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={r.imageUrl} alt="" className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform" />
+                      )}
+                    </div>
+                    <div className="p-4">
+                      <div className="font-semibold leading-snug line-clamp-2">{r.title}</div>
+                      <div className="mt-1.5 text-sm text-muted">
+                        {open ? (left != null ? `Abierto · quedan ${left} tickets` : "Abierto") : r.status === "READY_TO_DRAW" ? "Sorteándose" : "Sorteado"}
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+
+          {/* ===== Planes (próximamente: suscripción mensual) ===== */}
+          {tab === "planes" && (
+            <div className="max-w-xl mx-auto rounded-3xl bg-card ring-1 ring-line p-6 sm:p-8 text-center">
+              <div className="text-4xl">💜</div>
+              <h2 className="mt-2 text-xl font-extrabold">Suscripción mensual</h2>
+              <p className="mt-1 text-sm text-muted">
+                Próximamente vas a poder apoyar a <b className="text-fg">{s.name}</b> todos los meses.
+              </p>
+              <ul className="mt-5 space-y-2 text-left text-sm">
+                <li className="flex gap-2"><span>🎟️</span> <span>Un ticket de regalo por mes para los sorteos</span></li>
+                <li className="flex gap-2"><span>🖼️</span> <span>La galería completa sin difuminar</span></li>
+                <li className="flex gap-2"><span>⭐</span> <span>Contenido exclusivo para suscriptores</span></li>
+              </ul>
+              <button disabled className="mt-6 w-full rounded-xl bg-violet-600 px-4 py-3 font-semibold text-white opacity-60 cursor-not-allowed">
+                Próximamente
+              </button>
+            </div>
+          )}
+        </div>
 
         {cart.length > 0 && <div className="h-24" aria-hidden />}
       </div>
@@ -207,11 +347,23 @@ export default function TiendaPage() {
         </div>
       )}
       <CartBar />
+
+      <style jsx global>{`
+        .store-cover {
+          background-color: #f3efff;
+          background-image: url("/brand/cover-pattern.svg"), linear-gradient(120deg, #f1ecff 0%, #fff4ec 100%);
+          background-size: 120px 120px, cover;
+          background-repeat: repeat, no-repeat;
+        }
+        .dark .store-cover {
+          background-color: #1b1530;
+          background-image: url("/brand/cover-pattern-dark.svg"), linear-gradient(120deg, #1d1631 0%, #261a1c 100%);
+        }
+      `}</style>
     </div>
   );
 }
 
-/* Tarjeta del catálogo: los packs de imágenes se ven como pantalla de celular, difuminados si el vendedor lo eligió */
 function StoreCard({ p, inCart, owned, mine, onBuy }) {
   const previews = Array.isArray(p.previews) ? p.previews : [];
   const isPack = previews.length > 0;

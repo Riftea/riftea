@@ -19,7 +19,7 @@ export async function GET(_req, { params }) {
   if (!user || user.isActive === false) return NextResponse.json({ error: "Tienda no encontrada" }, { status: 404 });
 
   const where = { ...publicProductWhere(), sellerId };
-  const [items, salesCount] = await Promise.all([
+  const [items, salesCount, raffles] = await Promise.all([
     prisma.product.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -32,11 +32,29 @@ export async function GET(_req, { params }) {
     prisma.purchaseItem
       .count({ where: { product: { sellerId }, purchase: { status: { in: ["approved", "paid", "completed"] } } } })
       .catch(() => 0),
+    // Sorteos que organiza (solo públicos y aprobados)
+    prisma.raffle
+      .findMany({
+        where: {
+          ownerId: sellerId,
+          isPrivate: false,
+          listingStatus: "APPROVED",
+          status: { in: ["ACTIVE", "PUBLISHED", "READY_TO_DRAW", "FINISHED", "COMPLETED"] },
+        },
+        orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+        take: 12,
+        select: {
+          id: true, title: true, imageUrl: true, status: true, maxParticipants: true, prizeValue: true,
+          _count: { select: { participations: { where: { isActive: true } } } },
+        },
+      })
+      .catch(() => []),
   ]);
 
   return NextResponse.json({
     seller: { ...toPublicUser(user), memberSince: user.createdAt },
-    stats: { products: items.length, sales: salesCount },
+    stats: { products: items.length, sales: salesCount, raffles: raffles.length },
     items,
+    raffles: raffles.map(({ _count, ...r }) => ({ ...r, participants: _count?.participations || 0 })),
   });
 }

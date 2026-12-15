@@ -56,8 +56,8 @@ export async function makePreview(file, { blurred = false } = {}) {
     const ctx = canvas.getContext("2d");
 
     if (blurred) {
-      // Difuminado fuerte: se intuye la imagen pero no sirve para usarla
-      const r = Math.round(Math.max(w, h) / 28);
+      // Difuminado fuerte: se intuyen formas y colores, pero no sirve para usarla
+      const r = Math.round(Math.max(w, h) / 20);
       ctx.filter = `blur(${r}px) saturate(1.1)`;
       // Dibujamos un poco más grande para que el borde no quede transparente
       ctx.drawImage(img, -r * 2, -r * 2, w + r * 4, h + r * 4);
