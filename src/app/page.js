@@ -188,23 +188,17 @@ export default function HomePage() {
             </p>
 
             <div className="mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-              {session ? (
-                <Link href="/mis-tickets" className="col-span-2 justify-center sm:justify-start inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-3 font-semibold text-white shadow-lg shadow-orange-500/30 hover:bg-orange-600">
-                  <Ico d={I.ticket} /> Mis tickets
-                </Link>
-              ) : (
-                <button
-                  onClick={() => signIn("google")}
-                  className="col-span-2 justify-center sm:justify-start inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-3 font-semibold text-white shadow-lg shadow-orange-500/30 hover:bg-orange-600"
-                >
-                  <Ico d={I.ticket} /> Empezar gratis
-                </button>
-              )}
-              <Link href="/sorteos" className="justify-center sm:justify-start inline-flex items-center gap-2 rounded-xl bg-card px-3 sm:px-5 py-3 text-sm sm:text-base font-semibold ring-1 ring-line hover:ring-fg/30">
-                <Ico d={I.sparkle} /> Sorteos
+              <Link
+                href="/marketplace"
+                className="col-span-2 justify-center sm:justify-start inline-flex items-center gap-2 rounded-xl bg-orange-500 px-6 py-3 font-semibold text-white shadow-lg shadow-orange-500/30 hover:bg-orange-600"
+              >
+                <Ico d={I.book} /> Ver el Marketplace
               </Link>
-              <Link href="/marketplace" className="justify-center sm:justify-start inline-flex items-center gap-2 rounded-xl bg-card px-3 sm:px-5 py-3 text-sm sm:text-base font-semibold ring-1 ring-line hover:ring-fg/30">
-                <Ico d={I.book} /> Contenido digital
+              <Link
+                href="/sorteos"
+                className="col-span-2 justify-center sm:justify-start inline-flex items-center gap-2 rounded-xl bg-card px-6 py-3 font-semibold ring-1 ring-line hover:ring-fg/30"
+              >
+                <Ico d={I.sparkle} /> Ver los sorteos
               </Link>
               {isAdmin && (
                 <Link href="/admin" className="col-span-2 justify-center sm:justify-start inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm text-muted ring-1 ring-line hover:bg-card">

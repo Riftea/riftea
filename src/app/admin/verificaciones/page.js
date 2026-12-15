@@ -25,11 +25,50 @@ export default function VerificacionesPage() {
   const router = useRouter();
   const isSuper = String(session?.user?.role || "").toUpperCase() === "SUPERADMIN";
   const [filter, setFilter] = useState("pendientes");
+  const [q, setQ] = useState("");
+  const [qDebounced, setQDebounced] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setQDebounced(q.trim()), 350);
+    return () => clearTimeout(t);
+  }, [q]);
   const [items, setItems] = useState([]);
   const [pending, setPending] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
   const [msg, setMsg] = useState(null);
+  const [editing, setEditing] = useState(null); // id del usuario con el formulario abierto
+  const [form, setForm] = useState({ dni: "", payoutAccount: "", payoutHolder: "" });
+
+  function openEdit(u) {
+    setEditing(editing === u.id ? null : u.id);
+    setForm({ dni: "", payoutAccount: "", payoutHolder: u.payoutHolder || "" });
+  }
+
+  async function saveData(u, verify) {
+    setBusyId(u.id);
+    setMsg(null);
+    try {
+      const r = await fetch("/api/admin/verifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: u.id, ...form, verify }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j?.error || "No se pudo guardar");
+      setMsg({
+        type: "ok",
+        text: j.unchanged
+          ? "No había cambios para guardar."
+          : `Datos de ${u.publicName} guardados${j.isVerified ? " y verificado" : ""}.`,
+      });
+      setEditing(null);
+      await load();
+    } catch (e) {
+      setMsg({ type: "error", text: e.message });
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   useEffect(() => {
     if (status === "unauthenticated" || (status === "authenticated" && !isSuper)) router.replace("/admin");
@@ -38,7 +77,7 @@ export default function VerificacionesPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const r = await fetch(`/api/admin/verifications?filter=${filter}`, { cache: "no-store" });
+      const r = await fetch(`/api/admin/verifications?filter=${filter}&q=${encodeURIComponent(qDebounced)}`, { cache: "no-store" });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j?.error || "No se pudo cargar");
       setItems(j.items || []);
@@ -48,7 +87,7 @@ export default function VerificacionesPage() {
     } finally {
       setLoading(false);
     }
-  }, [filter]);
+  }, [filter, qDebounced]);
 
   useEffect(() => {
     if (isSuper) load();
@@ -85,7 +124,7 @@ export default function VerificacionesPage() {
           Verificar organizadores y vendedores <VerifiedBadge compact className="h-6 w-6 text-sm" />
         </h1>
         <p className="mt-1 text-sm text-muted">
-          El ✓ lo ven los compradores en los sorteos y en la tienda. Para darlo, la persona tiene que tener cargados el DNI y los datos de cobro.
+          El ✓ lo ven los compradores en los sorteos y en la tienda. Para darlo hacen falta el DNI y los datos de cobro: los carga la persona en su perfil o los cargás vos con ✏️.
           Si después cambia su cuenta de cobro, pierde el ✓ y vuelve a esta lista.
         </p>
 
@@ -106,6 +145,14 @@ export default function VerificacionesPage() {
           ))}
         </div>
 
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Buscar cualquier usuario por nombre o email…"
+          className="mt-3 w-full sm:max-w-md rounded-xl bg-card ring-1 ring-line px-4 py-2.5 text-sm text-fg"
+        />
+        {qDebounced && <p className="mt-1 text-xs text-subtle">Buscando entre todos los usuarios, no solo organizadores y vendedores.</p>}
+
         {msg && (
           <div className={`mt-4 rounded-xl p-3 text-sm ${msg.type === "error" ? "bg-red-500/15 text-red-900 dark:text-red-100" : "bg-emerald-500/15 text-emerald-900 dark:text-emerald-100"}`}>
             {msg.text}
@@ -121,7 +168,8 @@ export default function VerificacionesPage() {
             </div>
           ) : (
             items.map((u) => (
-              <div key={u.id} className="rounded-2xl bg-card ring-1 ring-line p-4 flex flex-col sm:flex-row sm:items-center gap-4">
+              <div key={u.id} className="rounded-2xl bg-card ring-1 ring-line p-4">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   {u.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -153,7 +201,13 @@ export default function VerificacionesPage() {
                   {u.payoutHolder && <span className="text-xs text-muted pl-4">Titular: {u.payoutHolder}</span>}
                 </div>
 
-                <div className="sm:w-36">
+                <div className="sm:w-36 flex flex-col gap-2">
+                  <button
+                    onClick={() => openEdit(u)}
+                    className="w-full rounded-xl px-3 py-2 text-sm font-semibold ring-1 ring-line bg-card hover:bg-hover text-fg"
+                  >
+                    {editing === u.id ? "Cerrar" : "✏️ Cargar datos"}
+                  </button>
                   {u.isVerified ? (
                     <button
                       onClick={() => setVerified(u, false)}
@@ -173,6 +227,68 @@ export default function VerificacionesPage() {
                     </button>
                   )}
                 </div>
+              </div>
+
+              {editing === u.id && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    saveData(u, false);
+                  }}
+                  className="mt-4 border-t border-line pt-4 grid gap-3 sm:grid-cols-3"
+                >
+                  <label className="text-xs text-muted">
+                    DNI {u.dni ? `(actual ${u.dni})` : "(sin cargar)"}
+                    <input
+                      value={form.dni}
+                      onChange={(e) => setForm((f) => ({ ...f, dni: e.target.value }))}
+                      inputMode="numeric"
+                      placeholder={u.dni ? "Dejar vacío para no cambiar" : "Ej. 30123456"}
+                      className="mt-1 w-full rounded-lg bg-app ring-1 ring-line px-3 py-2 text-sm text-fg"
+                    />
+                  </label>
+                  <label className="text-xs text-muted">
+                    CBU / CVU / alias {u.payout ? `(actual ${u.payout})` : "(sin cargar)"}
+                    <input
+                      value={form.payoutAccount}
+                      onChange={(e) => setForm((f) => ({ ...f, payoutAccount: e.target.value }))}
+                      placeholder={u.payout ? "Dejar vacío para no cambiar" : "22 números o alias"}
+                      className="mt-1 w-full rounded-lg bg-app ring-1 ring-line px-3 py-2 text-sm text-fg"
+                    />
+                  </label>
+                  <label className="text-xs text-muted">
+                    Titular de la cuenta
+                    <input
+                      value={form.payoutHolder}
+                      onChange={(e) => setForm((f) => ({ ...f, payoutHolder: e.target.value }))}
+                      placeholder="Nombre y apellido"
+                      className="mt-1 w-full rounded-lg bg-app ring-1 ring-line px-3 py-2 text-sm text-fg"
+                    />
+                  </label>
+                  <div className="sm:col-span-3 flex flex-wrap items-center gap-2">
+                    <button
+                      type="submit"
+                      disabled={busyId === u.id}
+                      className="rounded-xl px-4 py-2 text-sm font-semibold ring-1 ring-line bg-card hover:bg-hover text-fg disabled:opacity-50"
+                    >
+                      Guardar datos
+                    </button>
+                    {!u.isVerified && (
+                      <button
+                        type="button"
+                        onClick={() => saveData(u, true)}
+                        disabled={busyId === u.id}
+                        className="rounded-xl px-4 py-2 text-sm font-bold bg-sky-500 hover:bg-sky-600 text-white disabled:opacity-50"
+                      >
+                        Guardar y verificar ✓
+                      </button>
+                    )}
+                    <span className="text-xs text-subtle">
+                      Al usuario le llega un aviso. Si cambia la cuenta, los retiros quedan pausados 72 h.
+                    </span>
+                  </div>
+                </form>
+              )}
               </div>
             ))
           )}
