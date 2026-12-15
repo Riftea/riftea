@@ -68,6 +68,8 @@ model User {
   email      String  @unique
   password   String?
   image      String?
+  // Portada del perfil del creador (/tienda/:id); la cambia el dueño o el superadmin
+  bannerUrl  String? @map("banner_url")
   role       Role    @default(USER)
   isActive   Boolean @default(true) @map("is_active")
   // ✅ Verificación de usuario

@@ -10,7 +10,7 @@ const OUT_SIZE = 1080;
 const MAX_ZOOM = 4;
 
 // aspect = ancho / alto del recorte (1 = cuadrado; 2/3 = tapa vertical tipo libro)
-export default function ImageFramer({ initialUrl = "", onChange, disabled = false, label = "Imagen del premio", aspect = 1, fileName = "premio.webp", maxWidthClass = "max-w-sm", globalPaste = true, round = false }) {
+export default function ImageFramer({ initialUrl = "", onChange, disabled = false, label = "Imagen del premio", aspect = 1, fileName = "premio.webp", maxWidthClass = "max-w-sm", globalPaste = true, round = false, outWidth = OUT_SIZE }) {
   const boxRef = useRef(null);
   const inputRef = useRef(null);
   const imgRef = useRef(null);
@@ -61,8 +61,8 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
       exportTimer.current = setTimeout(async () => {
         const img = imgRef.current;
         if (!img || !box || !n.w) return;
-        const outW = OUT_SIZE;
-        const outH = Math.round(OUT_SIZE / aspect);
+        const outW = outWidth;
+        const outH = Math.round(outWidth / aspect);
         const b = Math.max(box / n.w, box / aspect / n.h);
         const k = outW / box;
         const ww = n.w * b * z * k;
@@ -79,7 +79,7 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
         if (blob) onChange?.(new File([blob], fileName, { type: "image/webp" }));
       }, 350);
     },
-    [box, nat, onChange, aspect, fileName]
+    [box, nat, onChange, aspect, fileName, outWidth]
   );
 
   async function load(raw) {

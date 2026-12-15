@@ -8,6 +8,8 @@ import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import Icon from "@/components/ui/icons";
 import ShareButton from "@/components/ui/ShareButton";
 import FitImage from "@/components/ui/FitImage";
+import ImageFramer from "@/components/ui/ImageFramer";
+import { uploadPublicImage } from "@/lib/upload-client";
 import ProductCover from "@/components/products/ProductCover";
 import CartBar from "@/components/products/CartBar";
 import { useCart, addToCart } from "@/lib/cart";
@@ -25,6 +27,11 @@ export default function TiendaPage() {
   const [filter, setFilter] = useState("");
   const [toast, setToast] = useState(null);
   const [tab, setTab] = useState("contenido");
+  // Portada: la edita el dueño o el superadmin (tocar, soltar una imagen o Ctrl+V)
+  const [bannerEdit, setBannerEdit] = useState(null); // null | { initial: url }
+  const [bannerFile, setBannerFile] = useState(null);
+  const [bannerBusy, setBannerBusy] = useState(false);
+  const [coverOver, setCoverOver] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -47,6 +54,50 @@ export default function TiendaPage() {
   }, [data]);
   const items = (data?.items || []).filter((p) => !filter || p.type === filter);
   const isMine = session?.user?.id && session.user.id === id;
+  const canEditBanner = !!isMine || String(session?.user?.role || "").toUpperCase() === "SUPERADMIN";
+
+  function openBannerWith(file) {
+    if (!file || !/^image\//.test(file.type)) return;
+    setBannerFile(null);
+    setBannerEdit({ initial: URL.createObjectURL(file) });
+  }
+
+  // Ctrl+V en la página (si no está abierto el editor, que tiene su propio pegado)
+  useEffect(() => {
+    if (!canEditBanner || bannerEdit) return;
+    const onPaste = (e) => {
+      if (e.target?.closest?.("input, textarea, [contenteditable=true]")) return;
+      const it = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
+      if (!it) return;
+      e.preventDefault();
+      openBannerWith(it.getAsFile());
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [canEditBanner, bannerEdit]);
+
+  async function saveBanner(remove = false) {
+    setBannerBusy(true);
+    try {
+      const url = remove ? null : await uploadPublicImage(bannerFile, "portada.webp");
+      const r = await fetch(`/api/stores/${id}/banner`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j?.error || "No se pudo guardar la portada");
+      setData((d) => (d ? { ...d, seller: { ...d.seller, bannerUrl: j.bannerUrl } } : d));
+      setBannerEdit(null);
+      setBannerFile(null);
+      setToast({ text: remove ? "Volviste a la portada de Riftea." : "Portada actualizada.", ok: true });
+    } catch (e) {
+      setToast({ text: e.message, ok: false });
+    } finally {
+      setBannerBusy(false);
+      setTimeout(() => setToast(null), 3000);
+    }
+  }
 
   function buy(p) {
     const r = addToCart(p);
@@ -103,7 +154,42 @@ export default function TiendaPage() {
     <div className="min-h-screen bg-app text-fg">
       {/* Portada */}
       <div className="max-w-6xl mx-auto sm:px-6 sm:pt-4">
-        <div className="relative h-32 sm:h-44 overflow-hidden sm:rounded-t-3xl store-cover" aria-hidden="true" />
+        <div
+          className={`group relative h-32 sm:h-44 overflow-hidden sm:rounded-t-3xl ${s.bannerUrl ? "bg-hover" : "store-cover"} ${
+            coverOver ? "ring-4 ring-orange-400/60" : ""
+          }`}
+          onDragOver={canEditBanner ? (e) => { e.preventDefault(); setCoverOver(true); } : undefined}
+          onDragLeave={canEditBanner ? () => setCoverOver(false) : undefined}
+          onDrop={
+            canEditBanner
+              ? (e) => {
+                  e.preventDefault();
+                  setCoverOver(false);
+                  openBannerWith(e.dataTransfer?.files?.[0]);
+                }
+              : undefined
+          }
+        >
+          {s.bannerUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={s.bannerUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          )}
+          {canEditBanner && (
+            <button
+              type="button"
+              onClick={() => setBannerEdit({ initial: s.bannerUrl || "" })}
+              className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur hover:bg-black/70"
+              title="Tocá, soltá una imagen encima o pegala con Ctrl+V"
+            >
+              📷 Cambiar portada
+            </button>
+          )}
+          {coverOver && (
+            <div className="absolute inset-0 flex items-center justify-center bg-orange-500/20 text-sm font-semibold text-white">
+              Soltá la imagen para usarla de portada
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -345,6 +431,51 @@ export default function TiendaPage() {
         </div>
       )}
       <CartBar />
+
+      {/* Editor de portada */}
+      {bannerEdit && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-2xl rounded-2xl bg-elev ring-1 ring-line p-5 text-fg">
+            <h3 className="text-lg font-bold">Portada del perfil</h3>
+            <p className="mt-1 mb-4 text-xs text-muted">
+              Tocá para elegir, soltá una imagen o pegala con Ctrl+V. Arrastrala para encuadrar. En el celular se ve el centro.
+            </p>
+            <ImageFramer
+              key={bannerEdit.initial || "nueva"}
+              aspect={4}
+              outWidth={1600}
+              fileName="portada.webp"
+              label="Portada"
+              maxWidthClass="max-w-full"
+              initialUrl={bannerEdit.initial?.startsWith("blob:") ? bannerEdit.initial : ""}
+              onChange={(f) => setBannerFile(f || null)}
+            />
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => saveBanner(false)}
+                disabled={!bannerFile || bannerBusy}
+                className="rounded-xl bg-orange-500 hover:bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {bannerBusy ? "Guardando…" : "Guardar portada"}
+              </button>
+              <button
+                onClick={() => {
+                  setBannerEdit(null);
+                  setBannerFile(null);
+                }}
+                className="rounded-xl bg-hover px-5 py-2.5 text-sm font-semibold"
+              >
+                Cancelar
+              </button>
+              {s.bannerUrl && (
+                <button onClick={() => saveBanner(true)} disabled={bannerBusy} className="ml-auto text-xs text-muted hover:text-fg underline">
+                  Volver a la portada de Riftea
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       <style jsx global>{`
         .store-cover {

@@ -61,6 +61,12 @@ const PREVIEW_BLOB = /^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\/
 export const MAX_PREVIEWS = 20;
 
 /** Valida y limpia [{ url, blurred }]. Devuelve { value } o { error }. null/[] → sin vistas previas. */
+/** true si la URL es una imagen pública subida por Riftea (/api/uploads) */
+export function isRifteaPublicImage(url) {
+  const u = String(url || "");
+  return PREVIEW_LOCAL.test(u) || PREVIEW_BLOB.test(u);
+}
+
 export function sanitizePreviews(input) {
   if (input == null) return { value: null };
   if (!Array.isArray(input)) return { error: "Vistas previas inválidas." };
