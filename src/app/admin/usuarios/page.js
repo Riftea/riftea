@@ -333,21 +333,16 @@ export default function UsuariosAdminPage() {
                       </button>
                     </th>
                     <th className="hidden md:table-cell text-left px-4 py-3 font-semibold text-muted">
-                      <button onClick={() => handleSort("email")} className="inline-flex items-center hover:text-fg" title="Ordenar por email">
-                        Email <SortIcon col="email" />
-                      </button>
-                    </th>
-                    <th className="text-left px-4 py-3 font-semibold text-muted">
                       <button onClick={() => handleSort("role")} className="inline-flex items-center hover:text-fg" title="Ordenar por rol">
                         Rol <SortIcon col="role" />
                       </button>
                     </th>
-                    <th className="text-left px-4 py-3 font-semibold text-muted">
+                    <th className="hidden md:table-cell text-left px-4 py-3 font-semibold text-muted">
                       <button onClick={() => handleSort("isActive")} className="inline-flex items-center hover:text-fg" title="Ordenar por estado">
                         Estado <SortIcon col="isActive" />
                       </button>
                     </th>
-                    <th className="text-right px-4 py-3 font-semibold text-muted">Acciones</th>
+                    <th className="hidden md:table-cell text-right px-4 py-3 font-semibold text-muted">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-700/60">
@@ -356,6 +351,150 @@ export default function UsuariosAdminPage() {
                     const role = (u.role || "").toUpperCase();
                     const editable = role !== "SUPERADMIN" && !isSelf; // UI guard
                     const isBeingUpdated = savingId === u.id;
+                    const statusBadge = (
+                      <span
+                        className={`px-2 py-1 rounded-md text-xs border whitespace-nowrap ${
+                          u.isActive
+                            ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                            : "bg-hover border-line text-muted"
+                        }`}
+                      >
+                        {u.isActive ? "Activo" : "Suspendido"}
+                      </span>
+                    );
+                    const roleControl = (
+                      <div className="flex items-center gap-2">
+                        {!editable && (
+                        <span
+                          className={`px-2 py-1 rounded-md text-xs border ${
+                            role === "SUPERADMIN"
+                              ? "bg-orange-500/10 border-orange-500/30 text-orange-700 dark:text-orange-300"
+                              : role === "ADMIN"
+                              ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-700 dark:text-indigo-300"
+                              : "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                          }`}
+                        >
+                          {role}
+                        </span>
+                        )}
+                        {editable ? (
+                          <div className="flex items-center gap-1">
+                            <select
+                              value={role}
+                              onChange={(e) => handleChangeRole(u, e.target.value)}
+                              disabled={isBeingUpdated}
+                              className="bg-card border border-line rounded-md px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500/40 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                            >
+                              {ROLE_OPTIONS.map((r) => (
+                                <option key={r} value={r}>{r}</option>
+                              ))}
+                            </select>
+                            {isBeingUpdated && (
+                              <div className="w-4 h-4 border-2 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
+                            )}
+                          </div>
+                        ) : (
+                          isSelf && <span className="text-xs text-subtle whitespace-nowrap">Tu cuenta</span>
+                        )}
+                      </div>
+                    );
+                    const actions = (
+                      <>
+                    {/* Ver como… */}
+                    <div className="relative">
+                      <div className="inline-flex rounded-md shadow-sm" role="group">
+                        <button
+                          onClick={() => router.push(`/mis-sorteos?asUser=${encodeURIComponent(u.id)}&includePrivate=1`)}
+                          className="px-2 py-1.5 text-xs bg-card border border-line rounded-l-md text-fg hover:bg-hover"
+                          title="Ver sorteos como este usuario"
+                        >
+                          Sorteos
+                        </button>
+                        <button
+                          onClick={() => router.push(`/mis-tickets?asUser=${encodeURIComponent(u.id)}`)}
+                          className="px-2 py-1.5 text-xs bg-card border-t border-b border-line text-fg hover:bg-hover"
+                          title="Ver tickets como este usuario"
+                        >
+                          Tickets
+                        </button>
+                        <button
+                          onClick={() => router.push(`/mis-favoritos?asUser=${encodeURIComponent(u.id)}`)}
+                          className="px-2 py-1.5 text-xs bg-card border border-line rounded-r-md text-fg hover:bg-hover"
+                          title="Ver favoritos como este usuario"
+                        >
+                          Favoritos
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Verificado (solo superadmin; mismas reglas, aviso y registro que /admin/verificaciones) */}
+                    {isSuperAdmin && role !== "SUPERADMIN" && (
+                      <button
+                        disabled={!u.isVerified && !(u.hasDni && u.hasPayout)}
+                        onClick={async () => {
+                          const next = !u.isVerified;
+                          if (!next && !window.confirm(`¿Quitarle el verificado a ${u.name || u.email}?`)) return;
+                          try {
+                            const res = await fetch("/api/admin/verifications", {
+                              method: "PUT",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ userId: u.id, verified: next }),
+                            });
+                            const data = await res.json().catch(() => ({}));
+                            if (!res.ok || !data?.ok) throw new Error(data?.error || "No se pudo actualizar");
+                            await reload();
+                            setAutoClearMessage(next ? `✅ ${u.email} quedó verificado` : `✅ Le quitaste el verificado a ${u.email}`);
+                          } catch (e) {
+                            setAutoClearMessage(`❌ ${e.message}`);
+                          }
+                        }}
+                        className={`px-3 py-1.5 text-xs rounded-md border whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed ${
+                          u.isVerified
+                            ? "bg-card border-line text-fg hover:bg-hover"
+                            : "bg-sky-500/10 border-sky-500/30 text-sky-800 dark:text-sky-200 hover:bg-sky-500/20"
+                        }`}
+                        title={
+                          u.isVerified
+                            ? "Quitar el verificado"
+                            : u.hasDni && u.hasPayout
+                            ? "Dar el verificado"
+                            : "Le falta cargar el DNI o los datos de cobro"
+                        }
+                      >
+                        {u.isVerified ? "Quitar ✓" : "✓ Verificar"}
+                      </button>
+                    )}
+
+                    {/* Suspender / Activar */}
+                    {u.id !== session?.user?.id && (
+                      <button
+                        onClick={async () => {
+                          try {
+                            const res = await fetch('/api/admin/usuarios', {
+                              method: 'PATCH',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ userId: u.id, isActive: !u.isActive }),
+                            });
+                            const data = await res.json();
+                            if (!res.ok || !data?.success) throw new Error(data?.error || 'No se pudo actualizar');
+                            await reload();
+                            setAutoClearMessage(`✅ Cuenta ${!u.isActive ? 'activada' : 'suspendida'} para ${u.email}`);
+                          } catch (e) {
+                            setAutoClearMessage(`❌ ${e.message}`);
+                          }
+                        }}
+                        className={`px-3 py-1.5 text-xs rounded-md border ${
+                          u.isActive
+                            ? 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20'
+                            : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
+                        }`}
+                        title={u.isActive ? 'Suspender cuenta' : 'Activar cuenta'}
+                      >
+                        {u.isActive ? 'Suspender' : 'Activar'}
+                      </button>
+                    )}
+                      </>
+                    );
 
                     return (
                       <tr key={u.id} className="bg-card hover:bg-hover transition-colors">
@@ -364,157 +503,21 @@ export default function UsuariosAdminPage() {
                             {u.name || "Sin nombre"}
                             {u.isVerified && <VerifiedBadge compact />}
                           </div>
-                          <div className="md:hidden text-xs text-muted mt-0.5 break-all">{u.email}</div>
-                          <div className="text-xs text-subtle mt-0.5 break-all">ID: {u.id}</div>
-                        </td>
-                        <td className="hidden md:table-cell px-4 py-3">
-                          <div className="text-fg">{u.email}</div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`px-2 py-1 rounded-md text-xs border ${
-                                role === "SUPERADMIN"
-                                  ? "bg-orange-500/10 border-orange-500/30 text-orange-700 dark:text-orange-300"
-                                  : role === "ADMIN"
-                                  ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-700 dark:text-indigo-300"
-                                  : "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
-                              }`}
-                            >
-                              {role}
-                            </span>
-                            {editable ? (
-                              <div className="flex items-center gap-1">
-                                <select
-                                  value={role}
-                                  onChange={(e) => handleChangeRole(u, e.target.value)}
-                                  disabled={isBeingUpdated}
-                                  className="bg-card border border-line rounded-md px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500/40 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                >
-                                  {ROLE_OPTIONS.map((r) => (
-                                    <option key={r} value={r}>{r}</option>
-                                  ))}
-                                </select>
-                                {isBeingUpdated && (
-                                  <div className="w-4 h-4 border-2 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
-                                )}
-                              </div>
-                            ) : (
-                              <span className="text-xs text-subtle">
-                                {isSelf ? "No editable (tu cuenta)" : "No editable"}
-                              </span>
-                            )}
+                          <div className="text-xs text-muted mt-0.5 break-all">{u.email}</div>
+                          <div className="text-[11px] text-subtle mt-0.5 break-all">ID: {u.id}</div>
+                          {/* En celu: estado y acciones debajo del nombre */}
+                          <div className="md:hidden mt-2.5 flex flex-wrap items-center gap-2">
+                            {roleControl}
+                            {statusBadge}
+                            {actions}
                           </div>
                         </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`px-2 py-1 rounded-md text-xs border ${
-                              u.isActive
-                                ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
-                                : "bg-hover border-line text-muted"
-                            }`}
-                          >
-                            {u.isActive ? "Activo" : "Inactivo"}
-                          </span>
-                        </td>
+                        <td className="hidden md:table-cell px-4 py-3">{roleControl}</td>
+                        <td className="hidden md:table-cell px-4 py-3">{statusBadge}</td>
 
                         {/* ───────────────────────── Acciones ───────────────────────── */}
-                        <td className="px-4 py-3 text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            {/* Ver como… */}
-                            <div className="relative">
-                              <div className="inline-flex rounded-md shadow-sm" role="group">
-                                <button
-                                  onClick={() => router.push(`/mis-sorteos?asUser=${encodeURIComponent(u.id)}&includePrivate=1`)}
-                                  className="px-2 py-1.5 text-xs bg-card border border-line rounded-l-md text-fg hover:bg-hover"
-                                  title="Ver sorteos como este usuario"
-                                >
-                                  Sorteos
-                                </button>
-                                <button
-                                  onClick={() => router.push(`/mis-tickets?asUser=${encodeURIComponent(u.id)}`)}
-                                  className="px-2 py-1.5 text-xs bg-card border-t border-b border-line text-fg hover:bg-hover"
-                                  title="Ver tickets como este usuario"
-                                >
-                                  Tickets
-                                </button>
-                                <button
-                                  onClick={() => router.push(`/mis-favoritos?asUser=${encodeURIComponent(u.id)}`)}
-                                  className="px-2 py-1.5 text-xs bg-card border border-line rounded-r-md text-fg hover:bg-hover"
-                                  title="Ver favoritos como este usuario"
-                                >
-                                  Favoritos
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* Verificado (solo superadmin; mismas reglas, aviso y registro que /admin/verificaciones) */}
-                            {isSuperAdmin && role !== "SUPERADMIN" && (
-                              <button
-                                disabled={!u.isVerified && !(u.hasDni && u.hasPayout)}
-                                onClick={async () => {
-                                  const next = !u.isVerified;
-                                  if (!next && !window.confirm(`¿Quitarle el verificado a ${u.name || u.email}?`)) return;
-                                  try {
-                                    const res = await fetch("/api/admin/verifications", {
-                                      method: "PUT",
-                                      headers: { "Content-Type": "application/json" },
-                                      body: JSON.stringify({ userId: u.id, verified: next }),
-                                    });
-                                    const data = await res.json().catch(() => ({}));
-                                    if (!res.ok || !data?.ok) throw new Error(data?.error || "No se pudo actualizar");
-                                    await reload();
-                                    setAutoClearMessage(next ? `✅ ${u.email} quedó verificado` : `✅ Le quitaste el verificado a ${u.email}`);
-                                  } catch (e) {
-                                    setAutoClearMessage(`❌ ${e.message}`);
-                                  }
-                                }}
-                                className={`px-3 py-1.5 text-xs rounded-md border disabled:opacity-40 disabled:cursor-not-allowed ${
-                                  u.isVerified
-                                    ? "bg-card border-line text-fg hover:bg-hover"
-                                    : "bg-sky-500/10 border-sky-500/30 text-sky-800 dark:text-sky-200 hover:bg-sky-500/20"
-                                }`}
-                                title={
-                                  u.isVerified
-                                    ? "Quitar el verificado"
-                                    : u.hasDni && u.hasPayout
-                                    ? "Dar el verificado"
-                                    : "Le falta cargar el DNI o los datos de cobro"
-                                }
-                              >
-                                {u.isVerified ? "Quitar ✓" : "✓ Verificar"}
-                              </button>
-                            )}
-
-                            {/* Suspender / Activar */}
-                            {u.id !== session?.user?.id && (
-                              <button
-                                onClick={async () => {
-                                  try {
-                                    const res = await fetch('/api/admin/usuarios', {
-                                      method: 'PATCH',
-                                      headers: { 'Content-Type': 'application/json' },
-                                      body: JSON.stringify({ userId: u.id, isActive: !u.isActive }),
-                                    });
-                                    const data = await res.json();
-                                    if (!res.ok || !data?.success) throw new Error(data?.error || 'No se pudo actualizar');
-                                    await reload();
-                                    setAutoClearMessage(`✅ Cuenta ${!u.isActive ? 'activada' : 'suspendida'} para ${u.email}`);
-                                  } catch (e) {
-                                    setAutoClearMessage(`❌ ${e.message}`);
-                                  }
-                                }}
-                                className={`px-3 py-1.5 text-xs rounded-md border ${
-                                  u.isActive
-                                    ? 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20'
-                                    : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20'
-                                }`}
-                                title={u.isActive ? 'Suspender cuenta' : 'Activar cuenta'}
-                              >
-                                {u.isActive ? 'Suspender' : 'Activar'}
-                              </button>
-                            )}
-                          </div>
+                        <td className="hidden md:table-cell px-4 py-3 text-right">
+                          <div className="flex flex-wrap items-center justify-end gap-2">{actions}</div>
                         </td>
                         {/* ─────────────────────── fin Acciones ─────────────────────── */}
                       </tr>
@@ -523,7 +526,7 @@ export default function UsuariosAdminPage() {
 
                   {rows.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-4 py-10 text-center text-muted">
+                      <td colSpan={4} className="px-4 py-10 text-center text-muted">
                         {debouncedFilter ? `Sin resultados para "${debouncedFilter}".` : "No hay usuarios disponibles."}
                       </td>
                     </tr>
