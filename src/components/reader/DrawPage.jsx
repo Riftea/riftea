@@ -109,8 +109,17 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
     return { x: ((e.clientX - r.left) / r.width) * OVERLAY_W, y: ((e.clientY - r.top) / r.height) * overlayH };
   };
 
+  // ✋ con mouse: arrastrar mueve la hoja (con el dedo lo hace el navegador)
+  const pan = useRef(null);
   const down = (e) => {
-    if (tool === "hand") return;
+    if (tool === "hand") {
+      if (e.pointerType === "mouse") {
+        const st = stageRef.current;
+        pan.current = { x: e.clientX, y: e.clientY, l: st.scrollLeft, t: st.scrollTop };
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+      }
+      return;
+    }
     e.preventDefault();
     const c = inkRef.current;
     c.setPointerCapture?.(e.pointerId);
@@ -139,6 +148,12 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
     ctx.stroke();
   };
   const move = (e) => {
+    if (pan.current) {
+      const st = stageRef.current;
+      st.scrollLeft = pan.current.l - (e.clientX - pan.current.x);
+      st.scrollTop = pan.current.t - (e.clientY - pan.current.y);
+      return;
+    }
     if (!drawing.current || drawing.current.id !== e.pointerId) return;
     e.preventDefault();
     const ctx = inkRef.current.getContext("2d");
@@ -150,6 +165,7 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
     drawing.current.last = p;
   };
   const up = () => {
+    pan.current = null;
     if (!drawing.current) return;
     drawing.current = null;
     const ctx = inkRef.current.getContext("2d");

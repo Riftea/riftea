@@ -23,6 +23,7 @@ export default function LeerPage() {
   const currentRef = useRef(0); // índice que maneja page-flip (en libro abierto, la hoja izquierda)
   const exactRef = useRef(0); // la hoja exacta que estaba mirando (para no perderla al girar)
   const spreadRef = useRef(false);
+  const silentRef = useRef(false); // true mientras movemos el libro por código (no es el chico pasando hojas)
   const { data: session } = useSession();
   const userId = session?.user?.id || "";
 
@@ -173,12 +174,14 @@ export default function LeerPage() {
     flip.loadFromHTML(pages);
     flip.on("flip", (e) => {
       currentRef.current = e.data;
-      exactRef.current = e.data;
+      if (!silentRef.current) exactRef.current = e.data;
       setCurrent(e.data);
       renderAround(e.data);
     });
     flipRef.current = flip;
+    silentRef.current = true;
     if (keep > 0) flip.turnToPage(Math.min(keep, doc.numPages - 1));
+    setTimeout(() => (silentRef.current = false), 0);
     currentRef.current = flip.getCurrentPageIndex();
     setCurrent(currentRef.current);
     renderAround(currentRef.current);
@@ -261,7 +264,15 @@ export default function LeerPage() {
       {/* Barra superior */}
       <div className="rf-top flex items-center gap-2 px-3 py-2 bg-black/30 backdrop-blur">
         <button
-          onClick={() => (window.history.length > 1 ? router.back() : router.push("/mis-compras"))}
+          onClick={() => {
+            // Volver atrás solo si veníamos de una página de Riftea; si no, a Mis compras
+            let fromRiftea = false;
+            try {
+              fromRiftea = !!document.referrer && new URL(document.referrer).origin === window.location.origin;
+            } catch {}
+            if (fromRiftea && window.history.length > 1) router.back();
+            else router.push("/mis-compras");
+          }}
           className="rounded-lg px-2.5 py-1.5 text-sm hover:bg-white/10"
           aria-label="Volver"
         >
@@ -339,7 +350,9 @@ export default function LeerPage() {
             setDrawIndex(null);
             // Volver al libro en esa hoja y redibujar con lo hecho
             renderedRef.current = new Map();
+            silentRef.current = true;
             try { flipRef.current?.turnToPage(at); } catch {}
+            setTimeout(() => (silentRef.current = false), 0);
             exactRef.current = at;
             const shown = flipRef.current?.getCurrentPageIndex?.() ?? at;
             currentRef.current = shown;
