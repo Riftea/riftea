@@ -6,8 +6,9 @@
 // - "Imagen para historia": PNG 1080x1920 con el QR del sorteo (ideal para Instagram/TikTok).
 // - Si el usuario está logueado, el link lleva su código de referido (?ref=).
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSession } from "next-auth/react";
-import { FaWhatsapp, FaFacebookF, FaXTwitter, FaTelegram, FaInstagram, FaLink, FaShareNodes } from "react-icons/fa6";
+import { FaWhatsapp, FaFacebookF, FaXTwitter, FaTelegram, FaInstagram, FaLink, FaShareNodes, FaQrcode } from "react-icons/fa6";
 
 let cachedRefCode = null;
 async function getMyRefCode() {
@@ -102,6 +103,7 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
+  const [qr, setQr] = useState(null); // dataURL del QR en grande
   const boxRef = useRef(null);
 
   const applied = Number(raffle?.stats?.participationsCount ?? raffle?._count?.participations ?? 0);
@@ -178,6 +180,28 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
     }
   }
 
+  async function showQr() {
+    const url = shareUrl || (await buildUrl());
+    const QRCode = (await import("qrcode")).default;
+    const data = await QRCode.toDataURL(url, { width: 1024, margin: 2, errorCorrectionLevel: "M", color: { dark: "#1e1b4b", light: "#ffffff" } });
+    setOpen(false);
+    setQr({ data, url });
+  }
+
+  function downloadQr() {
+    const a = document.createElement("a");
+    a.href = qr.data;
+    a.download = raffle ? "riftea-sorteo-qr.png" : "riftea-qr.png";
+    a.click();
+  }
+
+  useEffect(() => {
+    if (!qr) return;
+    const onKey = (e) => e.key === "Escape" && setQr(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [qr]);
+
   const enc = encodeURIComponent;
   const links = [
     { name: "WhatsApp", icon: <NetIcon bg="#25D366"><FaWhatsapp className="h-4 w-4" /></NetIcon>, href: `https://wa.me/?text=${enc(`${text} ${shareUrl}`)}` },
@@ -226,6 +250,10 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
             <NetIcon bg="#64748b"><FaLink className="h-3.5 w-3.5" /></NetIcon>
             {copied ? "¡Link copiado!" : "Copiar link"}
           </button>
+          <button onClick={showQr} className="w-full flex items-center gap-3 text-left px-3 py-2 rounded-lg hover:bg-hover">
+            <NetIcon bg="#1e1b4b"><FaQrcode className="h-3.5 w-3.5" /></NetIcon>
+            Mostrar QR
+          </button>
           <button
             onClick={storyImage}
             disabled={busy}
@@ -237,6 +265,28 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
           {session?.user && <p className="px-3 pt-1 text-[11px] text-subtle">El link incluye tu código de referido.</p>}
         </div>
       )}
+
+      {qr &&
+        createPortal(
+          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4" onClick={() => setQr(null)}>
+            <div className="w-full max-w-xs rounded-2xl bg-elev ring-1 ring-line p-5 text-center text-fg" onClick={(e) => e.stopPropagation()}>
+              <p className="font-bold leading-tight">{title}</p>
+              <p className="mt-1 text-xs text-muted">Escaneá con la cámara del celular para abrirlo.</p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={qr.data} alt="Código QR" className="mx-auto mt-4 w-full max-w-[16rem] rounded-xl bg-white p-1" />
+              <p className="mt-3 break-all text-[11px] text-subtle">{qr.url}</p>
+              <div className="mt-4 flex gap-2">
+                <button onClick={downloadQr} className="flex-1 rounded-xl bg-orange-500 hover:bg-orange-600 px-3 py-2.5 text-sm font-semibold text-white">
+                  Descargar QR
+                </button>
+                <button onClick={() => setQr(null)} className="flex-1 rounded-xl bg-hover px-3 py-2.5 text-sm font-semibold">
+                  Cerrar
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
