@@ -70,6 +70,8 @@ model User {
   image      String?
   // Portada del perfil del creador (/tienda/:id); la cambia el dueño o el superadmin
   bannerUrl  String? @map("banner_url")
+  // Perfil privado: su tienda, contenido y sorteos no aparecen en los listados; solo se entra por link o QR
+  storePrivate Boolean @default(false) @map("store_private")
   role       Role    @default(USER)
   isActive   Boolean @default(true) @map("is_active")
   // ✅ Verificación de usuario

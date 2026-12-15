@@ -32,12 +32,15 @@ export async function GET(req) {
       withHidden = String(session?.user?.role || "").toUpperCase() === "SUPERADMIN";
     }
     const base = publicProductWhere();
-    if (withHidden) delete base.isPrivate;
+    if (withHidden) {
+      delete base.isPrivate;
+      delete base.AND; // también lo de perfiles privados
+    }
 
     const where = {
       ...base,
       ...(category ? { category } : {}),
-      ...(type ? { AND: [{ type }] } : {}),
+      AND: [...(base.AND || []), ...(type ? [{ type }] : [])],
       ...(q
         ? {
             OR: [

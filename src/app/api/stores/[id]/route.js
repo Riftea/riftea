@@ -14,11 +14,11 @@ export async function GET(_req, { params }) {
 
   const user = await prisma.user.findUnique({
     where: { id: sellerId },
-    select: { ...PUBLIC_USER_SELECT, createdAt: true, isActive: true, bannerUrl: true },
+    select: { ...PUBLIC_USER_SELECT, createdAt: true, isActive: true, bannerUrl: true, storePrivate: true },
   });
   if (!user || user.isActive === false) return NextResponse.json({ error: "Tienda no encontrada" }, { status: 404 });
 
-  const where = { ...publicProductWhere(), sellerId };
+  const where = { ...publicProductWhere({ includePrivateStores: true }), sellerId };
   const [items, salesCount, raffles] = await Promise.all([
     prisma.product.findMany({
       where,
@@ -52,7 +52,7 @@ export async function GET(_req, { params }) {
   ]);
 
   return NextResponse.json({
-    seller: { ...toPublicUser(user), memberSince: user.createdAt, bannerUrl: user.bannerUrl || null },
+    seller: { ...toPublicUser(user), memberSince: user.createdAt, bannerUrl: user.bannerUrl || null, storePrivate: !!user.storePrivate },
     stats: { products: items.length, sales: salesCount, raffles: raffles.length },
     items,
     raffles: raffles.map(({ _count, ...r }) => ({ ...r, participants: _count?.participations || 0 })),

@@ -4,7 +4,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 import prisma from "@/lib/prisma";
 
-const LIVE = { status: { in: ["ACTIVE", "PUBLISHED", "READY_TO_DRAW"] }, listingStatus: "APPROVED", isPrivate: false };
+const LIVE = { status: { in: ["ACTIVE", "PUBLISHED", "READY_TO_DRAW"] }, listingStatus: "APPROVED", isPrivate: false, owner: { storePrivate: false } };
 const SELECT = {
   id: true,
   title: true,

@@ -22,9 +22,21 @@ export function sellableProductWhere() {
   return { type: { not: "TICKET" }, priceCents: { gte: ticketPriceCents() } };
 }
 
-/** Lo que aparece en el marketplace: vendible, activo, aprobado por un admin y público (no oculto). */
-export function publicProductWhere() {
-  return { ...sellableProductWhere(), isActive: true, listingStatus: "APPROVED", isPrivate: false };
+/** Excluye lo de vendedores con perfil privado (los productos de Riftea, sin vendedor, se ven). */
+export const NOT_PRIVATE_STORE = { OR: [{ sellerId: null }, { seller: { is: { storePrivate: false } } }] };
+
+/**
+ * Lo que aparece en el marketplace: vendible, activo, aprobado por un admin, público (no oculto)
+ * y de un vendedor con perfil público. includePrivateStores: para la tienda de un vendedor, que se abre por link.
+ */
+export function publicProductWhere({ includePrivateStores = false } = {}) {
+  return {
+    ...sellableProductWhere(),
+    isActive: true,
+    listingStatus: "APPROVED",
+    isPrivate: false,
+    ...(includePrivateStores ? {} : { AND: [NOT_PRIVATE_STORE] }),
+  };
 }
 
 /** Se puede comprar (también los ocultos, por link) solo si está aprobado. */

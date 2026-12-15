@@ -32,6 +32,7 @@ export default function TiendaPage() {
   const [bannerFile, setBannerFile] = useState(null);
   const [bannerBusy, setBannerBusy] = useState(false);
   const [coverOver, setCoverOver] = useState(false);
+  const [privBusy, setPrivBusy] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -75,6 +76,30 @@ export default function TiendaPage() {
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
   }, [canEditBanner, bannerEdit]);
+
+  async function togglePrivate() {
+    const next = !data?.seller?.storePrivate;
+    setPrivBusy(true);
+    try {
+      const r = await fetch(`/api/stores/${id}/privacy`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ private: next }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j?.error || "No se pudo cambiar");
+      setData((d) => (d ? { ...d, seller: { ...d.seller, storePrivate: j.storePrivate } } : d));
+      setToast({
+        text: next ? "Perfil privado: solo entra quien tenga el link o el QR." : "Perfil público: tu contenido vuelve a aparecer en Riftea.",
+        ok: true,
+      });
+    } catch (e) {
+      setToast({ text: e.message, ok: false });
+    } finally {
+      setPrivBusy(false);
+      setTimeout(() => setToast(null), 3500);
+    }
+  }
 
   async function saveBanner(remove = false) {
     setBannerBusy(true);
@@ -227,6 +252,30 @@ export default function TiendaPage() {
                 <span>En Riftea desde {new Date(s.memberSince).toLocaleDateString("es-AR", { month: "long", year: "numeric" })}</span>
               )}
             </div>
+            {canEditBanner && (
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={!!s.storePrivate}
+                  onClick={togglePrivate}
+                  disabled={privBusy}
+                  className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-semibold ring-1 disabled:opacity-50 ${
+                    s.storePrivate ? "bg-violet-600 text-white ring-violet-600" : "bg-card text-fg ring-line hover:bg-hover"
+                  }`}
+                >
+                  <span className={`relative inline-block h-4 w-7 rounded-full ${s.storePrivate ? "bg-white/40" : "bg-line"}`}>
+                    <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-all ${s.storePrivate ? "left-3.5" : "left-0.5"}`} />
+                  </span>
+                  {s.storePrivate ? "🔒 Perfil privado" : "🌐 Perfil público"}
+                </button>
+                <span className="text-muted">
+                  {s.storePrivate
+                    ? "No aparece en el marketplace, sorteos ni inicio. Se entra solo con tu link o QR."
+                    : "Tu contenido y tus sorteos aparecen en todo Riftea."}
+                </span>
+              </div>
+            )}
           </div>
           {isMine && (
             <div className="flex gap-2 sm:pt-[4.75rem]">

@@ -50,7 +50,7 @@ export async function GET(req) {
 
     // Catálogo público: solo listados públicos + APROBADOS + estados visibles
     const where = {
-      ...(withHidden ? {} : { isPrivate: false }),
+      ...(withHidden ? {} : { isPrivate: false, owner: { storePrivate: false } }),
       listingStatus: 'APPROVED',
       status: { in: STATUS_BY_SHOW[show] },
       ...(qRaw

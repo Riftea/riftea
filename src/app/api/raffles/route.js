@@ -498,6 +498,8 @@ export async function GET(request) {
       // Listado público (Explorar): solo rifas no privadas y APROBADAS
       where.isPrivate = false;
       where.listingStatus = "APPROVED";
+      // Perfiles privados: sus sorteos no salen en los listados (solo por link)
+      if (!ownerIdParam) where.owner = { storePrivate: false };
 
       if (!status) {
         where.status = { in: ["PUBLISHED", "ACTIVE", "READY_TO_DRAW", "FINISHED", "COMPLETED"] };

@@ -119,6 +119,7 @@ export async function GET(req) {
           role: true,
           isActive: true,
           isVerified: true,
+          storePrivate: true,
           dni: true,
           payoutAccount: true,
           createdAt: true,

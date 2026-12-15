@@ -502,6 +502,14 @@ export default function UsuariosAdminPage() {
                           <div className="text-fg flex items-center gap-1.5">
                             {u.name || "Sin nombre"}
                             {u.isVerified && <VerifiedBadge compact />}
+                            {u.storePrivate && (
+                              <span className="rounded-full bg-hover px-2 py-0.5 text-[11px] font-semibold text-muted" title="Perfil privado: no sale en los listados, solo por link">
+                                🔒 Privado
+                              </span>
+                            )}
+                            <a href={`/tienda/${u.id}`} target="_blank" rel="noopener noreferrer" className="text-[11px] text-violet-600 dark:text-violet-300 hover:underline">
+                              Ver tienda ↗
+                            </a>
                           </div>
                           <div className="text-xs text-muted mt-0.5 break-all">{u.email}</div>
                           <div className="text-[11px] text-subtle mt-0.5 break-all">ID: {u.id}</div>
