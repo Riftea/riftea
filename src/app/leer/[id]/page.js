@@ -3,6 +3,7 @@
 // En el celular vertical muestra una hoja; acostado (o en compu) muestra el libro abierto.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import DrawPage, { drawKey } from "@/components/reader/DrawPage";
 import { getDraft } from "@/lib/draft-store";
@@ -19,7 +20,11 @@ export default function LeerPage() {
   const renderedRef = useRef(new Map()); // índice → ancho con el que se dibujó
   const pagesRef = useRef([]);
   const sizeRef = useRef({ w: 0, h: 0 });
-  const currentRef = useRef(0);
+  const currentRef = useRef(0); // índice que maneja page-flip (en libro abierto, la hoja izquierda)
+  const exactRef = useRef(0); // la hoja exacta que estaba mirando (para no perderla al girar)
+  const spreadRef = useRef(false);
+  const { data: session } = useSession();
+  const userId = session?.user?.id || "";
 
   const [meta, setMeta] = useState(null); // { title }
   const [error, setError] = useState("");
@@ -28,6 +33,10 @@ export default function LeerPage() {
   const [spread, setSpread] = useState(false);
   const [loadingPdf, setLoadingPdf] = useState(true);
   const [drawIndex, setDrawIndex] = useState(null); // hoja abierta en modo actividad
+  const drawIndexRef = useRef(null);
+  useEffect(() => {
+    drawIndexRef.current = drawIndex;
+  }, [drawIndex]);
 
   // 1) Pedir el link temporal y abrir el PDF
   useEffect(() => {
@@ -79,7 +88,7 @@ export default function LeerPage() {
     canvas.style.display = "block";
     await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
     // Lo que el chico dibujó en esa hoja (si hay), encima
-    const ink = await getDraft(drawKey(id, i));
+    const ink = await getDraft(drawKey(userId, id, i));
     if (ink?.png instanceof Blob) {
       const bmp = await createImageBitmap(ink.png).catch(() => null);
       if (bmp) canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
@@ -87,11 +96,19 @@ export default function LeerPage() {
     if (renderedRef.current.get(i) !== targetW) return; // llegó tarde: ya cambió el tamaño
     el.querySelector(".pg-canvas")?.replaceChildren(canvas);
     el.querySelector(".pg-wait")?.remove();
-  }, [id]);
+  }, [id, userId]);
 
+  // Dibuja las hojas cercanas y libera las lejanas (libros de cientos de hojas)
   const renderAround = useCallback(
     (i) => {
       for (let k = i - 2; k <= i + 4; k++) renderPage(k);
+      for (const k of [...renderedRef.current.keys()]) {
+        if (k < i - 8 || k > i + 10) {
+          renderedRef.current.delete(k);
+          const el = pagesRef.current[k];
+          el?.querySelector(".pg-canvas")?.replaceChildren();
+        }
+      }
     },
     [renderPage]
   );
@@ -117,8 +134,9 @@ export default function LeerPage() {
     sizeRef.current = { w: pw, h: ph };
     renderedRef.current = new Map();
     setSpread(twoPages);
+    spreadRef.current = twoPages;
 
-    const keep = currentRef.current;
+    const keep = exactRef.current;
     try { flipRef.current?.destroy(); } catch {}
     flipRef.current = null;
 
@@ -148,18 +166,22 @@ export default function LeerPage() {
       maxShadowOpacity: 0.45,
       flippingTime: 650,
       mobileScrollSupport: false,
-      showPageCorners: true,
+      showPageCorners: twoPages,
+      // En una hoja el gesto lo manejamos nosotros (el de page-flip no pasa hacia adelante)
+      useMouseEvents: twoPages,
     });
     flip.loadFromHTML(pages);
     flip.on("flip", (e) => {
       currentRef.current = e.data;
+      exactRef.current = e.data;
       setCurrent(e.data);
       renderAround(e.data);
     });
     flipRef.current = flip;
     if (keep > 0) flip.turnToPage(Math.min(keep, doc.numPages - 1));
-    setCurrent(flip.getCurrentPageIndex());
-    renderAround(flip.getCurrentPageIndex());
+    currentRef.current = flip.getCurrentPageIndex();
+    setCurrent(currentRef.current);
+    renderAround(currentRef.current);
   }, [renderAround]);
 
   useEffect(() => {
@@ -178,6 +200,38 @@ export default function LeerPage() {
       window.removeEventListener("orientationchange", onResize);
     };
   }, [numPages, build]);
+
+  // Deslizar para pasar la hoja en modo una hoja
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || !numPages) return;
+    let start = null;
+    const onDown = (e) => {
+      if (spreadRef.current || drawIndexRef.current !== null) return;
+      start = { x: e.clientX, y: e.clientY, t: Date.now() };
+    };
+    const onUp = (e) => {
+      if (!start) return;
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
+      const fast = Date.now() - start.t < 800;
+      start = null;
+      const flip = flipRef.current;
+      if (!flip || Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2 || !fast) return;
+      if (flip.getState?.() === "flipping") return;
+      if (dx < 0) flip.flipNext();
+      else flip.flipPrev();
+    };
+    const cancel = () => (start = null);
+    stage.addEventListener("pointerdown", onDown, true);
+    stage.addEventListener("pointerup", onUp, true);
+    stage.addEventListener("pointercancel", cancel, true);
+    return () => {
+      stage.removeEventListener("pointerdown", onDown, true);
+      stage.removeEventListener("pointerup", onUp, true);
+      stage.removeEventListener("pointercancel", cancel, true);
+    };
+  }, [numPages]);
 
   // Flechas del teclado
   useEffect(() => {
@@ -206,14 +260,18 @@ export default function LeerPage() {
     <div className="fixed inset-0 z-[60] flex flex-col bg-[#2a2433] text-white select-none">
       {/* Barra superior */}
       <div className="rf-top flex items-center gap-2 px-3 py-2 bg-black/30 backdrop-blur">
-        <Link href="/mis-compras" className="rounded-lg px-2.5 py-1.5 text-sm hover:bg-white/10" aria-label="Volver">
+        <button
+          onClick={() => (window.history.length > 1 ? router.back() : router.push("/mis-compras"))}
+          className="rounded-lg px-2.5 py-1.5 text-sm hover:bg-white/10"
+          aria-label="Volver"
+        >
           ←
-        </Link>
+        </button>
         <div className="min-w-0 flex-1 truncate text-sm font-semibold">{meta?.title || "Cargando…"}</div>
         {numPages > 0 && <div className="shrink-0 text-xs tabular-nums text-white/70">{pageLabel}</div>}
         {numPages > 0 && (
           <button
-            onClick={() => setDrawIndex(current)}
+            onClick={() => setDrawIndex(exactRef.current)}
             className="shrink-0 rounded-lg bg-orange-500 hover:bg-orange-600 px-3 py-1.5 text-sm font-semibold"
             title="Dibujar y escribir sobre la hoja"
           >
@@ -270,6 +328,7 @@ export default function LeerPage() {
       {drawIndex !== null && pdfRef.current && (
         <DrawPage
           doc={pdfRef.current}
+          userId={userId}
           productId={id}
           title={meta?.title}
           index={drawIndex}
@@ -281,9 +340,11 @@ export default function LeerPage() {
             // Volver al libro en esa hoja y redibujar con lo hecho
             renderedRef.current = new Map();
             try { flipRef.current?.turnToPage(at); } catch {}
-            currentRef.current = at;
-            setCurrent(at);
-            renderAround(at);
+            exactRef.current = at;
+            const shown = flipRef.current?.getCurrentPageIndex?.() ?? at;
+            currentRef.current = shown;
+            setCurrent(shown);
+            renderAround(shown);
           }}
         />
       )}

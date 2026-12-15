@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getDraft, saveDraft, deleteDraft } from "@/lib/draft-store";
 
 export const OVERLAY_W = 1240; // resolución fija del dibujo (se adapta a cualquier pantalla)
-export const drawKey = (productId, i) => `dibujo:${productId}:${i}`;
+// Por usuario y por libro: en un dispositivo compartido cada cuenta ve solo lo suyo
+export const drawKey = (userId, productId, i) => `dibujo:${userId || "anon"}:${productId}:${i}`;
 
 const COLORS = ["#111827", "#e11d48", "#f97316", "#facc15", "#16a34a", "#2563eb", "#9333ea", "#a16207"];
 const SIZES = [
@@ -14,7 +15,7 @@ const SIZES = [
   { v: 28, label: "Grueso" },
 ];
 
-export default function DrawPage({ doc, productId, index, numPages, onIndex, onClose, title }) {
+export default function DrawPage({ doc, userId, productId, index, numPages, onIndex, onClose, title }) {
   const stageRef = useRef(null);
   const bgRef = useRef(null);
   const inkRef = useRef(null);
@@ -38,7 +39,8 @@ export default function DrawPage({ doc, productId, index, numPages, onIndex, onC
     if (!st) return;
     const W = st.clientWidth;
     const H = st.clientHeight;
-    const w = Math.floor(zoom ? W - 4 : Math.min(W, H * aspect));
+    const fitW = Math.min(W, H * aspect);
+    const w = Math.floor(zoom ? Math.max(W - 4, fitW * 1.8) : fitW);
     setBox({ w, h: Math.floor(w / aspect) });
   }, [aspect, zoom]);
 
@@ -76,12 +78,12 @@ export default function DrawPage({ doc, productId, index, numPages, onIndex, onC
     if (!c) return;
     c.width = OVERLAY_W;
     c.height = overlayH;
-    const ctx = c.getContext("2d");
+    const ctx = c.getContext("2d", { willReadFrequently: true });
     ctx.clearRect(0, 0, c.width, c.height);
     history.current = [];
     setCanUndo(false);
     let alive = true;
-    getDraft(drawKey(productId, index)).then((d) => {
+    getDraft(drawKey(userId, productId, index)).then((d) => {
       if (!alive || !(d?.png instanceof Blob)) return;
       const img = new Image();
       img.onload = () => {
@@ -93,14 +95,14 @@ export default function DrawPage({ doc, productId, index, numPages, onIndex, onC
     return () => {
       alive = false;
     };
-  }, [productId, index, overlayH, box.w > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [userId, productId, index, overlayH, box.w > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const persist = useCallback(() => {
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      inkRef.current?.toBlob((png) => png && saveDraft(drawKey(productId, index), { png }), "image/png");
+      inkRef.current?.toBlob((png) => png && saveDraft(drawKey(userId, productId, index), { png }), "image/png");
     }, 400);
-  }, [productId, index]);
+  }, [userId, productId, index]);
 
   const point = (e) => {
     const r = inkRef.current.getBoundingClientRect();
@@ -170,7 +172,7 @@ export default function DrawPage({ doc, productId, index, numPages, onIndex, onC
     history.current.push(c.getContext("2d").getImageData(0, 0, c.width, c.height));
     setCanUndo(true);
     c.getContext("2d").clearRect(0, 0, c.width, c.height);
-    deleteDraft(drawKey(productId, index));
+    deleteDraft(drawKey(userId, productId, index));
   };
 
   const exportImage = async () => {
@@ -207,13 +209,13 @@ export default function DrawPage({ doc, productId, index, numPages, onIndex, onC
   return (
     <div className="absolute inset-0 z-10 flex flex-col bg-[#2a2433]">
       {/* Herramientas */}
-      <div className="flex items-center gap-1.5 overflow-x-auto px-2 py-1.5 bg-black/35 [scrollbar-width:none]">
+      <div className="flex flex-wrap items-center justify-center gap-1.5 px-2 py-1.5 bg-black/35">
         <button onClick={onClose} className={toolBtn(false)} title="Volver al libro">📖</button>
-        <span className="mx-1 h-6 w-px bg-white/20 shrink-0" />
+        <span className="mx-0.5 h-6 w-px bg-white/20 shrink-0 hidden sm:block" />
         <button onClick={() => setTool("pen")} className={toolBtn(tool === "pen")} title="Lápiz">✏️</button>
         <button onClick={() => setTool("marker")} className={toolBtn(tool === "marker")} title="Resaltador">🖍️</button>
         <button onClick={() => setTool("eraser")} className={toolBtn(tool === "eraser")} title="Goma">🧽</button>
-        <span className="mx-1 h-6 w-px bg-white/20 shrink-0" />
+        <span className="mx-0.5 h-6 w-px bg-white/20 shrink-0 hidden sm:block" />
         {COLORS.map((c) => (
           <button
             key={c}
@@ -226,13 +228,13 @@ export default function DrawPage({ doc, productId, index, numPages, onIndex, onC
             aria-label={`Color ${c}`}
           />
         ))}
-        <span className="mx-1 h-6 w-px bg-white/20 shrink-0" />
+        <span className="mx-0.5 h-6 w-px bg-white/20 shrink-0 hidden sm:block" />
         {SIZES.map((s) => (
           <button key={s.v} onClick={() => setSize(s.v)} className={toolBtn(size === s.v)} title={s.label}>
             <span className="rounded-full bg-current" style={{ width: Math.max(4, s.v / 2), height: Math.max(4, s.v / 2) }} />
           </button>
         ))}
-        <span className="mx-1 h-6 w-px bg-white/20 shrink-0" />
+        <span className="mx-0.5 h-6 w-px bg-white/20 shrink-0 hidden sm:block" />
         <button
           onClick={() => {
             const z = !zoom;
@@ -247,7 +249,7 @@ export default function DrawPage({ doc, productId, index, numPages, onIndex, onC
         {zoom && (
           <button onClick={() => setTool("hand")} className={toolBtn(tool === "hand")} title="Mover la hoja">✋</button>
         )}
-        <span className="mx-1 h-6 w-px bg-white/20 shrink-0" />
+        <span className="mx-0.5 h-6 w-px bg-white/20 shrink-0 hidden sm:block" />
         <button onClick={undo} disabled={!canUndo} className={`${toolBtn(false)} disabled:opacity-30`} title="Deshacer">↶</button>
         <button onClick={clearAll} className={toolBtn(false)} title="Borrar la hoja">🗑️</button>
         <button onClick={exportImage} className={`${toolBtn(false)} whitespace-nowrap`} title="Guardar como imagen">💾 Imagen</button>
@@ -256,7 +258,7 @@ export default function DrawPage({ doc, productId, index, numPages, onIndex, onC
       {/* Hoja */}
       <div
         ref={stageRef}
-        className={`relative flex-1 min-h-0 m-2 flex justify-center ${zoom ? "items-start overflow-y-auto overscroll-contain" : "items-center"}`}
+        className={`relative flex-1 min-h-0 m-2 flex ${zoom ? "items-start justify-start overflow-auto overscroll-contain" : "items-center justify-center"}`}
       >
         {box.w > 0 && (
           <div className="relative bg-white shadow-2xl shrink-0" style={{ width: box.w, height: box.h }}>
@@ -265,7 +267,7 @@ export default function DrawPage({ doc, productId, index, numPages, onIndex, onC
               ref={inkRef}
               className="absolute inset-0 h-full w-full"
               style={{
-                touchAction: tool === "hand" ? "pan-y" : "none",
+                touchAction: tool === "hand" ? "pan-x pan-y" : "none",
                 cursor: tool === "hand" ? "grab" : tool === "eraser" ? "cell" : "crosshair",
               }}
               onPointerDown={down}
