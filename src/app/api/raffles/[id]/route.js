@@ -77,6 +77,13 @@ export async function GET(_req, ctx) {
         ownerId: true,
         isPrivate: true,
 
+        // sorteo verificable (datos públicos)
+        drawAt: true,
+        drawnAt: true,
+        drandRound: true,
+        drandRandomness: true,
+        drawMethod: true,
+
         // sorteo en loop
         loopTotal: true,
         loopIndex: true,

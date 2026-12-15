@@ -7,6 +7,7 @@ import { useSession, signIn } from "next-auth/react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
+import RaffleVerify from "@/components/raffle/RaffleVerify";
 import Image from "next/image";
 import ParticipateModal from "@/components/raffle/ParticipateModal";
 import ShareButton from "@/components/ui/ShareButton";
@@ -1107,6 +1108,11 @@ export default function SorteoPage() {
             </div>
             )}
 
+            {/* Cómo se elige al ganador + comprobación */}
+            <div id="como-se-sortea" className="col-span-12 order-4 scroll-mt-24">
+              <RaffleVerify raffle={raffle} participants={participants} />
+            </div>
+
             {/* Derecha: Estado + progreso + CTA + info */}
             <div className="col-span-12 lg:col-span-6 order-2 flex flex-col">
               <div className="flex-1 flex flex-col rounded-2xl p-5 bg-gradient-to-b from-white to-cyan-50/60 dark:from-[#161a33]/90 dark:to-[#121528]/90 ring-1 ring-cyan-500/30 dark:ring-cyan-300/25 dark:shadow-[0_0_40px_-12px_rgba(34,211,238,0.45)]">
@@ -1284,7 +1290,7 @@ export default function SorteoPage() {
                     <span className="w-6 text-center">🎲</span>
                     <span className="text-fg">
                       {maxParticipants ? `Se sortea solo al llegar a ${maxParticipants} tickets` : "Se sortea solo al completarse"}
-                      <span className="block text-xs text-muted">Con azar público verificable (drand)</span>
+                      <a href="#como-se-sortea" className="block text-xs text-violet-700 dark:text-violet-300 hover:underline">Con azar público verificable · cómo funciona ↓</a>
                     </span>
                   </li>
                   {typeof raffle?.freeShipping === "boolean" && (
