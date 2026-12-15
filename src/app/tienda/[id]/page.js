@@ -90,7 +90,7 @@ export default function TiendaPage() {
       if (!r.ok) throw new Error(j?.error || "No se pudo cambiar");
       setData((d) => (d ? { ...d, seller: { ...d.seller, storePrivate: j.storePrivate } } : d));
       setToast({
-        text: next ? "Perfil privado: solo entra quien tenga el link o el QR." : "Perfil público: tu contenido vuelve a aparecer en Riftea.",
+        text: next ? "Privado: solo entra quien tenga el link o el QR." : "Público: tu contenido vuelve a aparecer en Riftea.",
         ok: true,
       });
     } catch (e) {
@@ -267,7 +267,7 @@ export default function TiendaPage() {
                   <span className={`relative inline-block h-4 w-7 rounded-full ${s.storePrivate ? "bg-white/40" : "bg-line"}`}>
                     <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-all ${s.storePrivate ? "left-3.5" : "left-0.5"}`} />
                   </span>
-                  {s.storePrivate ? "🔒 Perfil privado" : "🌐 Perfil público"}
+                  {s.storePrivate ? "🔒 Privado" : "🌐 Público"}
                 </button>
                 <span className="text-muted">
                   {s.storePrivate
