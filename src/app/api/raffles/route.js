@@ -3,6 +3,7 @@ export const runtime = 'nodejs';
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { SERVICE_CATEGORY, parseServiceZone } from "@/lib/service-zone";
 import { checkPromo, consumePromo, describePromo } from "@/services/promo.service";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
@@ -167,6 +168,13 @@ export async function POST(request) {
       category,
       prizeCategory,
 
+      // ⏱ Fecha límite que se sortea igual / 📍 zona del servicio
+      drawAtDeadline,
+      serviceZone,
+      serviceLat,
+      serviceLng,
+      serviceRadiusKm,
+
       // Visibilidad actual (checkbox): true = NO LISTADO (por link), false = LISTADO (público, requiere aprobación)
       isPrivate,
 
@@ -291,6 +299,23 @@ export async function POST(request) {
       loopTotalInt = n > 1 ? n : null;
     }
 
+    // ⏱ "Me arriesgo": necesita fecha límite
+    const drawAtDeadlineFlag = Boolean(drawAtDeadline);
+    if (drawAtDeadlineFlag && !processedEndDate) {
+      return NextResponse.json(
+        { error: "Elegí la fecha y hora en que se sortea.", code: "VALIDATION_ERROR" },
+        { status: 400 }
+      );
+    }
+
+    // 📍 Servicios: zona obligatoria
+    let zoneData = {};
+    if (normalizedCategory === SERVICE_CATEGORY) {
+      const z = parseServiceZone({ serviceZone, serviceLat, serviceLng, serviceRadiusKm });
+      if (!z.ok) return NextResponse.json({ error: z.error, code: "VALIDATION_ERROR" }, { status: 400 });
+      zoneData = z.data;
+    }
+
     // Estado de sorteo
     const initialStatus = processedStartDate ? "PUBLISHED" : "ACTIVE";
     // Todo sorteo nuevo (público o por link) queda EN REVISIÓN hasta que un admin lo apruebe.
@@ -320,7 +345,9 @@ export async function POST(request) {
           isPrivate: isPrivateFlag,
           listingStatus,
           // persistencia nueva:
-          freeShipping: Boolean(freeShipping),
+          freeShipping: normalizedCategory === SERVICE_CATEGORY ? false : Boolean(freeShipping),
+          drawAtDeadline: drawAtDeadlineFlag,
+          ...zoneData,
           minTicketsPerParticipant: minTicketsPP,
           minTicketsIsMandatory: isMandatory,
           ...(loopTotalInt ? { loopTotal: loopTotalInt, loopIndex: 1 } : {}),

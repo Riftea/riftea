@@ -9,6 +9,7 @@
 //    salteando a quien ya haya perdido su turno.
 
 import { credit } from "@/services/wallet.service";
+import { POT_CONTRIBUTION_PER_TICKET } from "@/lib/ticket.server";
 import crypto from "node:crypto";
 import prisma from "@/lib/prisma";
 
@@ -184,6 +185,18 @@ export async function claimPrize(claimId, userId, { now = new Date() } = {}) {
 }
 
 /**
+ * Lo que se libera al organizador. Normal: el valor del premio (el cupo lo cubre).
+ * "Me arriesgo" (sorteado en la fecha límite): solo lo recaudado, sin pasar el valor del premio.
+ */
+export function collectedForPrizeCents(raffle) {
+  const full = raffle.prizeValue * 100;
+  if (!raffle.drawAtDeadline) return full;
+  const perTicket = raffle.potContributionPerTicket ?? POT_CONTRIBUTION_PER_TICKET;
+  const parts = raffle._count?.participations ?? 0;
+  return Math.min(full, Math.round(parts * perTicket * 100));
+}
+
+/**
  * El organizador (o un admin) carga la palabra clave del ganador.
  * Si es correcta: DELIVERED y se libera lo recaudado.
  */
@@ -191,7 +204,13 @@ export async function deliverPrize(claimId, { actorId, isAdmin = false, keyword,
   const claim = await prisma.prizeClaim.findUnique({
     where: { id: claimId },
     include: {
-      raffle: { select: { id: true, title: true, ownerId: true, prizeValue: true, owner: { select: { role: true } } } },
+      raffle: {
+        select: {
+          id: true, title: true, ownerId: true, prizeValue: true, owner: { select: { role: true } },
+          drawAtDeadline: true, potContributionPerTicket: true,
+          _count: { select: { participations: { where: { isActive: true } } } },
+        },
+      },
     },
   });
   if (!claim) throw new Error("CLAIM_NOT_FOUND");
@@ -233,7 +252,7 @@ export async function deliverPrize(claimId, { actorId, isAdmin = false, keyword,
         db: tx,
         userId: claim.raffle.ownerId,
         kind: "PRIZE",
-        amountCents: claim.raffle.prizeValue * 100,
+        amountCents: collectedForPrizeCents(claim.raffle),
         sourceId: claim.raffleId,
         note: `Premio entregado: ${claim.raffle.title}`,
         now,

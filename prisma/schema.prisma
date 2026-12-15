@@ -158,6 +158,13 @@ model Raffle {
 
   // Código amigo: aporte por ticket propio de este sorteo (null = el general)
   potContributionPerTicket Int?    @map("pot_contribution_per_ticket")
+  // ⏱ Fecha límite "me arriesgo": al llegar endsAt se sortea con los que haya (mín. 2) y el organizador cobra lo recaudado
+  drawAtDeadline Boolean @default(false) @map("draw_at_deadline")
+  // 📍 Premio de tipo servicio: zona aproximada donde se presta (centro + radio). Al público se le muestra redondeada.
+  serviceZone     String? @map("service_zone")
+  serviceLat      Float?  @map("service_lat")
+  serviceLng      Float?  @map("service_lng")
+  serviceRadiusKm Int?    @map("service_radius_km")
   promoCodeId              String? @map("promo_code_id")
   drawAt         DateTime? @map("draw_at")
   drawSeedHash   String?   @map("draw_seed_hash")

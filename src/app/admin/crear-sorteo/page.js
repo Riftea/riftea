@@ -8,6 +8,7 @@ import { useSession, signIn } from "next-auth/react";
 import useRaffleConfig from "@/hooks/useRaffleConfig";
 import Image from "next/image";
 import DateTimePicker from "@/components/ui/DateTimePicker";
+import { ServiceZonePicker } from "@/components/ui/ServiceZone";
 
 /* =======================
    Zona horaria (AR)
@@ -155,8 +156,10 @@ function TermsModal({ open, onClose }) {
           <p><b>3. Participación.</b> Se participa con tickets obtenidos al comprar productos digitales en Riftea. Cada ticket es una chance. Una persona no puede tener más del 50% de los tickets de un sorteo.</p>
           <p><b>4. Identidad.</b> Para participar se pide el DNI una sola vez. El ganador debe coincidir con ese DNI para recibir el premio.</p>
           <p><b>5. Sorteo.</b> Se hace automáticamente cuando se completa el cupo, con azar público (drand) verificable por cualquiera. El orden completo queda publicado.</p>
+          <p><b>5 bis. Sorteo en una fecha (“me arriesgo”).</b> Si el organizador eligió una fecha, a esa hora se sortea con las participaciones que haya (mínimo 2), aunque no se complete el cupo. El organizador entrega el premio completo y cobra solo lo recaudado. Con menos de 2 participaciones el sorteo se cancela y los tickets vuelven a sus dueños.</p>
           <p><b>6. Reclamo del premio.</b> El ganador tiene 20 días para tocar “Reclamar”. Si no lo hace, el premio pasa al siguiente del ranking.</p>
           <p><b>7. Entrega.</b> El organizador se contacta con el ganador y entrega el premio. Lo recaudado para el premio se libera al organizador cuando confirma la entrega con la palabra clave del ganador.</p>
+          <p><b>7 bis. Servicios.</b> Si el premio es un servicio, el organizador indica la zona donde lo presta. Si el ganador está fuera de esa zona y el organizador considera que no es viable prestarlo, puede entregarle en su lugar el valor del premio en dinero, coordinándolo con el ganador.</p>
           <p><b>8. Vencimiento o cancelación.</b> Si el sorteo vence sin completar el cupo o se cancela, los tickets vuelven a sus dueños para usarlos en otro sorteo.</p>
           <p><b>9. Premios prohibidos.</b> No se admiten premios prohibidos por ley, armas, sustancias controladas, dinero en efectivo ni nada que requiera habilitación que el organizador no tenga.</p>
           <p><b>10. Anulación.</b> Riftea puede suspender o anular un sorteo ante irregularidades, datos falsos o incumplimiento de estas bases.</p>
@@ -217,6 +220,9 @@ export default function CrearSorteoAdminPage() {
 
   // FIN: sigue siendo datetime-local (AR)
   const [endsAt, setEndsAt] = useState(""); // "YYYY-MM-DDTHH:mm" (AR)
+  const [endMode, setEndMode] = useState("full"); // "full" | "deadline" (me arriesgo)
+  // 📍 Servicios: zona donde se presta
+  const [serviceArea, setServiceArea] = useState(null); // { zone, lat, lng, radiusKm }
 
   // Video YouTube (opcional)
   const [youtubeUrl, setYoutubeUrl] = useState("");
@@ -343,6 +349,12 @@ export default function CrearSorteoAdminPage() {
       } else {
         return "La fecha de inicio no puede ser anterior a hoy (Hora AR).";
       }
+    }
+
+    if (endMode === "deadline" && !endsAt) return "Elegí el día y la hora en que se sortea.";
+    if (category === "Servicios") {
+      if (!serviceArea?.zone || serviceArea.zone.trim().length < 3) return "Escribí la zona donde prestás el servicio.";
+      if (serviceArea.lat == null) return "Marcá en el mapa dónde prestás el servicio.";
     }
 
     // FIN: debe ser futuro y si hay inicio futuro, fin > inicio
@@ -510,6 +522,10 @@ export default function CrearSorteoAdminPage() {
         ...(finalImageUrl && { imageUrl: finalImageUrl }),
         ...(startsAtUtcISO != null ? { startsAt: startsAtUtcISO } : {}), // solo si hay fecha futura
         ...(endsAtUtcISO && { endsAt: endsAtUtcISO }),
+        drawAtDeadline: endMode === "deadline",
+        ...(category === "Servicios" && serviceArea
+          ? { serviceZone: serviceArea.zone, serviceLat: serviceArea.lat, serviceLng: serviceArea.lng, serviceRadiusKm: serviceArea.radiusKm || 10 }
+          : {}),
         ...(category && { prizeCategory: category }), // ✅ categoría como metadato
         ...(promo ? { promoCode: promo.code } : {}),
         ...(youtubeUrl.trim() && { youtubeUrl: youtubeUrl.trim() }),
@@ -680,6 +696,19 @@ export default function CrearSorteoAdminPage() {
                   required
                   title={!title.trim() ? "Completá el título" : undefined}
                 />
+              </div>
+
+              {/* Imagen: un solo cuadro (clic, soltar, pegar) y encuadre arrastrando */}
+              <div>
+                <ImageFramer
+                  disabled={loading}
+                  onChange={(f) => {
+                    setFile(f || null);
+                    setCroppedDataUrl("");
+                  }}
+                />
+                {imageError && <p className="mt-2 text-sm text-red-700 dark:text-red-300">{imageError}</p>}
+                {uploading && <p className="mt-2 text-xs text-muted">Subiendo y optimizando imagen…</p>}
               </div>
 
               {/* Descripción */}
@@ -875,8 +904,11 @@ export default function CrearSorteoAdminPage() {
 
               {/* 🚚 Envío / Entrega (un servicio no se envía: se coordina con el ganador) */}
               {category === "Servicios" ? (
-                <div className="rounded-xl border border-line bg-hover px-4 py-3 text-sm">
-                  <b>🤝 Servicio:</b> día, hora y lugar se coordinan con el ganador. Aclaralo en la descripción: <b>en qué zona lo prestás</b>, cuánto dura y hasta cuándo se puede usar.
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-line bg-hover px-4 py-3 text-sm">
+                    <b>🤝 Servicio:</b> día y hora se coordinan con el ganador. En la descripción contá cuánto dura y hasta cuándo se puede usar.
+                  </div>
+                  <ServiceZonePicker value={serviceArea} onChange={setServiceArea} disabled={loading} />
                 </div>
               ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1011,18 +1043,49 @@ export default function CrearSorteoAdminPage() {
                 </div>
               )}
 
-              {/* FIN */}
+              {/* FIN: al completar el cupo o fecha límite ("me arriesgo") */}
               <div>
-                <label className="block text-sm font-medium text-fg mb-2">Día y hora de finalización (opcional)</label>
-                <DateTimePicker
-                  value={endsAt}
-                  onChange={setEndsAt}
-                  min={startMode === "scheduled" && startsDate && startsTime ? `${startsDate}T${startsTime}` : minEndInputAR}
-                  disabled={loading}
-                  placeholder="Sin fecha: termina al completar el cupo"
-                />
-                <p className="text-xs text-muted mt-2">Tiene que ser después del inicio.</p>
+                <label className="block text-sm font-medium text-fg mb-2">¿Cuándo se sortea?</label>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { v: "full", t: "🎯 Al completar el cupo", d: "Seguro: se sortea cuando se llena" },
+                    { v: "deadline", t: "⏱ En una fecha", d: "Me arriesgo: se sortea aunque no se llene" },
+                  ].map((o) => (
+                    <button
+                      key={o.v}
+                      type="button"
+                      onClick={() => {
+                        setEndMode(o.v);
+                        if (o.v === "full") setEndsAt("");
+                      }}
+                      className={`rounded-xl border px-4 py-3 text-left transition ${
+                        endMode === o.v ? "border-orange-500 bg-orange-500/15 text-fg" : "border-line bg-hover text-muted hover:bg-hover"
+                      }`}
+                    >
+                      <div className="font-semibold">{o.t}</div>
+                      <div className="text-xs opacity-80">{o.d}</div>
+                    </button>
+                  ))}
+                </div>
               </div>
+
+              {endMode === "deadline" && (
+                <div>
+                  <label className="block text-sm font-medium text-fg mb-2">Día y hora del sorteo</label>
+                  <DateTimePicker
+                    value={endsAt}
+                    onChange={setEndsAt}
+                    min={startMode === "scheduled" && startsDate && startsTime ? `${startsDate}T${startsTime}` : minEndInputAR}
+                    disabled={loading}
+                    placeholder="Tocá para elegir cuándo se sortea"
+                  />
+                  <div className="mt-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-fg">
+                    <b>Te arriesgás:</b> si a esa hora no se completó el cupo, se sortea igual con los que haya (mínimo 2) y
+                    cobrás solo lo recaudado{POT_CONTRIBUTION_CLIENT ? <> (<b>{moneyFmt.format(POT_CONTRIBUTION_CLIENT)}</b> por ticket)</> : null}, aunque no
+                    cubra el valor del premio. El premio se entrega completo igual. Con menos de 2 participaciones se cancela y los tickets vuelven.
+                  </div>
+                </div>
+              )}
 
               {/* Video YouTube (opcional) */}
               <div>
@@ -1064,19 +1127,6 @@ export default function CrearSorteoAdminPage() {
                     </p>
                   </div>
                 )}
-              </div>
-
-              {/* Imagen: un solo cuadro (clic, soltar, pegar) y encuadre arrastrando */}
-              <div>
-                <ImageFramer
-                  disabled={loading}
-                  onChange={(f) => {
-                    setFile(f || null);
-                    setCroppedDataUrl("");
-                  }}
-                />
-                {imageError && <p className="mt-2 text-sm text-red-700 dark:text-red-300">{imageError}</p>}
-                {uploading && <p className="mt-2 text-xs text-muted">Subiendo y optimizando imagen…</p>}
               </div>
 
               {/* Términos */}

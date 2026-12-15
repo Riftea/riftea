@@ -316,6 +316,7 @@ export async function cleanupExpiredRafflesJob(_job) {
       where: {
         endsAt: { lt: now },
         winnerParticipationId: null,
+        drawAtDeadline: false, // los "me arriesgo" se sortean (ver expiry.service)
         status: { in: ["PUBLISHED", "ACTIVE", "READY_TO_DRAW"] },
       },
       select: { id: true, title: true, endsAt: true },

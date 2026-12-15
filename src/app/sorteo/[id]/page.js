@@ -12,6 +12,8 @@ import FitImage from "@/components/ui/FitImage";
 import Image from "next/image";
 import ParticipateModal from "@/components/raffle/ParticipateModal";
 import ShareButton from "@/components/ui/ShareButton";
+import dynamic from "next/dynamic";
+const ServiceZoneMap = dynamic(() => import("@/components/ui/ServiceZone").then((m) => m.ServiceZoneMap), { ssr: false });
 
 /* ======================= Helpers ======================= */
 
@@ -203,6 +205,40 @@ function FancyProgress({ current = 0, target = 1 }) {
           to   { background-position: 16px 0; }
         }
       `}</style>
+    </div>
+  );
+}
+
+/* ======================= Barra de tiempo ("me arriesgo") ======================= */
+// Avanza de a 15 minutos hasta la hora del sorteo.
+function TimeProgress({ start, end }) {
+  const STEP = 15 * 60 * 1000;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 60 * 1000);
+    return () => clearInterval(t);
+  }, []);
+  const s = new Date(start).getTime();
+  const e = new Date(end).getTime();
+  const snapped = Math.floor(now / STEP) * STEP;
+  const pct = e > s ? Math.max(0, Math.min(100, Math.round(((snapped - s) / (e - s)) * 100))) : 100;
+  const left = Math.max(0, e - now);
+  const d = Math.floor(left / 86400000);
+  const h = Math.floor((left % 86400000) / 3600000);
+  const m = Math.floor((left % 3600000) / 60000);
+  const leftText = left <= 0 ? "¡Es la hora!" : d > 0 ? `faltan ${d} d ${h} h` : h > 0 ? `faltan ${h} h ${m} min` : `faltan ${m} min`;
+  return (
+    <div>
+      <div className="w-full h-4 rounded-full bg-hover overflow-hidden ring-1 ring-line">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 transition-[width] duration-700 ease-out"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <div className="mt-1.5 flex justify-between text-xs text-muted">
+        <span>⏱ Se sortea el {new Date(e).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}</span>
+        <b className="text-fg">{leftText}</b>
+      </div>
     </div>
   );
 }
@@ -1128,8 +1164,17 @@ export default function SorteoPage() {
                       {maxParticipants ? <span className="text-fg"> / {maxParticipants}</span> : null}
                     </span>
                   </div>
-                  <FancyProgress current={participationsCount} target={maxParticipants || Math.max(1, participationsCount)} />
-                  {pct !== null && <div className="mt-1.5 text-right text-xs text-muted">{pct}% completado</div>}
+                  {raffle?.drawAtDeadline && raffle?.endsAt && ["ACTIVE", "PUBLISHED"].includes(raffle?.status) ? (
+                    <>
+                      <TimeProgress start={raffle.startsAt || raffle.publishedAt || raffle.createdAt} end={raffle.endsAt} />
+                      <p className="mt-1 text-[11px] text-subtle">Se sortea a esa hora con los que haya, aunque no se complete el cupo.</p>
+                    </>
+                  ) : (
+                    <>
+                      <FancyProgress current={participationsCount} target={maxParticipants || Math.max(1, participationsCount)} />
+                      {pct !== null && <div className="mt-1.5 text-right text-xs text-muted">{pct}% completado</div>}
+                    </>
+                  )}
                 </div>
 
                 {/* Participar */}
@@ -1293,6 +1338,12 @@ export default function SorteoPage() {
                     </li>
                   )}
                 </ul>
+
+                {raffle?.serviceArea && (
+                  <div className="mt-3">
+                    <ServiceZoneMap area={raffle.serviceArea} />
+                  </div>
+                )}
 
                 {!isSuperAdminUser && !isOwner && (
                   <div className="mt-3 text-center">

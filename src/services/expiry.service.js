@@ -9,6 +9,39 @@
 // - También rescata sorteos viejos que quedaron FINISHED sin ganador por la lógica anterior.
 
 import prisma from "@/lib/prisma";
+import { planDraw } from "@/services/draw.service";
+import { DRAW_METHOD } from "@/lib/draw-algorithm";
+import { notifyRaffleParticipants, fmtTimeAR } from "@/services/notify.service";
+
+/**
+ * "Me arriesgo": al llegar la fecha límite se cierra y se programa el sorteo con los que haya.
+ * Necesita al menos 2 participaciones; si no, vence como siempre (devuelve los tickets).
+ */
+async function drawAtDeadlineIfDue(raffleId, now) {
+  const r = await prisma.raffle.findUnique({
+    where: { id: raffleId },
+    select: {
+      drawAtDeadline: true,
+      ownerId: true,
+      title: true,
+      _count: { select: { participations: { where: { isActive: true } } } },
+    },
+  });
+  if (!r?.drawAtDeadline || r._count.participations < 2) return null;
+  const plan = planDraw({ now });
+  const res = await prisma.raffle.updateMany({
+    where: { id: raffleId, status: { in: OPEN_STATUSES }, winnerParticipationId: null, endsAt: { lte: now } },
+    data: { status: "READY_TO_DRAW", drawAt: plan.drawAt, drandRound: plan.drandRound, drawMethod: DRAW_METHOD },
+  });
+  if (res.count !== 1) return null;
+  await notifyRaffleParticipants(prisma, raffleId, {
+    subtype: "RAFFLE_READY_TO_DRAW",
+    title: "⏱ ¡Llegó la hora del sorteo!",
+    message: `Se sortea a las ${fmtTimeAR(plan.drawAt)} con ${r._count.participations} participaciones. Miralo en vivo.`,
+    actionUrl: `/sorteo/${raffleId}/en-vivo`,
+  }).catch(() => {});
+  return { expired: false, drawScheduled: true, participants: r._count.participations, ...plan };
+}
 
 const OPEN_STATUSES = ["PUBLISHED", "ACTIVE"];
 
@@ -36,6 +69,8 @@ async function notify(tx, data) {
  */
 export async function expireRaffleIfDue(raffleId, { now = new Date() } = {}) {
   try {
+    const deadline = await drawAtDeadlineIfDue(raffleId, now);
+    if (deadline) return deadline;
     return await prisma.$transaction(
       async (tx) => {
         const claim = await tx.raffle.updateMany({

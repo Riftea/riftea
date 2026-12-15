@@ -2,6 +2,7 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+import { publicServiceZone } from "@/lib/service-zone";
 import { toPublicUser } from "@/lib/public-user";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
@@ -89,6 +90,14 @@ export async function GET(_req, ctx) {
         loopIndex: true,
         loopParentId: true,
 
+        // ⏱ fecha límite que se sortea igual / 📍 zona del servicio
+        drawAtDeadline: true,
+        serviceZone: true,
+        serviceLat: true,
+        serviceLng: true,
+        serviceRadiusKm: true,
+        potContributionPerTicket: true,
+
         // reglas por participante
         minTicketsPerParticipant: true,
         minTicketsIsMandatory: true,
@@ -127,10 +136,20 @@ export async function GET(_req, ctx) {
       }
     }
 
+    // La ubicación exacta del servicio solo la ven el organizador y los admins
+    const { serviceLat, serviceLng, serviceRadiusKm, serviceZone, ...raffleRest } = raffle;
+    const serviceArea =
+      isOwner || isAdmin
+        ? serviceLat != null
+          ? { zone: serviceZone, lat: serviceLat, lng: serviceLng, radiusKm: serviceRadiusKm, exact: true }
+          : null
+        : publicServiceZone(raffle);
+
     return NextResponse.json({
       success: true,
       raffle: {
-        ...raffle,
+        ...raffleRest,
+        serviceArea,
         // el email del organizador solo lo ven él y los admins
         owner: raffle.owner
           ? {
