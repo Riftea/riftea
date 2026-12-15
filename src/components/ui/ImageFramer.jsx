@@ -10,7 +10,7 @@ const OUT_SIZE = 1080;
 const MAX_ZOOM = 4;
 
 // aspect = ancho / alto del recorte (1 = cuadrado; 2/3 = tapa vertical tipo libro)
-export default function ImageFramer({ initialUrl = "", onChange, disabled = false, label = "Imagen del premio", aspect = 1, fileName = "premio.webp", maxWidthClass = "max-w-sm", globalPaste = true, round = false, outWidth = OUT_SIZE }) {
+export default function ImageFramer({ initialUrl = "", onChange, disabled = false, label = "Imagen del premio", aspect = 1, fileName = "premio.webp", maxWidthClass = "max-w-sm", globalPaste = true, round = false, outWidth = OUT_SIZE, initialFile = null }) {
   const boxRef = useRef(null);
   const inputRef = useRef(null);
   const imgRef = useRef(null);
@@ -99,6 +99,12 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
     setNat({ w: 0, h: 0 });
     setSrc(URL.createObjectURL(f));
   }
+
+  // Imagen que llega ya elegida (soltada o pegada antes de abrir el editor): se carga para encuadrar
+  useEffect(() => {
+    if (initialFile) load(initialFile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile]);
 
   // Ctrl+V en cualquier lugar de la página (solo si lo copiado es una imagen)
   useEffect(() => {

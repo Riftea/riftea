@@ -28,7 +28,7 @@ export default function TiendaPage() {
   const [toast, setToast] = useState(null);
   const [tab, setTab] = useState("contenido");
   // Portada: la edita el dueño o el superadmin (tocar, soltar una imagen o Ctrl+V)
-  const [bannerEdit, setBannerEdit] = useState(null); // null | { initial: url }
+  const [bannerEdit, setBannerEdit] = useState(null); // null | { file: File | null }
   const [bannerFile, setBannerFile] = useState(null);
   const [bannerBusy, setBannerBusy] = useState(false);
   const [coverOver, setCoverOver] = useState(false);
@@ -59,7 +59,7 @@ export default function TiendaPage() {
   function openBannerWith(file) {
     if (!file || !/^image\//.test(file.type)) return;
     setBannerFile(null);
-    setBannerEdit({ initial: URL.createObjectURL(file) });
+    setBannerEdit({ file });
   }
 
   // Ctrl+V en la página (si no está abierto el editor, que tiene su propio pegado)
@@ -177,7 +177,7 @@ export default function TiendaPage() {
           {canEditBanner && (
             <button
               type="button"
-              onClick={() => setBannerEdit({ initial: s.bannerUrl || "" })}
+              onClick={() => setBannerEdit({ file: null })}
               className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur hover:bg-black/70"
               title="Tocá, soltá una imagen encima o pegala con Ctrl+V"
             >
@@ -441,13 +441,14 @@ export default function TiendaPage() {
               Tocá para elegir, soltá una imagen o pegala con Ctrl+V. Arrastrala para encuadrar. En el celular se ve el centro.
             </p>
             <ImageFramer
-              key={bannerEdit.initial || "nueva"}
+              key={bannerEdit.file ? `${bannerEdit.file.name}-${bannerEdit.file.size}-${bannerEdit.file.lastModified}` : "nueva"}
               aspect={4}
               outWidth={1600}
               fileName="portada.webp"
               label="Portada"
               maxWidthClass="max-w-full"
-              initialUrl={bannerEdit.initial?.startsWith("blob:") ? bannerEdit.initial : ""}
+              initialUrl=""
+              initialFile={bannerEdit.file || null}
               onChange={(f) => setBannerFile(f || null)}
             />
             <div className="mt-5 flex flex-wrap items-center gap-2">
