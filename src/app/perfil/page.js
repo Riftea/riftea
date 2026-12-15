@@ -2,6 +2,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import IdentityPayoutCard from "@/components/profile/IdentityPayoutCard";
+import { shrinkImage } from "@/lib/upload-client";
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -189,10 +190,13 @@ export default function PerfilPage() {
     setUpdateLoading(true);
     try {
       // 1) Subir y optimizar con el mismo sistema que el resto del sitio
+      // Las fotos del celular pesan mucho: se achican antes de subirlas
+      const small = await shrinkImage(photoFile, 1200, 0.85);
       const fd = new FormData();
-      fd.append("file", photoFile);
+      fd.append("file", small);
       const up = await fetch("/api/uploads", { method: "POST", body: fd });
       const upData = await up.json().catch(() => ({}));
+      if (up.status === 413) throw new Error("La foto es muy pesada. Probá con otra.");
       if (!up.ok || !upData?.ok) throw new Error(upData?.error || "No se pudo subir la imagen");
 
       // 2) Guardarla como foto de perfil (miniatura cuadrada de 600 px)

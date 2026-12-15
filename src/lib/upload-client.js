@@ -45,3 +45,27 @@ export async function uploadPublicImage(blob, name = "imagen.webp") {
   if (!res.ok || !j?.ok) throw new Error(j?.error || "No se pudo subir la vista previa");
   return j.url;
 }
+
+/**
+ * Achica una foto antes de subirla (las del celular pesan varios MB y Vercel corta
+ * los envíos de más de ~4,5 MB). Devuelve un JPEG de hasta maxSide px de lado.
+ * Si el navegador no puede leer la imagen, devuelve el archivo original.
+ */
+export async function shrinkImage(file, maxSide = 1600, quality = 0.85) {
+  if (!file || !/^image\//.test(file.type) || file.type === "image/gif") return file;
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size < 1_500_000) return file; // ya es chica
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * scale);
+    c.height = Math.round(bmp.height * scale);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", quality));
+    if (!blob) return file;
+    const name = (file.name || "foto").replace(/\.[^.]+$/, "") + ".jpg";
+    return new File([blob], name, { type: "image/jpeg" });
+  } catch {
+    return file;
+  }
+}
