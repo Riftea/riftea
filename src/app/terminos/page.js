@@ -72,7 +72,7 @@ export default function TerminosPage() {
                   • <strong>50% restante</strong> cubre costos operativos de la plataforma.
                 </p>
                 <p>
-                  • El sorteo se activa automáticamente al alcanzar el <strong>100% del financiamiento</strong>.
+                  • El sorteo se hace automáticamente al <strong>completarse el cupo</strong>, o en la <strong>fecha elegida</strong> por el organizador si la definió.
                 </p>
                 <p>
                   • Todos los fondos destinados a premios son <strong>auditables y transparentes</strong>.
@@ -106,7 +106,7 @@ export default function TerminosPage() {
             <section className="bg-card rounded-2xl p-6 backdrop-blur-sm">
               <h3 className="text-2xl font-bold text-fg mb-4 flex items-center">
                 <span className="text-orange-600 dark:text-orange-400 mr-3">🔄</span>
-                4. Devoluciones y Cancelaciones
+                4. Cancelaciones y tickets
               </h3>
               <div className="space-y-3 text-lg leading-relaxed">
                 <p>
@@ -135,7 +135,7 @@ export default function TerminosPage() {
                   • Los premios son financiados <strong>exclusivamente por las contribuciones</strong> de las compras.
                 </p>
                 <p>
-                  • No garantizamos que todos los sorteos alcancen el <strong>100% de financiamiento</strong>.
+                  • No garantizamos que todos los sorteos completen su cupo: los que vencen sin completarse se cancelan y devuelven los tickets, salvo los sorteos en una fecha, que se sortean con los que haya.
                 </p>
                 <p>
                   • La plataforma se reserva el derecho de <strong>suspender sorteos</strong> por causas técnicas o legales.
