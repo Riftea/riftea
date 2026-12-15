@@ -7,6 +7,12 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  /* Tikito (mascota): naranja en claro */
+  --tk-main: #f97316;
+  --tk-deep: #c2410c;
+  --tk-ink: #4a230f;
+  --tk-limb: #6b3416;
+  --tk-body: #fffaf4;
   --app-bg: #f5f5f7;
   --app-card: #ffffff;
   --app-elev: #ffffff;
@@ -19,6 +25,12 @@
   color-scheme: light;
 }
 .dark {
+  /* Tikito: violeta en oscuro */
+  --tk-main: #8b5cf6;
+  --tk-deep: #6d28d9;
+  --tk-ink: #2e1065;
+  --tk-limb: #c4b5fd;
+  --tk-body: #f5f3ff;
   --app-bg: #0d0c14;
   --app-card: rgba(255, 255, 255, 0.035);
   --app-elev: #17161f;
@@ -131,4 +143,17 @@ body {
 @keyframes home-float { 0%,100% { translate: 0 0; } 50% { translate: 0 -10px; } }
 @media (prefers-reduced-motion: reduce) {
   .home-in, .home-in-late, .home-float, .home-float-slow { animation: none; }
+}
+
+/* Tikito aparece con un saltito */
+.tikito-pop {
+  animation: tikito-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  transform-origin: bottom center;
+}
+@keyframes tikito-pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.6) rotate(-8deg); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tikito-pop { animation: none; }
 }

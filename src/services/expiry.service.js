@@ -15,19 +15,27 @@ import { notifyRaffleParticipants, fmtTimeAR } from "@/services/notify.service";
 
 /**
  * "Me arriesgo": al llegar la fecha límite se cierra y se programa el sorteo con los que haya.
- * Necesita al menos 2 participaciones; si no, vence como siempre (devuelve los tickets).
+ * Necesita al menos 2 personas distintas. Con 1 sola: se sortea solo si el organizador marcó
+ * "le entrego el premio igual"; si no, vence como siempre (devuelve los tickets).
  */
 async function drawAtDeadlineIfDue(raffleId, now) {
   const r = await prisma.raffle.findUnique({
     where: { id: raffleId },
     select: {
       drawAtDeadline: true,
+      singleParticipantOk: true,
       ownerId: true,
       title: true,
       _count: { select: { participations: { where: { isActive: true } } } },
     },
   });
-  if (!r?.drawAtDeadline || r._count.participations < 2) return null;
+  if (!r?.drawAtDeadline || r._count.participations < 1) return null;
+  const people = await prisma.participation.findMany({
+    where: { raffleId, isActive: true },
+    select: { ticket: { select: { userId: true } } },
+  });
+  const uniquePeople = new Set(people.map((p) => p.ticket?.userId).filter(Boolean)).size;
+  if (uniquePeople < 2 && !(uniquePeople === 1 && r.singleParticipantOk)) return null;
   const plan = planDraw({ now });
   const res = await prisma.raffle.updateMany({
     where: { id: raffleId, status: { in: OPEN_STATUSES }, winnerParticipationId: null, endsAt: { lte: now } },

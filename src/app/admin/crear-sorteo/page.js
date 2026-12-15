@@ -8,6 +8,7 @@ import { useSession, signIn } from "next-auth/react";
 import useRaffleConfig from "@/hooks/useRaffleConfig";
 import Image from "next/image";
 import DateTimePicker from "@/components/ui/DateTimePicker";
+import Tip from "@/components/tikito/Tip";
 import { ServiceZonePicker } from "@/components/ui/ServiceZone";
 
 /* =======================
@@ -156,7 +157,7 @@ function TermsModal({ open, onClose }) {
           <p><b>3. Participación.</b> Se participa con tickets obtenidos al comprar productos digitales en Riftea. Cada ticket es una chance. Una persona no puede tener más del 50% de los tickets de un sorteo.</p>
           <p><b>4. Identidad.</b> Para participar se pide el DNI una sola vez. El ganador debe coincidir con ese DNI para recibir el premio.</p>
           <p><b>5. Sorteo.</b> Se hace automáticamente cuando se completa el cupo, con azar público (drand) verificable por cualquiera. El orden completo queda publicado.</p>
-          <p><b>5 bis. Sorteo en una fecha (“me arriesgo”).</b> Si el organizador eligió una fecha, a esa hora se sortea con las participaciones que haya (mínimo 2), aunque no se complete el cupo. El organizador entrega el premio completo y cobra solo lo recaudado. Con menos de 2 participaciones el sorteo se cancela y los tickets vuelven a sus dueños.</p>
+          <p><b>5 bis. Sorteo en una fecha (“me arriesgo”).</b> Si el organizador eligió una fecha, a esa hora se sortea con las personas que haya participado, aunque no se complete el cupo. El organizador entrega el premio completo y cobra solo lo recaudado. Si participa una sola persona, gana directamente solo si el organizador lo aceptó al crear el sorteo; si no, se cancela y recupera sus tickets. Sin participantes, se cancela.</p>
           <p><b>6. Reclamo del premio.</b> El ganador tiene 20 días para tocar “Reclamar”. Si no lo hace, el premio pasa al siguiente del ranking.</p>
           <p><b>7. Entrega.</b> El organizador se contacta con el ganador y entrega el premio. Lo recaudado para el premio se libera al organizador cuando confirma la entrega con la palabra clave del ganador.</p>
           <p><b>7 bis. Servicios.</b> Si el premio es un servicio, el organizador indica la zona donde lo presta. Si el ganador está fuera de esa zona y el organizador considera que no es viable prestarlo, puede entregarle en su lugar el valor del premio en dinero, coordinándolo con el ganador.</p>
@@ -221,6 +222,7 @@ export default function CrearSorteoAdminPage() {
   // FIN: sigue siendo datetime-local (AR)
   const [endsAt, setEndsAt] = useState(""); // "YYYY-MM-DDTHH:mm" (AR)
   const [endMode, setEndMode] = useState("full"); // "full" | "deadline" (me arriesgo)
+  const [singleOk, setSingleOk] = useState(false); // con 1 sola persona, entrega igual
   // 📍 Servicios: zona donde se presta
   const [serviceArea, setServiceArea] = useState(null); // { zone, lat, lng, radiusKm }
 
@@ -523,6 +525,7 @@ export default function CrearSorteoAdminPage() {
         ...(startsAtUtcISO != null ? { startsAt: startsAtUtcISO } : {}), // solo si hay fecha futura
         ...(endsAtUtcISO && { endsAt: endsAtUtcISO }),
         drawAtDeadline: endMode === "deadline",
+        singleParticipantOk: endMode === "deadline" && singleOk,
         ...(category === "Servicios" && serviceArea
           ? { serviceZone: serviceArea.zone, serviceLat: serviceArea.lat, serviceLng: serviceArea.lng, serviceRadiusKm: serviceArea.radiusKm || 10 }
           : {}),
@@ -736,6 +739,7 @@ export default function CrearSorteoAdminPage() {
                 <div>
                   <label className="block text-sm font-medium text-fg mb-2">
                     Quiero recibir <span className="text-orange-600 dark:text-orange-400">*</span>
+                    <Tip>Es lo que vale tu premio. Con ese número calculamos cuántos tickets hacen falta para cubrirlo.</Tip>
                   </label>
                   <input
                     type="text"
@@ -757,6 +761,7 @@ export default function CrearSorteoAdminPage() {
                 <div>
                   <label className="block text-sm font-medium text-fg mb-2">
                     Cantidad de tickets (cupo)
+                    <Tip expr="guino">Cuando se usan todos estos tickets, se sortea solo. Si lo dejás vacío, ponemos el mínimo para cubrir el premio.</Tip>
                   </label>
                   <input
                     type="text"
@@ -781,7 +786,7 @@ export default function CrearSorteoAdminPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-fg mb-2">Visibilidad</label>
+                  <label className="block text-sm font-medium text-fg mb-2">Visibilidad<Tip align="right">“No listado”: no aparece en Sorteos, solo entra quien tenga el link o el QR.</Tip></label>
                   <div className="flex items-center h-[52px] bg-hover border border-line rounded-xl px-4">
                     <input
                       id="isPrivate"
@@ -841,6 +846,7 @@ export default function CrearSorteoAdminPage() {
                   <div className="flex items-center justify-between mb-2 gap-4">
                     <label className="block text-sm font-medium text-fg">
                       Cantidad de tickets por participante
+                      <Tip>Cuántos tickets puede o debe usar cada persona. Si lo hacés obligatorio, nadie entra con menos.</Tip>
                     </label>
                     <div className="flex items-center gap-3">
                       <label htmlFor="minTicketsMandatory" className="text-xs text-muted whitespace-nowrap">
@@ -913,7 +919,7 @@ export default function CrearSorteoAdminPage() {
               ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-fg mb-2">Entrega del premio</label>
+                  <label className="block text-sm font-medium text-fg mb-2">Entrega del premio<Tip>Elegí si el envío corre por tu cuenta o lo acordás con el ganador. Se muestra en el sorteo.</Tip></label>
                   <div className="inline-flex bg-hover border border-line rounded-xl overflow-hidden">
                     <button
                       type="button"
@@ -942,7 +948,7 @@ export default function CrearSorteoAdminPage() {
               {/* 🔁 Sorteo en loop */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-fg mb-2">Repetir el sorteo</label>
+                  <label className="block text-sm font-medium text-fg mb-2">Repetir el sorteo<Tip expr="festejo">Ideal si tenés varias unidades o un servicio: cuando sale un ganador, se abre solo otro sorteo igual.</Tip></label>
                   <select
                     value={loopTotal}
                     onChange={(e) => setLoopTotal(Number(e.target.value))}
@@ -964,7 +970,7 @@ export default function CrearSorteoAdminPage() {
 
               {/* Código amigo */}
               <div className="rounded-xl border border-amber-400/30 bg-amber-400/5 p-4 space-y-2">
-                <label className="block text-sm font-medium text-fg">¿Tenés un código amigo?</label>
+                <label className="block text-sm font-medium text-fg">¿Tenés un código amigo?<Tip expr="guino">Si te pasaron un código, cambia cuánto de cada ticket va a tu premio. Si no tenés, dejalo vacío.</Tip></label>
                 {promo ? (
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="rounded-lg bg-emerald-600/20 border border-emerald-400/40 px-3 py-1.5 text-emerald-800 dark:text-emerald-200 text-sm font-semibold">
@@ -996,7 +1002,7 @@ export default function CrearSorteoAdminPage() {
 
               {/* INICIO: ahora o programado */}
               <div>
-                <label className="block text-sm font-medium text-fg mb-2">Inicio</label>
+                <label className="block text-sm font-medium text-fg mb-2">Inicio<Tip>“Iniciar ahora” arranca apenas un admin lo aprueba. “Programado” arranca el día y hora que elijas.</Tip></label>
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { v: "now", t: "▶️ Iniciar ahora", d: "Arranca apenas se aprueba" },
@@ -1045,7 +1051,7 @@ export default function CrearSorteoAdminPage() {
 
               {/* FIN: al completar el cupo o fecha límite ("me arriesgo") */}
               <div>
-                <label className="block text-sm font-medium text-fg mb-2">¿Cuándo se sortea?</label>
+                <label className="block text-sm font-medium text-fg mb-2">¿Cuándo se sortea?<Tip expr="sorpresa">“Al completar el cupo” es lo seguro. “En una fecha” se sortea a esa hora aunque falten tickets: cobrás lo recaudado y el premio va completo.</Tip></label>
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { v: "full", t: "🎯 Al completar el cupo", d: "Seguro: se sortea cuando se llena" },
@@ -1082,8 +1088,15 @@ export default function CrearSorteoAdminPage() {
                   <div className="mt-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-fg">
                     <b>Te arriesgás:</b> si a esa hora no se completó el cupo, se sortea igual con los que haya (mínimo 2) y
                     cobrás solo lo recaudado{POT_CONTRIBUTION_CLIENT ? <> (<b>{moneyFmt.format(POT_CONTRIBUTION_CLIENT)}</b> por ticket)</> : null}, aunque no
-                    cubra el valor del premio. El premio se entrega completo igual. Con menos de 2 participaciones se cancela y los tickets vuelven.
+                    cubra el valor del premio. El premio se entrega completo igual. Si no participa nadie, se cancela.
                   </div>
+                  <label className="mt-2 flex items-start gap-3 rounded-xl border border-line bg-hover px-4 py-3 text-sm cursor-pointer">
+                    <input type="checkbox" checked={singleOk} onChange={(e) => setSingleOk(e.target.checked)} className="mt-0.5 h-4 w-4 accent-orange-500" disabled={loading} />
+                    <span>
+                      <b>Si participa una sola persona, le entrego el premio igual.</b>
+                      <span className="block text-xs text-muted">Si no lo marcás y participa una sola, el sorteo se cancela y recupera sus tickets.</span>
+                    </span>
+                  </label>
                 </div>
               )}
 

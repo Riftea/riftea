@@ -170,6 +170,7 @@ export async function POST(request) {
 
       // ⏱ Fecha límite que se sortea igual / 📍 zona del servicio
       drawAtDeadline,
+      singleParticipantOk,
       serviceZone,
       serviceLat,
       serviceLng,
@@ -347,6 +348,7 @@ export async function POST(request) {
           // persistencia nueva:
           freeShipping: normalizedCategory === SERVICE_CATEGORY ? false : Boolean(freeShipping),
           drawAtDeadline: drawAtDeadlineFlag,
+          singleParticipantOk: drawAtDeadlineFlag && Boolean(singleParticipantOk),
           ...zoneData,
           minTicketsPerParticipant: minTicketsPP,
           minTicketsIsMandatory: isMandatory,

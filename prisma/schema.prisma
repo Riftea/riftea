@@ -160,6 +160,8 @@ model Raffle {
   potContributionPerTicket Int?    @map("pot_contribution_per_ticket")
   // ⏱ Fecha límite "me arriesgo": al llegar endsAt se sortea con los que haya (mín. 2) y el organizador cobra lo recaudado
   drawAtDeadline Boolean @default(false) @map("draw_at_deadline")
+  // ...y si a esa hora participa una sola persona, el organizador acepta darle el premio igual (si no, se cancela)
+  singleParticipantOk Boolean @default(false) @map("single_participant_ok")
   // 📍 Premio de tipo servicio: zona aproximada donde se presta (centro + radio). Al público se le muestra redondeada.
   serviceZone     String? @map("service_zone")
   serviceLat      Float?  @map("service_lat")

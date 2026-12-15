@@ -2,6 +2,7 @@
 // Publicar contenido digital: tipo, categoría, tapa, archivo y precio.
 "use client";
 
+import Tip from "@/components/tikito/Tip";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -519,7 +520,7 @@ function PublicarProductoForm() {
             </label>
 
             <label className="block">
-              <span className="block text-sm font-semibold mb-2">Precio (ARS)</span>
+              <span className="block text-sm font-semibold mb-2">Precio (ARS)<Tip expr="festejo">Cada {ticketPrice ? money.format(ticketPrice) : "$10.000"} del precio le regala 1 ticket al comprador para los sorteos. Por eso hay un precio mínimo.</Tip></span>
               <input inputMode="numeric" value={priceARS} onChange={(e) => setPriceARS(onlyDigits(e.target.value))} placeholder={ticketPrice ? String(ticketPrice) : "10000"} className={inputCls} />
               <span className={`block text-xs mt-1 ${belowMin ? "text-red-700 dark:text-red-300" : "text-muted"}`}>
                 {belowMin
@@ -546,7 +547,7 @@ function PublicarProductoForm() {
                 />
               ) : (
               <div>
-                <span className="block text-sm font-semibold mb-2">¿Cómo recibe el contenido el comprador? *</span>
+                <span className="block text-sm font-semibold mb-2">¿Cómo recibe el contenido el comprador? *<Tip>“Subir archivo”: lo guardamos privado y solo lo baja quien compró. “Link”: usás tu Mega, MediaFire o Drive; solo lo ve quien compró.</Tip></span>
                 <div className="mb-3 grid grid-cols-2 gap-2">
                   {[
                     ["file", "📁 Subir archivo", "Se guarda privado en Riftea"],

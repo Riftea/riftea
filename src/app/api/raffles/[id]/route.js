@@ -92,6 +92,7 @@ export async function GET(_req, ctx) {
 
         // ⏱ fecha límite que se sortea igual / 📍 zona del servicio
         drawAtDeadline: true,
+        singleParticipantOk: true,
         serviceZone: true,
         serviceLat: true,
         serviceLng: true,

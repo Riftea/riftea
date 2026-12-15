@@ -94,7 +94,7 @@ export default function TerminosPage() {
                   • Por defecto el sorteo se hace <strong>al completarse el cupo</strong>, con azar público (drand) que cualquiera puede verificar. El orden completo queda publicado.
                 </p>
                 <p>
-                  • <strong>Sorteo en una fecha:</strong> si el organizador eligió una fecha, a esa hora se sortea con las participaciones que haya (mínimo 2), aunque no se complete el cupo. El organizador entrega el premio completo y cobra solo lo recaudado.
+                  • <strong>Sorteo en una fecha:</strong> si el organizador eligió una fecha, a esa hora se sortea con las personas que haya participado, aunque no se complete el cupo. El organizador entrega el premio completo y cobra solo lo recaudado. Si participa una sola persona, gana directamente solo si el organizador lo aceptó al crear el sorteo; si no, se cancela y recupera sus tickets.
                 </p>
                 <p>
                   • <strong>Servicios:</strong> el organizador indica la zona donde presta el servicio. Si el ganador está fuera de esa zona y no es viable prestarlo, el organizador puede entregarle el valor del premio en dinero, coordinándolo con él.

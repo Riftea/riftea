@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import { SERVICE_RADII_KM } from "@/lib/service-zone";
+import Tip from "@/components/tikito/Tip";
 
 const AR_CENTER = [-34.6037, -58.3816]; // Obelisco, por defecto
 const TILES = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
@@ -121,6 +122,7 @@ export function ServiceZonePicker({ value, onChange, disabled = false }) {
       <div>
         <label className="block text-sm font-medium text-fg mb-2">
           Zona donde prestás el servicio <span className="text-orange-600">*</span>
+          <Tip>Marcá dónde atendés y hasta dónde llegás. La gente ve solo un círculo aproximado, nunca tu dirección.</Tip>
         </label>
         <input
           type="text"

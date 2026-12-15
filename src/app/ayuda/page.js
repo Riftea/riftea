@@ -2,9 +2,12 @@
 "use client";
 import { useState } from "react";
 import { useSession } from "next-auth/react";
+import Tikito from "@/components/tikito/Tikito";
+import { useTikitoOn, setTikitoOn } from "@/components/tikito/Tip";
 
 export default function AyudaPage() {
   const { data: session } = useSession();
+  const tikitoOn = useTikitoOn();
   const [formData, setFormData] = useState({
     subject: '',
     category: 'general',
@@ -48,6 +51,28 @@ export default function AyudaPage() {
       <div className="container mx-auto px-4 py-8 max-w-4xl">
         
         <h1 className="text-4xl font-bold text-fg mb-8">🛟 Centro de Ayuda</h1>
+
+        {/* Ayudante: Tikito */}
+        <div className="mb-8 flex items-center gap-4 rounded-3xl border border-line bg-card p-5">
+          <Tikito expr={tikitoOn ? "guino" : "sorpresa"} size={64} />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-bold text-fg">Ayudante Tikito</h2>
+            <p className="text-sm text-muted">
+              Donde veas un <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-orange-500 text-[10px] font-black text-white dark:bg-violet-500">!</span>{" "}
+              te explica qué es cada cosa. Si lo apagás, igual ves el consejo, pero sin Tikito.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={tikitoOn}
+            onClick={() => setTikitoOn(!tikitoOn)}
+            className={`relative h-7 w-12 shrink-0 rounded-full transition ${tikitoOn ? "bg-orange-500 dark:bg-violet-500" : "bg-line"}`}
+            aria-label="Ayudante Tikito"
+          >
+            <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${tikitoOn ? "left-6" : "left-1"}`} />
+          </button>
+        </div>
 
         {sent && (
           <div className="bg-green-500/20 border border-green-500/50 rounded-2xl p-6 mb-8">

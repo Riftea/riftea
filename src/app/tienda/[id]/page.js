@@ -9,6 +9,7 @@ import Icon from "@/components/ui/icons";
 import ShareButton from "@/components/ui/ShareButton";
 import FitImage from "@/components/ui/FitImage";
 import ImageFramer from "@/components/ui/ImageFramer";
+import Tip from "@/components/tikito/Tip";
 import { uploadPublicImage } from "@/lib/upload-client";
 import ProductCover from "@/components/products/ProductCover";
 import CartBar from "@/components/products/CartBar";
@@ -269,6 +270,7 @@ export default function TiendaPage() {
                   </span>
                   {s.storePrivate ? "🔒 Privado" : "🌐 Público"}
                 </button>
+                <Tip>Privado: tu tienda, tu contenido y tus sorteos no aparecen en el marketplace ni en Sorteos. Se entra solo con tu link o QR.</Tip>
                 <span className="text-muted">
                   {s.storePrivate
                     ? "No aparece en el marketplace, sorteos ni inicio. Se entra solo con tu link o QR."
