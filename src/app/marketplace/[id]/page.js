@@ -224,6 +224,10 @@ export default function MarketplaceProductDetailPage() {
                       </button>
                     </div>
                   </div>
+                ) : p.isActive === false ? (
+                  <p className="rounded-xl bg-hover px-4 py-3 text-sm text-muted">
+                    Este contenido ya no está a la venta. Quienes lo compraron lo siguen teniendo en “Mis compras”.
+                  </p>
                 ) : (
                   <div className="grid sm:grid-cols-2 gap-2">
                     <button

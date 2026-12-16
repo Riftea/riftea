@@ -647,9 +647,11 @@ function StoreCard({ p, inCart, owned, mine, manage, onDelete, onBuy }) {
       <div className="mt-1 text-[15px] font-bold tabular-nums">{formatARS(p.priceCents)}</div>
       {manage && (
         <div className="mt-1 flex flex-wrap gap-1">
-          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold text-white ${p.isPrivate ? "bg-gray-700" : "bg-emerald-600"}`}>
-            {p.isPrivate ? "🔗 Oculto" : "🌎 Público"}
-          </span>
+          {(!st || p.isPrivate) && (
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold text-white ${p.isPrivate ? "bg-gray-700" : "bg-emerald-600"}`}>
+              {p.isPrivate ? "🔗 Oculto" : "🌎 Público"}
+            </span>
+          )}
           {st && <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold text-white ${st.c}`}>{st.t}</span>}
         </div>
       )}

@@ -257,7 +257,9 @@ function PublicarProductoForm() {
 
   // Video nuevo → por defecto, link (YouTube no listado)
   useEffect(() => {
-    if (type === "VIDEO_COURSE" && !editId && !pendingFile) setDeliveryMode("link");
+    if (editId) return;
+    if (type === "VIDEO_COURSE" && !pendingFile) setDeliveryMode("link");
+    else if (type !== "VIDEO_COURSE" && !externalUrl) setDeliveryMode("file");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [type]);
 

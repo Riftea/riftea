@@ -20,6 +20,9 @@ export default function RootLayout({ children }) {
     <html lang="es" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* En el <head> (no por streaming) para que Chrome detecte la app instalable */}
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <meta name="theme-color" content="#ffffff" />
       </head>
       <body>
         <ThemeProvider>
