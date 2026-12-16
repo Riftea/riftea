@@ -56,10 +56,10 @@ export default function AyudaPage() {
         <div className="mb-8 flex items-center gap-4 rounded-3xl border border-line bg-card p-5">
           <Tikito expr={tikitoOn ? "guino" : "sorpresa"} size={64} />
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-bold text-fg">Ayudante Tikito</h2>
+            <h2 className="text-lg font-bold text-fg">Ayudante Tiketito</h2>
             <p className="text-sm text-muted">
               Donde veas un <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-orange-500 text-[10px] font-black text-white dark:bg-violet-500">!</span>{" "}
-              te explica qué es cada cosa. Si lo apagás, igual ves el consejo, pero sin Tikito.
+              te explica qué es cada cosa. Si lo apagás, igual ves el consejo, pero sin Tiketito.
             </p>
           </div>
           <button
@@ -68,7 +68,7 @@ export default function AyudaPage() {
             aria-checked={tikitoOn}
             onClick={() => setTikitoOn(!tikitoOn)}
             className={`relative h-7 w-12 shrink-0 rounded-full transition ${tikitoOn ? "bg-orange-500 dark:bg-violet-500" : "bg-line"}`}
-            aria-label="Ayudante Tikito"
+            aria-label="Ayudante Tiketito"
           >
             <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${tikitoOn ? "left-6" : "left-1"}`} />
           </button>

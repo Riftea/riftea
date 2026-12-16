@@ -141,7 +141,7 @@ export default function Tip({ children, expr = "feliz", align = "left", label = 
               </span>
             )}
             <span className="relative block min-w-0 flex-1 rounded-2xl border border-line bg-elev px-3.5 py-2.5 text-left text-[13px] font-normal normal-case leading-snug tracking-normal text-fg shadow-xl">
-              {on && <b className="mb-0.5 block text-xs text-orange-600 dark:text-violet-300">Tikito</b>}
+              {on && <b className="mb-0.5 block text-xs text-orange-600 dark:text-violet-300">Tiketito</b>}
               {children}
             </span>
           </span>,

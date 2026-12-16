@@ -1,4 +1,4 @@
-// Tikito, la mascota de Riftea: un ticket con gorra.
+// Tiketito, la mascota de Riftea: un ticket con gorra.
 // Naranja en modo claro, violeta en modo oscuro (colores por variables CSS, ver globals.css).
 // expr: "feliz" | "guino" | "sorpresa" | "festejo"
 
@@ -73,7 +73,7 @@ function Arms({ expr }) {
   );
 }
 
-export default function Tikito({ expr = "feliz", size = 72, className = "", title = "Tikito" }) {
+export default function Tikito({ expr = "feliz", size = 72, className = "", title = "Tiketito" }) {
   return (
     <svg
       viewBox="0 0 120 160"

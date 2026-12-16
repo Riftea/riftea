@@ -565,7 +565,7 @@ function PublicarProductoForm() {
                   <div className="mb-3 flex items-end gap-2">
                     <span className="shrink-0"><Tikito expr="guino" size={56} /></span>
                     <div className="rounded-2xl border border-line bg-elev px-3.5 py-2.5 text-[13px] leading-snug shadow-sm">
-                      <b className="block text-xs text-orange-600 dark:text-violet-300">Tikito</b>
+                      <b className="block text-xs text-orange-600 dark:text-violet-300">Tiketito</b>
                       ¿Es un video? Subilo a <b>YouTube como “No listado”</b> (no aparece en búsquedas) y pegá el link acá con
                       “🔗 Link de descarga”. Se ve en cualquier celu y no ocupa espacio. Solo lo recibe quien compra.
                     </div>

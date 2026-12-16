@@ -71,6 +71,22 @@ export default function MarketplaceProductDetailPage() {
   const inCart = p && lines.some((x) => x.id === p.id);
   const isOwned = p && owned.has(p.id);
   const isMine = p && session?.user?.id && p.sellerId === session.user.id;
+  const isSuper = String(session?.user?.role || "").toUpperCase() === "SUPERADMIN";
+  const [access, setAccess] = useState(null); // links del superadmin para revisar el contenido
+  const [accessBusy, setAccessBusy] = useState(false);
+  async function openAccess() {
+    setAccessBusy(true);
+    try {
+      const r = await fetch(`/api/admin/products/${p.id}/access`, { cache: "no-store" });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j?.error || "No se pudo abrir");
+      setAccess(j);
+    } catch (e) {
+      setNote(e.message);
+    } finally {
+      setAccessBusy(false);
+    }
+  }
   const tickets = p && ticketPrice ? Math.floor(p.priceCents / (ticketPrice * 100)) : 0;
 
   function onAdd() {
@@ -243,6 +259,49 @@ export default function MarketplaceProductDetailPage() {
                     >
                       {inCart ? "✓ En el carrito (+1)" : "Agregar al carrito"}
                     </button>
+                  </div>
+                )}
+
+                {/* 🔑 Superadmin: revisar el contenido sin comprarlo */}
+                {isSuper && !isMine && (
+                  <div className="rounded-xl border border-violet-400/40 bg-violet-500/10 p-3 space-y-2">
+                    <p className="text-xs font-semibold text-violet-800 dark:text-violet-200">🔑 Acceso de superadmin · revisá el contenido sin comprarlo</p>
+                    {!access ? (
+                      <button
+                        onClick={openAccess}
+                        disabled={accessBusy}
+                        className="w-full rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-60"
+                      >
+                        {accessBusy ? "Abriendo…" : "Ver el contenido"}
+                      </button>
+                    ) : (
+                      <div className="grid sm:grid-cols-2 gap-2 text-sm font-semibold">
+                        {access.readable && (
+                          <Link href={`/leer/${p.id}?from=/marketplace/${p.id}`} className="rounded-xl bg-violet-600 px-3 py-2.5 text-center text-white hover:bg-violet-700">
+                            📖 Leer como el comprador
+                          </Link>
+                        )}
+                        {access.fileUrl && (
+                          <a href={access.fileUrl} className="rounded-xl bg-hover px-3 py-2.5 text-center ring-1 ring-line hover:bg-card">
+                            ⬇ Descargar archivo
+                          </a>
+                        )}
+                        {access.bonusUrl && (
+                          <a href={access.bonusUrl} className="rounded-xl bg-hover px-3 py-2.5 text-center ring-1 ring-line hover:bg-card">
+                            ⬇ Descargar bonus
+                          </a>
+                        )}
+                        {access.externalUrl && (
+                          <button
+                            onClick={() => window.open(access.externalUrl, "_blank", "noopener,noreferrer")}
+                            className="rounded-xl bg-hover px-3 py-2.5 text-center ring-1 ring-line hover:bg-card"
+                          >
+                            🔗 Abrir link
+                          </button>
+                        )}
+                        {!access.fileUrl && !access.externalUrl && <p className="text-xs text-muted">Este producto no tiene archivo cargado.</p>}
+                      </div>
+                    )}
                   </div>
                 )}
 

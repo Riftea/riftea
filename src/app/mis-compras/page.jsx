@@ -21,7 +21,8 @@ const STATUS = {
 };
 
 export default function MisComprasPage() {
-  const { status } = useSession();
+  const { status, data: sess } = useSession();
+  const isSuper = String(sess?.user?.role || "").toUpperCase() === "SUPERADMIN";
   const [items, setItems] = useState(null);
   const [error, setError] = useState("");
   const [banner, setBanner] = useState("");
@@ -116,6 +117,14 @@ export default function MisComprasPage() {
           <h1 className="text-3xl font-extrabold">Mis compras</h1>
           <Link href="/marketplace" className="text-sm text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-200">Seguir comprando →</Link>
         </div>
+
+        {isSuper && (
+          <div className="rounded-xl border border-violet-400/40 bg-violet-500/10 px-4 py-3 text-sm text-fg">
+            🔑 <b>Superadmin:</b> podés ver cualquier contenido sin comprarlo. Entrá a su página en el{" "}
+            <Link href="/marketplace" className="font-semibold underline">Marketplace</Link> (o en la tienda del creador) y tocá{" "}
+            <b>“Ver el contenido”</b>.
+          </div>
+        )}
 
         {banner && (
           <div className="rounded-xl p-4 font-semibold bg-emerald-500/20 text-emerald-900 dark:text-emerald-100 border border-emerald-400/40">
