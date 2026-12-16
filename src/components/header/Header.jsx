@@ -724,9 +724,11 @@ export default function Header() {
     ) : null;
 
   const isMobile = typeof window !== "undefined" && window.innerWidth < 640;
+  const visibleH = typeof window !== "undefined" ? window.visualViewport?.height || window.innerHeight : 800;
   const dropStyle = (desktopMax) => ({
     top: isMobile ? `${dropdownTop}px` : "calc(100% + 10px)",
-    maxHeight: isMobile ? `calc(100vh - ${dropdownTop + 20}px)` : desktopMax,
+    // En el celu, 100vh incluye la parte tapada por la barra del navegador: usamos el alto visible real
+    maxHeight: isMobile ? `${Math.max(240, visibleH - dropdownTop - 16)}px` : desktopMax,
   });
   const dropBox =
     "fixed inset-x-3 bg-elev text-fg rounded-xl border border-line shadow-2xl shadow-black/20 dark:shadow-black/60 z-[9999] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full";
