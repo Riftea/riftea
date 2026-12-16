@@ -806,6 +806,7 @@ export default function CrearSorteoAdminPage() {
               {/* Imagen: un solo cuadro (clic, soltar, pegar) y encuadre arrastrando */}
               <div>
                 <ImageFramer
+                  aspect={4 / 3}
                   key={framerKey}
                   initialFile={initialImage}
                   disabled={loading}

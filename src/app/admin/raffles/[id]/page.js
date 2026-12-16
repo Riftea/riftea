@@ -870,6 +870,7 @@ export default function AdminRaffleEditPage() {
               {/* Imagen: un solo cuadro (clic, soltar, pegar) y encuadre arrastrando */}
               <div>
                 <ImageFramer
+                  aspect={4 / 3}
                   initialUrl={currentImageUrl}
                   disabled={uploading}
                   onChange={(f) => {

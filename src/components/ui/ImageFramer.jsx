@@ -3,6 +3,7 @@
 // - clic → elegir archivo · soltar una imagen → se carga · 📋 → pegar lo copiado (o Ctrl+V)
 // - después se encuadra arrastrando la imagen dentro del cuadrado y con zoom (ruedita o barra)
 // - el resultado se exporta solo como WebP cuadrado
+import { edgeColorOf } from "@/lib/edge-color";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { normalizeImageFile } from "@/components/ui/ImagePasteDrop";
 
@@ -59,6 +60,8 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
   const boxRef = useRef(null);
   const inputRef = useRef(null);
   const imgRef = useRef(null);
+  const edgeRef = useRef(null); // color del borde de la foto, para rellenar lo que sobra
+  const [edge, setEdge] = useState(null);
   const drag = useRef(null);
   const exportTimer = useRef(null);
 
@@ -117,10 +120,31 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
         canvas.width = outW;
         canvas.height = outH;
         const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#ffffff";
+        // Lo que sobra alrededor se rellena con el color del borde de la foto (si es liso), si no blanco
+        ctx.fillStyle = edgeRef.current || "#ffffff";
         ctx.fillRect(0, 0, outW, outH);
         ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(img, (outW - ww) / 2 + o.x * k, (outH - hh) / 2 + o.y * k, ww, hh);
+        const dx = (outW - ww) / 2 + o.x * k;
+        const dy = (outH - hh) / 2 + o.y * k;
+        ctx.drawImage(img, dx, dy, ww, hh);
+        // Bordes suaves: si sobra espacio, el borde de la foto se funde con el relleno (no se ve "un recuadro pegado")
+        const bgc = edgeRef.current;
+        if (bgc) {
+          const m = bgc.match(/\d+/g);
+          const rgba = (a) => `rgba(${m[0]}, ${m[1]}, ${m[2]}, ${a})`;
+          const F = Math.round(Math.min(ww, hh) * 0.06);
+          const fade = (x0, y0, x1, y1, rx, ry, rw, rh) => {
+            const g = ctx.createLinearGradient(x0, y0, x1, y1);
+            g.addColorStop(0, rgba(1));
+            g.addColorStop(1, rgba(0));
+            ctx.fillStyle = g;
+            ctx.fillRect(rx, ry, rw, rh);
+          };
+          if (dy > 1) fade(0, dy, 0, dy + F, dx, dy, ww, F);
+          if (dy + hh < outH - 1) fade(0, dy + hh, 0, dy + hh - F, dx, dy + hh - F, ww, F);
+          if (dx > 1) fade(dx, 0, dx + F, 0, dx, dy, F, hh);
+          if (dx + ww < outW - 1) fade(dx + ww, 0, dx + ww - F, 0, dx + ww - F, dy, F, hh);
+        }
         const blob = await new Promise((r) => canvas.toBlob(r, "image/webp", 0.9));
         if (blob) onChange?.(new File([blob], fileName, { type: "image/webp" }));
       }, 350);
@@ -260,7 +284,7 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
         }}
         onDragLeave={() => setOver(false)}
         onDrop={onDrop}
-        style={{ aspectRatio: String(aspect) }}
+        style={{ aspectRatio: String(aspect), ...(src && edge ? { background: edge } : {}) }}
         className={`group relative w-full ${maxWidthClass} overflow-hidden ${round ? "rounded-full mx-auto" : "rounded-2xl"} border-2 select-none touch-none ${
           over ? "border-orange-400 ring-4 ring-orange-400/30" : showing ? "border-line" : "border-dashed border-line"
         } ${src ? "cursor-grab active:cursor-grabbing bg-white" : "cursor-pointer bg-card"} ${disabled ? "opacity-50 pointer-events-none" : ""}`}
@@ -276,6 +300,12 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
             onLoad={(e) => {
               const n = { w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight };
               setNat(n);
+              try {
+                edgeRef.current = edgeColorOf(e.currentTarget);
+              } catch {
+                edgeRef.current = null;
+              }
+              setEdge(edgeRef.current);
               // Arranca mostrando la imagen entera (nada cortado); con + se acerca
               const bh = box / aspect;
               const z0 = box ? Math.min(1, Math.min(box / n.w, bh / n.h) / Math.max(box / n.w, bh / n.h)) : 1;
