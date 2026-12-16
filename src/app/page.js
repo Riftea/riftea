@@ -97,7 +97,7 @@ function FeaturedCard({ data, loading }) {
         <Link href={`/sorteo/${r.id}`} className="block">
           <div className="relative mx-auto mt-3 aspect-[4/3] w-full overflow-hidden rounded-2xl bg-white ring-1 ring-line">
             {r.imageUrl ? (
-              <FitImage src={r.imageUrl} alt={r.title} eager imgClassName="p-3" />
+              <FitImage src={r.imageUrl} alt={r.title} eager />
             ) : (
               <div className="absolute inset-0 flex items-center justify-center text-7xl">🎁</div>
             )}

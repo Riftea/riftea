@@ -338,10 +338,11 @@ function MediaCarousel({ imageUrl, video, title = "Sorteo" }) {
 
   return (
     <div className="relative flex flex-col h-full">
-      <div className="relative w-full aspect-[16/9] md:aspect-[4/3] lg:aspect-auto lg:flex-1 lg:min-h-[360px] overflow-hidden bg-black/20">
+      {/* Misma forma (4:3) que el encuadre al crear el sorteo, la portada y las tarjetas */}
+      <div className="relative w-full aspect-[4/3] overflow-hidden bg-black/20">
         {current.type === "image" ? (
           <>
-            <FitImage src={current.src} alt={title || "Sorteo"} eager imgClassName="p-2" />
+            <FitImage src={current.src} alt={title || "Sorteo"} eager />
             {/* Zonas de toque (solo en imagen) */}
             {total > 1 && (
               <>
@@ -916,6 +917,13 @@ export default function SorteoPage() {
   // Título embellecido
   const prettyTitle = useMemo(() => beautifyTitle(raffle?.title || ""), [raffle?.title]);
 
+  // Participar (lo usan el botón y el título)
+  const participateAction = () =>
+    session
+      ? setShowParticipateModal(true)
+      : signIn("google", { callbackUrl: typeof window !== "undefined" ? window.location.href : `/sorteo/${id}` });
+  const titleIsCta = canParticipate && raffle?.status !== "FINISHED" && !isFull && !inReview;
+
   // URL de YouTube embebible (si existe)
   const raffleVideo = useMemo(() => getRaffleVideo(raffle), [raffle]);
 
@@ -1036,8 +1044,27 @@ export default function SorteoPage() {
 
           <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
             <div className="min-w-0">
-              <h1 className="text-2xl md:text-4xl font-extrabold text-fg tracking-tight" title={raffle?.title || ""}>
-                {prettyTitle}
+              <h1 className="text-3xl md:text-5xl font-black tracking-tight leading-[1.05]" title={raffle?.title || ""}>
+                {titleIsCta ? (
+                  // Tocar el título = tocar "Participar"
+                  <button
+                    type="button"
+                    onClick={participateAction}
+                    className="group text-left"
+                    aria-label={`Participar en ${raffle?.title || "el sorteo"}`}
+                  >
+                    <span className="bg-gradient-to-r from-violet-600 via-fuchsia-500 to-orange-500 bg-clip-text text-transparent dark:from-violet-300 dark:via-fuchsia-300 dark:to-orange-300 decoration-orange-400/60 decoration-4 underline-offset-8 group-hover:underline">
+                      {prettyTitle}
+                    </span>
+                    <span className="ml-2 inline-flex translate-y-[-0.3em] items-center gap-1 rounded-full bg-gradient-to-r from-yellow-300 via-lime-400 to-emerald-400 px-2.5 py-1 align-middle text-xs font-extrabold tracking-wide text-slate-900 shadow transition group-hover:scale-105">
+                      <TicketIcon className="h-3.5 w-3.5 -rotate-12" /> PARTICIPAR
+                    </span>
+                  </button>
+                ) : (
+                  <span className="bg-gradient-to-r from-violet-600 via-fuchsia-500 to-orange-500 bg-clip-text text-transparent dark:from-violet-300 dark:via-fuchsia-300 dark:to-orange-300">
+                    {prettyTitle}
+                  </span>
+                )}
               </h1>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
                 {raffle?.owner?.image ? (
@@ -1198,11 +1225,7 @@ export default function SorteoPage() {
                   <div className="mt-5 space-y-3">
                     <div className="relative">
                       <button
-                        onClick={() =>
-                          session
-                            ? setShowParticipateModal(true)
-                            : signIn("google", { callbackUrl: typeof window !== "undefined" ? window.location.href : `/sorteo/${id}` })
-                        }
+                        onClick={participateAction}
                         className="raffle-cta relative w-full overflow-hidden rounded-xl py-4 bg-gradient-to-r from-yellow-300 via-lime-400 to-emerald-400 text-slate-900 shadow-[0_8px_30px_-6px_rgba(132,204,22,0.6)] hover:brightness-105 transition"
                       >
                         <span className="flex items-center justify-center gap-2 text-xl font-extrabold tracking-wide">

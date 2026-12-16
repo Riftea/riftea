@@ -56,7 +56,7 @@ async function trimBorders(file) {
 }
 
 // aspect = ancho / alto del recorte (1 = cuadrado; 2/3 = tapa vertical tipo libro)
-export default function ImageFramer({ initialUrl = "", onChange, disabled = false, label = "Imagen del premio", aspect = 1, fileName = "premio.webp", maxWidthClass = "max-w-sm", globalPaste = true, round = false, outWidth = OUT_SIZE, initialFile = null }) {
+export default function ImageFramer({ initialUrl = "", onChange, disabled = false, label = "Imagen del premio", aspect = 1, fileName = "premio.webp", maxWidthClass = "max-w-sm", globalPaste = true, round = false, outWidth = OUT_SIZE, initialFile = null, hint = "" }) {
   const boxRef = useRef(null);
   const inputRef = useRef(null);
   const imgRef = useRef(null);
@@ -274,6 +274,7 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
         <span className="text-sm font-medium text-fg">{label}</span>
         {src && <span className="text-xs text-muted whitespace-nowrap">Arrastrá para mover</span>}
       </div>
+      {hint && <p className="-mt-1 text-xs text-muted">{hint}</p>}
 
       <div
         ref={boxRef}

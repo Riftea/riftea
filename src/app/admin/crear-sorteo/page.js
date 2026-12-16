@@ -784,6 +784,8 @@ export default function CrearSorteoAdminPage() {
               <div>
                 <ImageFramer
                   aspect={4 / 3}
+                  maxWidthClass="max-w-lg"
+                  hint="Este recuadro tiene la forma exacta con la que se ve en el inicio, en Sorteos y en la página del sorteo."
                   key={framerKey}
                   initialFile={initialImage}
                   disabled={loading}

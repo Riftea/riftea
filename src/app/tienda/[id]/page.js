@@ -463,7 +463,7 @@ export default function TiendaPage() {
                 return (
                   <Link key={r.id} href={`/sorteo/${r.id}`} className="group rounded-2xl bg-card ring-1 ring-line overflow-hidden hover:shadow-lg transition">
                     <div className="relative aspect-[4/3] bg-hover overflow-hidden">
-                      {r.imageUrl && <FitImage src={r.imageUrl} imgClassName="p-2 group-hover:scale-[1.03] transition-transform" />}
+                      {r.imageUrl && <FitImage src={r.imageUrl} imgClassName="group-hover:scale-[1.03] transition-transform" />}
                       {showAll && (r.isPrivate || (r.listingStatus && r.listingStatus !== "APPROVED")) && (
                         <span className="absolute top-2 left-2 rounded-full bg-gray-800/90 px-2 py-0.5 text-[10px] font-bold text-white">
                           {r.listingStatus === "PENDING" ? "⏳ En revisión" : r.listingStatus === "REJECTED" ? "❌ Rechazado" : "🔗 No listado"}

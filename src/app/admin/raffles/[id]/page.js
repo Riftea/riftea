@@ -862,6 +862,8 @@ export default function AdminRaffleEditPage() {
               <div>
                 <ImageFramer
                   aspect={4 / 3}
+                  maxWidthClass="max-w-lg"
+                  hint="Este recuadro tiene la forma exacta con la que se ve en el inicio, en Sorteos y en la página del sorteo."
                   initialUrl={currentImageUrl}
                   disabled={uploading}
                   onChange={(f) => {

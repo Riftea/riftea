@@ -475,7 +475,7 @@ export default function SorteosPublicosPage() {
                         <FitImage
                           src={r.imageUrl}
                           alt={r.title || "Sorteo"}
-                          imgClassName="p-2 transition-transform duration-300 group-hover:scale-[1.03]"
+                          imgClassName="transition-transform duration-300 group-hover:scale-[1.03]"
                         />
                       ) : (
                         <div className="absolute inset-0 grid place-items-center text-subtle">
