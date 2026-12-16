@@ -270,7 +270,11 @@ export default function Header() {
         setMenuOpen(false);
     }
     document.addEventListener("click", handleDown);
-    return () => document.removeEventListener("click", handleDown);
+    document.addEventListener("pointerdown", handleDown);
+    return () => {
+      document.removeEventListener("click", handleDown);
+      document.removeEventListener("pointerdown", handleDown);
+    };
   }, []);
 
   /* Cargar notificaciones (al entrar, cada 30 s y al volver a la pestaña) */
@@ -850,8 +854,22 @@ export default function Header() {
                   )}
                 </button>
 
+                {notifOpen && isMobile && (
+                  // Celu: tocar afuera cierra (fondo apenas oscuro)
+                  <div
+                    className="fixed inset-0 z-[9998] bg-black/25 sm:hidden"
+                    aria-hidden="true"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setNotifOpen(false);
+                    }}
+                  />
+                )}
                 {notifOpen && (
-                  <div className={`${dropBox} overflow-hidden sm:w-96`} style={dropStyle("28rem")}>
+                  <div
+                    className={`${dropBox} flex flex-col overflow-hidden sm:w-96`}
+                    style={isMobile ? { top: `${dropdownTop}px`, maxHeight: "60vh" } : dropStyle("28rem")}
+                  >
                     <div className="px-4 py-3 border-b border-line flex items-center justify-between">
                       <span className="text-[15px] font-semibold">Notificaciones</span>
                       {notifications.length > 0 &&
@@ -894,7 +912,7 @@ export default function Header() {
                         ))}
                     </div>
 
-                    <div className="overflow-auto no-scrollbar" style={{ maxHeight: isMobile ? `calc(100vh - ${dropdownTop + 130}px)` : "22rem" }}>
+                    <div className="min-h-0 flex-1 overflow-auto no-scrollbar overscroll-contain" style={isMobile ? undefined : { maxHeight: "22rem" }}>
                       {loading ? (
                         <div className="p-6 text-sm text-muted text-center">Cargando…</div>
                       ) : notifications.length === 0 ? (
