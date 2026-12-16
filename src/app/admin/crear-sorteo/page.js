@@ -217,6 +217,9 @@ export default function CrearSorteoAdminPage() {
   // Entradas crudas (strings)
   const [prizeValueInput, setPrizeValueInput] = useState("");
   const [participantGoal, setParticipantGoal] = useState("");
+  // Ampliar tickets: siempre partiendo del mínimo que cubre el premio (el número base no se muestra)
+  const [extraOn, setExtraOn] = useState(false);
+  const [extraTickets, setExtraTickets] = useState(0);
 
   // INICIO: sólo fecha en creación; si es futura, se habilita horario
   const [startMode, setStartMode] = useState("now"); // "now" | "scheduled"
@@ -274,7 +277,8 @@ export default function CrearSorteoAdminPage() {
         setFreeShipping(!!d.freeShipping);
         setLoopTotal(d.loopTotal || 1);
         setPrizeValueInput(d.prizeValueInput || "");
-        setParticipantGoal(d.participantGoal || "");
+        setExtraOn(!!d.extraOn);
+        setExtraTickets(d.extraTickets || 0);
         setStartMode(d.startMode || "now");
         setStartsDate(d.startsDate || "");
         setStartsTime(d.startsTime || "");
@@ -299,7 +303,7 @@ export default function CrearSorteoAdminPage() {
 
   const draftData = {
     title, description, category, minTicketsPerParticipant, minTicketsMandatory, freeShipping, loopTotal,
-    prizeValueInput, participantGoal, startMode, startsDate, startsTime, endMode, endsAt, singleOk,
+    prizeValueInput, extraOn, extraTickets, startMode, startsDate, startsTime, endMode, endsAt, singleOk,
     serviceArea, youtubeUrl, isPrivate, promoInput, file,
   };
   const hasContent = !!(title || description || prizeValueInput || file);
@@ -330,7 +334,7 @@ export default function CrearSorteoAdminPage() {
   function discardDraft() {
     if (draftKey) deleteDraft(draftKey);
     setTitle(""); setDescription(""); setCategory(""); setMinTickets(1); setMinTicketsMandatory(false);
-    setFreeShipping(false); setLoopTotal(1); setPrizeValueInput(""); setParticipantGoal("");
+    setFreeShipping(false); setLoopTotal(1); setPrizeValueInput(""); setParticipantGoal(""); setExtraOn(false); setExtraTickets(0);
     setStartMode("now"); setStartsDate(""); setStartsTime(""); setEndMode("full"); setEndsAt("");
     setSingleOk(false); setServiceArea(null); setYoutubeUrl(""); setIsPrivate(false); setPromoInput("");
     setFile(null); setInitialImage(null); setFramerKey((k) => k + 1);
@@ -359,6 +363,12 @@ export default function CrearSorteoAdminPage() {
     const m = Math.max(1, Number(minTicketsPerParticipant || 1));
     return Math.ceil(totalTicketsNeeded / (minTicketsMandatory ? m : 1));
   }, [totalTicketsNeeded, minTicketsPerParticipant, minTicketsMandatory]);
+
+  // Cupo = mínimo + extras (si no amplía, vacío → el servidor usa el mínimo)
+  useEffect(() => {
+    if (extraOn && extraTickets > 0 && minParticipantsUX) setParticipantGoal(String(minParticipantsUX + extraTickets));
+    else setParticipantGoal("");
+  }, [extraOn, extraTickets, minParticipantsUX]);
 
   // preview del archivo
   useEffect(() => {
@@ -842,30 +852,56 @@ export default function CrearSorteoAdminPage() {
                   </p>
                 </div>
 
+                {/* Tickets: se calculan solos con el valor del premio. Solo se puede AMPLIAR (nunca bajar del mínimo). */}
                 <div>
-                  <label className="block text-sm font-medium text-fg mb-2">
-                    Cantidad de tickets (cupo)
-                    <Tip expr="guino">Cuando se usan todos estos tickets, se sortea solo. Si lo dejás vacío, ponemos el mínimo para cubrir el premio.</Tip>
+                  <span className="block text-sm font-medium text-fg mb-2">
+                    Tickets del sorteo
+                    <Tip expr="guino">Los calculamos solos con lo que querés recibir. Si querés que entre más gente, podés ampliarlos: el sorteo tarda un poco más en completarse.</Tip>
+                  </span>
+                  <label className="flex h-[52px] cursor-pointer items-center gap-3 rounded-xl border border-line bg-hover px-4">
+                    <input
+                      type="checkbox"
+                      checked={extraOn}
+                      onChange={(e) => {
+                        setExtraOn(e.target.checked);
+                        if (!e.target.checked) setExtraTickets(0);
+                        else if (!extraTickets) setExtraTickets(5);
+                      }}
+                      className="h-4 w-4 accent-orange-500"
+                      disabled={loading}
+                    />
+                    <span className="text-sm text-fg">Ampliar la cantidad de tickets</span>
                   </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg placeholder:text-subtle"
-                    placeholder={minParticipantsUX ? `≥ ${minParticipantsUX}` : "Ej: 100"}
-                    value={participantGoal}
-                    onChange={onChangeGoal}
-                    disabled={loading}
-                    title="Si lo dejás vacío, se usará automáticamente el mínimo requerido"
-                  />
-                  {minParticipantsUX && (
-                    <p className="text-xs mt-1 text-muted">
-                      Mínimo requerido para cubrir el sorteo:{" "}
-                      <b className="text-orange-700 dark:text-orange-300">{minParticipantsUX}</b>
-                      {minTicketsMandatory && minTicketsPerParticipant > 1 ? (
-                        <span className="text-muted"> (con mínimo {minTicketsPerParticipant} ticket(s) por usuario)</span>
-                      ) : null}
-                    </p>
+                  {extraOn ? (
+                    <div className="mt-2 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setExtraTickets((n) => Math.max(1, n - 1))}
+                        className="h-10 w-10 rounded-xl bg-hover text-lg font-bold ring-1 ring-line"
+                        aria-label="Menos tickets extra"
+                      >
+                        −
+                      </button>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={extraTickets}
+                        onChange={(e) => setExtraTickets(Math.max(0, Math.min(10000, parseInt(e.target.value.replace(/\D/g, "") || "0", 10))))}
+                        className="h-10 w-20 rounded-xl border border-line bg-hover text-center font-bold text-fg"
+                        aria-label="Tickets extra"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setExtraTickets((n) => Math.min(10000, n + 1))}
+                        className="h-10 w-10 rounded-xl bg-hover text-lg font-bold ring-1 ring-line"
+                        aria-label="Más tickets extra"
+                      >
+                        +
+                      </button>
+                      <span className="text-sm text-muted">tickets extra</span>
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-xs text-muted">Se calculan solos para cubrir tu premio.</p>
                   )}
                 </div>
 
@@ -1171,7 +1207,7 @@ export default function CrearSorteoAdminPage() {
                   />
                   <div className="mt-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-fg">
                     <b>Te arriesgás:</b> si a esa hora no se completó el cupo, se sortea igual con los que haya (mínimo 2) y
-                    cobrás solo lo recaudado{POT_CONTRIBUTION_CLIENT ? <> (<b>{moneyFmt.format(POT_CONTRIBUTION_CLIENT)}</b> por ticket)</> : null}, aunque no
+                    cobrás solo lo recaudado, aunque no
                     cubra el valor del premio. El premio se entrega completo igual. Si no participa nadie, se cancela.
                   </div>
                   <label className="mt-2 flex items-start gap-3 rounded-xl border border-line bg-hover px-4 py-3 text-sm cursor-pointer">
@@ -1263,6 +1299,8 @@ export default function CrearSorteoAdminPage() {
                     setDescription("");
                     setPrizeValueInput("");
                     setParticipantGoal("");
+                    setExtraOn(false);
+                    setExtraTickets(0);
                     setStartsDate("");
                     setStartsTime("");
                     setEndsAt("");
