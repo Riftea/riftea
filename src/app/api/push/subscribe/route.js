@@ -7,16 +7,12 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { isKnownPushEndpoint } from "@/lib/push";
 
 const MAX_PER_USER = 10;
 
 function validEndpoint(u) {
-  try {
-    const url = new URL(String(u || ""));
-    return url.protocol === "https:" && String(u).length <= 1000;
-  } catch {
-    return false;
-  }
+  return String(u || "").length <= 1000 && isKnownPushEndpoint(u);
 }
 
 export async function POST(req) {

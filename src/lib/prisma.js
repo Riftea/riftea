@@ -25,7 +25,7 @@ function withPush(base) {
   const toItems = (data) =>
     (Array.isArray(data) ? data : [data])
       .filter(Boolean)
-      .map((d) => ({ userId: d.userId || d.user?.connect?.id, title: d.title, body: d.message, url: d.actionUrl }));
+      .map((d) => ({ userId: d.userId || d.user?.connect?.id, title: d.title, body: d.message, data: d }));
 
   const schedule = (items) => {
     if (!items.length || !process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) return;

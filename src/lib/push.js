@@ -4,6 +4,27 @@
 //   VAPID_PRIVATE_KEY             (secreta: solo el servidor)
 //   VAPID_SUBJECT                 (contacto, ej. mailto:ayuda@riftea.com)
 import webpush from "web-push";
+import { routeForNotification } from "@/lib/notify-ui";
+
+// Al tocar el aviso: el mismo destino que al tocarla en la campanita
+function pushUrl(it) {
+  let u = "/";
+  try {
+    u = routeForNotification(it.data || {}, { isAdmin: false, isSuper: false }) || "/";
+  } catch {}
+  return typeof u === "string" && u.startsWith("/") && !u.startsWith("//") ? u : "/";
+}
+
+// Solo servicios de push conocidos (Google, Mozilla, Apple, Microsoft)
+export function isKnownPushEndpoint(raw) {
+  try {
+    const u = new URL(String(raw || ""));
+    if (u.protocol !== "https:" || u.username || u.password) return false;
+    return /(^|\.)(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/i.test(u.hostname);
+  } catch {
+    return false;
+  }
+}
 
 let ready = null;
 export function pushConfigured() {
@@ -44,7 +65,7 @@ export async function sendPush(db, items) {
         const payload = JSON.stringify({
           title: String(it.title || "Riftea").slice(0, 120),
           body: String(it.body || "").slice(0, 240),
-          url: typeof it.url === "string" && it.url.startsWith("/") ? it.url : "/",
+          url: pushUrl(it),
         });
         try {
           await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, {

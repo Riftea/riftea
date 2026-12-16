@@ -404,6 +404,29 @@ export async function POST(req, ctx) {
       }
     }
 
+    // 6b) Aviso al organizador (uno por participación, con la cantidad de tickets)
+    if (result.newParticipations > 0) {
+      try {
+        const rf = await prisma.raffle.findUnique({ where: { id: raffleId }, select: { ownerId: true, title: true } });
+        if (rf?.ownerId && rf.ownerId !== session.user.id) {
+          const n = result.newParticipations;
+          await prisma.notification.create({
+            data: {
+              userId: rf.ownerId,
+              type: "SYSTEM_ALERT",
+              subtype: "RAFFLE_NEW_PARTICIPATION",
+              title: "🎟 Nueva participación en tu sorteo",
+              message: `${session.user.name || "Alguien"} se sumó a "${rf.title}" con ${n} ${n === 1 ? "ticket" : "tickets"}.`,
+              actionUrl: `/sorteo/${raffleId}`,
+              raffleId,
+            },
+          });
+        }
+      } catch (e) {
+        console.warn("aviso al organizador:", e?.message);
+      }
+    }
+
     // 7) Auto-draw
     if (result.maxParticipants && result.totalParticipationsAfter >= result.maxParticipants) {
       try { await maybeTriggerAutoDraw(raffleId); } catch (e) { console.error("auto-draw error:", e); }
