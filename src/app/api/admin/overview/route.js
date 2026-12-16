@@ -20,7 +20,7 @@ export async function GET() {
       prisma.purchase.aggregate({ where: { status: { in: PAID } }, _sum: { amount: true }, _count: true }),
       prisma.raffle.count({ where: { status: { in: ["PUBLISHED", "ACTIVE", "READY_TO_DRAW"] }, listingStatus: "APPROVED" } }),
       prisma.purchase.count({ where: { status: "pending" } }),
-      prisma.raffle.count({ where: { listingStatus: "PENDING" } }).then(async (n) => n + (await prisma.product.count({ where: { listingStatus: "PENDING" } }))),
+      prisma.raffle.count({ where: { listingStatus: "PENDING" } }).then(async (n) => n + (await prisma.product.count({ where: { listingStatus: "PENDING", type: { not: "TICKET" } } }))),
       prisma.report.count({ where: { status: "OPEN" } }),
       totalLiabilities(),
       prisma.user.findUnique({ where: { id: session.user.id }, select: { createdAt: true } }),
