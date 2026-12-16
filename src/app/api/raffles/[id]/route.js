@@ -2,6 +2,7 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+import { parseVideoUrl } from "@/lib/video-embed";
 import { titleCase } from "@/lib/title-case";
 import { publicServiceZone, SERVICE_CATEGORY, parseServiceZone } from "@/lib/service-zone";
 import { toPublicUser } from "@/lib/public-user";
@@ -306,8 +307,9 @@ export async function PUT(req, ctx) {
     // YouTube
     if (youtubeUrl !== undefined) {
       const y = youtubeUrl ? String(youtubeUrl).trim() : null;
-      if (y && !isValidYouTubeUrl(y)) {
-        return NextResponse.json({ error: "El enlace de YouTube no es válido" }, { status: 400 });
+      const vc = y ? parseVideoUrl(y) : null;
+      if (vc?.error) {
+        return NextResponse.json({ error: vc.error }, { status: 400 });
       }
       if (y !== existing.youtubeUrl) {
         data.youtubeUrl = y;

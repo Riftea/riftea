@@ -3,6 +3,7 @@ export const runtime = 'nodejs';
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+import { parseVideoUrl } from "@/lib/video-embed";
 import { titleCase } from "@/lib/title-case";
 import { SERVICE_CATEGORY, parseServiceZone } from "@/lib/service-zone";
 import { checkPromo, consumePromo, describePromo } from "@/services/promo.service";
@@ -281,9 +282,10 @@ export async function POST(request) {
 
     // youtube opcional
     const finalYoutubeUrl = youtubeUrl ? String(youtubeUrl).trim() : null;
-    if (finalYoutubeUrl && !isValidYouTubeUrl(finalYoutubeUrl)) {
+    const videoCheck = finalYoutubeUrl ? parseVideoUrl(finalYoutubeUrl) : null;
+    if (videoCheck?.error) {
       return NextResponse.json(
-        { error: "El enlace de YouTube no es válido", code: "VALIDATION_ERROR" },
+        { error: videoCheck.error, code: "VALIDATION_ERROR" },
         { status: 400 }
       );
     }

@@ -62,6 +62,7 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
   const imgRef = useRef(null);
   const edgeRef = useRef(null); // color del borde de la foto, para rellenar lo que sobra
   const [edge, setEdge] = useState(null);
+  const [flash, setFlash] = useState(0);
   const drag = useRef(null);
   const exportTimer = useRef(null);
 
@@ -169,6 +170,7 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
     setOff({ x: 0, y: 0 });
     setNat({ w: 0, h: 0 });
     setSrc(URL.createObjectURL(f));
+    setFlash(Date.now()); // barrido verde: "imagen cargada"
   }
 
   // Imagen que llega ya elegida (soltada o pegada antes de abrir el editor): se carga para encuadrar
@@ -290,6 +292,15 @@ export default function ImageFramer({ initialUrl = "", onChange, disabled = fals
         } ${src ? "cursor-grab active:cursor-grabbing bg-white" : "cursor-pointer bg-card"} ${disabled ? "opacity-50 pointer-events-none" : ""}`}
         title={src ? "Arrastrá para encuadrar" : "Hacé clic para elegir una imagen, o soltala acá"}
       >
+        {/* Confirmación: barrido verde suave + ✓ al cargar una imagen nueva */}
+        {flash > 0 && (
+          <span key={flash} className="framer-ok pointer-events-none absolute inset-0 z-20" aria-hidden="true">
+            <span className="framer-ok-sweep absolute inset-y-0 -left-1/2 w-1/2" />
+            <span className="framer-ok-check absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-emerald-500 text-xl font-black text-white shadow-lg">
+              ✓
+            </span>
+          </span>
+        )}
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img

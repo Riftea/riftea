@@ -1,6 +1,7 @@
 // src/app/sorteo/[id]/page.js
 "use client";
 
+import { parseVideoUrl } from "@/lib/video-embed";
 import { stripAutoLines } from "@/lib/description";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useSession, signIn } from "next-auth/react";
@@ -269,6 +270,16 @@ function extractYouTubeId(url = "") {
   }
 }
 
+/** Video del sorteo: YouTube, Instagram, TikTok o Facebook */
+function getRaffleVideo(raffle) {
+  const cands = [raffle?.youtubeUrl, raffle?.youtubeLink, raffle?.youtube, raffle?.videoUrl, raffle?.media?.youtube].filter(Boolean);
+  for (const c of cands) {
+    const v = parseVideoUrl(c);
+    if (v && !v.error) return v;
+  }
+  return null;
+}
+
 /** Obtiene URL embebible si el raffle trae un link de YouTube válido */
 function getRaffleYouTubeEmbed(raffle) {
   const candidates = [
@@ -294,7 +305,8 @@ function getYouTubeIdFromEmbed(embedUrl = "") {
 
 /* ======================= MediaCarousel ======================= */
 
-function MediaCarousel({ imageUrl, youtubeEmbedUrl, title = "Sorteo" }) {
+function MediaCarousel({ imageUrl, video, title = "Sorteo" }) {
+  const youtubeEmbedUrl = video?.embed || null;
   const slides = useMemo(() => {
     const arr = [];
     if (imageUrl) arr.push({ type: "image", src: imageUrl });
@@ -315,12 +327,13 @@ function MediaCarousel({ imageUrl, youtubeEmbedUrl, title = "Sorteo" }) {
 
   const current = slides[idx];
   const ytThumb =
-    youtubeEmbedUrl && getYouTubeIdFromEmbed(youtubeEmbedUrl)
+    video?.provider === "youtube" && getYouTubeIdFromEmbed(youtubeEmbedUrl)
       ? `https://img.youtube.com/vi/${getYouTubeIdFromEmbed(youtubeEmbedUrl)}/hqdefault.jpg`
       : null;
 
   // El video arranca solo (sin sonido: los navegadores no dejan reproducir con sonido sin un toque)
-  const autoplaySrc = (src) => `${src}${src.includes("?") ? "&" : "?"}autoplay=1&mute=1&playsinline=1`;
+  const autoplaySrc = (src) =>
+    video?.provider === "youtube" ? `${src}${src.includes("?") ? "&" : "?"}autoplay=1&mute=1&playsinline=1` : src;
   const videoIdx = slides.findIndex((x) => x.type === "video");
 
   return (
@@ -354,7 +367,8 @@ function MediaCarousel({ imageUrl, youtubeEmbedUrl, title = "Sorteo" }) {
             key={current.src}
             src={autoplaySrc(current.src)}
             title={title || "Video del sorteo"}
-            className="w-full h-full"
+            className={video?.vertical ? "absolute inset-y-0 left-1/2 h-full -translate-x-1/2 aspect-[9/16] bg-black" : "w-full h-full"}
+            scrolling="no"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen
@@ -434,7 +448,9 @@ function MediaCarousel({ imageUrl, youtubeEmbedUrl, title = "Sorteo" }) {
                   </div>
                 </div>
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-fg">▶</div>
+                <div className="w-full h-full flex flex-col items-center justify-center bg-black text-[9px] font-semibold text-white">
+                  ▶<span className="opacity-80">{video?.label}</span>
+                </div>
               )}
             </button>
           ))}
@@ -901,7 +917,7 @@ export default function SorteoPage() {
   const prettyTitle = useMemo(() => beautifyTitle(raffle?.title || ""), [raffle?.title]);
 
   // URL de YouTube embebible (si existe)
-  const youtubeEmbedUrl = useMemo(() => getRaffleYouTubeEmbed(raffle), [raffle]);
+  const raffleVideo = useMemo(() => getRaffleVideo(raffle), [raffle]);
 
   if (loading) {
     return (
@@ -1108,7 +1124,7 @@ export default function SorteoPage() {
               <div className="h-full rounded-2xl overflow-hidden ring-1 ring-line bg-card shadow-2xl shadow-black/10 dark:shadow-black/40">
               <MediaCarousel
                 imageUrl={raffle?.imageUrl || null}
-                youtubeEmbedUrl={youtubeEmbedUrl}
+                video={raffleVideo}
                 title={raffle?.title || "Sorteo"}
               />
               </div>

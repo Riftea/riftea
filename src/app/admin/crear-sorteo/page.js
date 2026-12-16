@@ -1,6 +1,8 @@
 // src/app/admin/crear-sorteo/page.js
 "use client";
 
+import VideoLinkField from "@/components/ui/VideoLinkField";
+import { parseVideoUrl } from "@/lib/video-embed";
 import { titleCase } from "@/lib/title-case";
 import ImageFramer from "@/components/ui/ImageFramer";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -472,10 +474,10 @@ export default function CrearSorteoAdminPage() {
       return `El mínimo de tickets por participante no puede superar ${maxMinTickets} (asegura que haya al menos 2 participantes).`;
     }
 
-    // YouTube (opcional)
+    // Video (opcional): YouTube, Instagram, TikTok o Facebook
     if (youtubeUrl.trim()) {
-      const ok = isValidYouTubeUrl(youtubeUrl.trim());
-      if (!ok) return "El enlace de YouTube no parece válido. Probá con un enlace tipo https://www.youtube.com/watch?v=...";
+      const v = parseVideoUrl(youtubeUrl.trim());
+      if (v?.error) return v.error;
     }
 
     return null;
@@ -512,35 +514,6 @@ export default function CrearSorteoAdminPage() {
       setUploading(false);
     }
   };
-
-  // YouTube helpers
-  function isValidYouTubeUrl(u = "") {
-    try {
-      const url = new URL(u);
-      if (!/^(www\.)?(youtube\.com|youtu\.be)$/i.test(url.hostname)) return false;
-      if (url.hostname.includes("youtu.be")) return url.pathname.slice(1).length > 0;
-      if (url.pathname === "/watch") return !!url.searchParams.get("v");
-      if (/^\/(live|shorts)\/[A-Za-z0-9_-]+$/.test(url.pathname)) return true;
-      return false;
-    } catch { return false; }
-  }
-
-  function toEmbedUrl(u = "") {
-    try {
-      const url = new URL(u);
-      if (url.hostname.includes("youtu.be")) {
-        const id = url.pathname.slice(1);
-        return `https://www.youtube.com/embed/${id}?rel=0&modestbranding=1`;
-        }
-      if (url.pathname === "/watch") {
-        const id = url.searchParams.get("v");
-        return id ? `https://www.youtube.com/embed/${id}?rel=0&modestbranding=1` : "";
-      }
-      const m = url.pathname.match(/^\/(live|shorts)\/([A-Za-z0-9_-]+)$/);
-      if (m) return `https://www.youtube.com/embed/${m[2]}?rel=0&modestbranding=1`;
-      return "";
-    } catch { return ""; }
-  }
 
   // Submit
   const handleSubmit = async (e) => {
@@ -666,12 +639,14 @@ export default function CrearSorteoAdminPage() {
   const onChangePrize = (e) => setPrizeValueInput(onlyDigits(e.target.value));
   const onChangeGoal = (e) => setParticipantGoal(onlyDigits(e.target.value));
 
+  const videoError = youtubeUrl.trim() ? parseVideoUrl(youtubeUrl.trim())?.error || "" : "";
   const canSubmit =
     !!title.trim() &&
     !!description.trim() &&
     termsAccepted &&
     !!normalizeThousandRule(prizeValueInput) &&
     !uploading &&
+    !videoError &&
     (!startsDate || isArSameDay(startsDate) || (isArFutureDay(startsDate) && !!startsTime));
 
   const disabledReason = !normalizeThousandRule(prizeValueInput)
@@ -686,6 +661,8 @@ export default function CrearSorteoAdminPage() {
     ? "Elegí el horario de inicio para la fecha futura"
     : uploading
     ? "Esperá a que termine la subida de imagen"
+    : videoError
+    ? `arreglar el link del video (${videoError})`
     : "";
 
   const DESC_MAX = 600;
@@ -1205,47 +1182,15 @@ export default function CrearSorteoAdminPage() {
                 </div>
               )}
 
-              {/* Video YouTube (opcional) */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="block text-sm font-medium text-fg">
-                    Enlace de YouTube (opcional)
-                  </label>
-                  <span className="text-xs text-muted">
-                    Sugerido: poner el video como <b>Oculto (Unlisted)</b>, no Privado.
-                  </span>
-                </div>
-                <input
-                  type="url"
-                  placeholder="https://www.youtube.com/watch?v=XXXXXXXXXXX"
-                  className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg placeholder:text-subtle"
-                  value={youtubeUrl}
-                  onChange={(e) => {
-                    setYoutubeUrl(e.target.value);
-                    setYoutubeError("");
-                  }}
-                  disabled={loading}
-                />
-                {youtubeError && <p className="mt-2 text-sm text-red-700 dark:text-red-300">{youtubeError}</p>}
-
-                {youtubeUrl.trim() && isValidYouTubeUrl(youtubeUrl.trim()) && (
-                  <div className="mt-3">
-                    <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-line bg-app">
-                      <iframe
-                        src={toEmbedUrl(youtubeUrl.trim())}
-                        className="absolute inset-0 w-full h-full"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                        allowFullScreen
-                        loading="lazy"
-                        title="Vista previa del video"
-                      />
-                    </div>
-                    <p className="text-xs text-muted mt-2">
-                      Si el video es <b>Privado</b>, no se podrá reproducir aquí. Usá <b>Oculto</b> y compartí el link.
-                    </p>
-                  </div>
-                )}
-              </div>
+              {/* Video promocional (YouTube, Instagram, TikTok o Facebook) */}
+              <VideoLinkField
+                value={youtubeUrl}
+                onChange={(v) => {
+                  setYoutubeUrl(v);
+                  setYoutubeError("");
+                }}
+                disabled={loading}
+              />
 
               {/* Términos */}
               <div className="flex items-start gap-3">
@@ -1269,6 +1214,20 @@ export default function CrearSorteoAdminPage() {
                   del sorteo.
                 </label>
               </div>
+
+              {/* Lo que falta o el error, justo arriba del botón (se ve también en el celu) */}
+              {(error || (!canSubmit && disabledReason)) && (
+                <div
+                  role="alert"
+                  className={`rounded-xl px-4 py-3 text-sm ${
+                    error
+                      ? "border border-red-500/50 bg-red-500/10 text-red-700 dark:text-red-300"
+                      : "border border-amber-500/40 bg-amber-500/10 text-fg"
+                  }`}
+                >
+                  {error ? <>⚠️ {error}</> : <>Para publicar falta: <b>{disabledReason}</b>.</>}
+                </div>
+              )}
 
               {/* Botones */}
               <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-line">

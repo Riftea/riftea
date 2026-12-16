@@ -157,3 +157,22 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .tikito-pop { animation: none; }
 }
+
+/* Editor de imagen: confirmación al cargar (barrido verde suave + ✓) */
+.framer-ok { animation: framer-ok-fade 1.4s ease-out forwards; box-shadow: inset 0 0 0 3px rgba(16, 185, 129, 0.75); border-radius: inherit; }
+.framer-ok-sweep {
+  background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.35), transparent);
+  animation: framer-ok-sweep 0.9s ease-out forwards;
+}
+.framer-ok-check { animation: framer-ok-check 1.1s ease-out forwards; }
+@keyframes framer-ok-sweep { from { transform: translateX(0); } to { transform: translateX(300%); } }
+@keyframes framer-ok-check {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+  25% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+  70% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes framer-ok-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .framer-ok-sweep { animation: none; opacity: 0; }
+}

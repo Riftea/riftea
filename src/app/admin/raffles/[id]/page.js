@@ -1,6 +1,8 @@
 // src/app/admin/raffles/[id]/page.js
 "use client";
 
+import VideoLinkField from "@/components/ui/VideoLinkField";
+import { parseVideoUrl } from "@/lib/video-embed";
 import { titleCase } from "@/lib/title-case";
 import { stripAutoLines } from "@/lib/description";
 import ImageFramer from "@/components/ui/ImageFramer";
@@ -361,10 +363,9 @@ export default function AdminRaffleEditPage() {
     if (minTicketsPerParticipant > maxMinTickets)
       return `El mínimo de tickets por participante no puede superar ${maxMinTickets} (asegura que haya al menos 2 participantes).`;
 
-    // YouTube (validación ligera de formato)
-    if (youtubeUrl && !/^https?:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(youtubeUrl)) {
-      return "El enlace de YouTube no parece válido";
-    }
+    // Video: YouTube, Instagram, TikTok o Facebook
+    const vc = youtubeUrl ? parseVideoUrl(youtubeUrl) : null;
+    if (vc?.error) return vc.error;
 
     return null;
   };
@@ -655,18 +656,8 @@ export default function AdminRaffleEditPage() {
                 />
               </div>
 
-              {/* Video (YouTube) */}
-              <div>
-                <label className="block text-sm font-medium text-fg mb-2">Video de YouTube (opcional)</label>
-                <input
-                  type="url"
-                  placeholder="https://www.youtube.com/watch?v=..."
-                  value={youtubeUrl}
-                  onChange={(e) => setYoutubeUrl(e.target.value)}
-                  className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg placeholder:text-subtle"
-                />
-                <p className="text-xs text-muted mt-1">Se valida y se muestra embebido en la página del sorteo.</p>
-              </div>
+              {/* Video promocional */}
+              <VideoLinkField value={youtubeUrl} onChange={setYoutubeUrl} />
 
               {/* Premio / objetivo / visibilidad */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -885,6 +876,20 @@ export default function AdminRaffleEditPage() {
                 {imageError && <p className="mt-2 text-sm text-red-700 dark:text-red-300">{imageError}</p>}
                 {uploading && <p className="mt-2 text-xs text-muted">Subiendo y optimizando imagen…</p>}
               </div>
+
+              {/* Error o lo que falta, junto al botón de guardar */}
+              {(error || (!canSubmit && disabledReason)) && (
+                <div
+                  role="alert"
+                  className={`rounded-xl px-4 py-3 text-sm ${
+                    error
+                      ? "border border-red-500/50 bg-red-500/10 text-red-700 dark:text-red-300"
+                      : "border border-amber-500/40 bg-amber-500/10 text-fg"
+                  }`}
+                >
+                  {error ? <>⚠️ {error}</> : <>Para guardar falta: <b>{disabledReason}</b>.</>}
+                </div>
+              )}
 
               {/* Botones */}
               <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-line">
