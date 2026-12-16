@@ -5,7 +5,7 @@ export const revalidate = 0;
 
 import { parseVideoUrl } from "@/lib/video-embed";
 import { titleCase } from "@/lib/title-case";
-import { UNLISTED_TAG, isAdminUnlisted, makeUnlistedReason, WHERE_ADMIN_UNLISTED, WHERE_APPROVED_LISTABLE, LOCKED_MSG } from "@/lib/listing-lock";
+import { isAdminUnlisted, makeUnlistedReason, WHERE_ADMIN_UNLISTED, WHERE_APPROVED_LISTABLE, LOCKED_MSG } from "@/lib/listing-lock";
 import { SERVICE_CATEGORY, parseServiceZone } from "@/lib/service-zone";
 import { checkPromo, consumePromo, describePromo } from "@/services/promo.service";
 import { NextResponse } from "next/server";
@@ -600,6 +600,7 @@ export async function GET(request) {
           listingReviewedBy: true,
           listingReviewedAt: true,
           listingReason: true,
+          listingLocked: true,
           // Reglas UX
           minTicketsPerParticipant: true,
           minTicketsIsMandatory: true,
@@ -806,6 +807,7 @@ export async function PUT(request) {
             listingReviewedBy: dbUser.id,
             listingReviewedAt: new Date(),
             listingReason: makeUnlistedReason(note),
+            listingLocked: true,
           },
         });
         try {
@@ -844,6 +846,7 @@ export async function PUT(request) {
             listingReviewedBy: dbUser.id,
             listingReviewedAt: new Date(),
             listingReason: null,
+            listingLocked: false,
           },
         });
         try {
@@ -864,7 +867,7 @@ export async function PUT(request) {
               userId: dbUser.id,
               targetType: "raffle",
               targetId: id.trim(),
-              oldValues: { isPrivate: existingRaffle.isPrivate, listingReason: existingRaffle.listingReason },
+              oldValues: { isPrivate: existingRaffle.isPrivate, listingLocked: existingRaffle.listingLocked },
               newValues: { isPrivate: false, listingStatus: "APPROVED" },
             },
           });
@@ -880,6 +883,7 @@ export async function PUT(request) {
             listingReviewedBy: dbUser.id,
             listingReviewedAt: new Date(),
             listingReason: null,
+            listingLocked: false,
           },
         });
 
@@ -946,6 +950,7 @@ export async function PUT(request) {
           listingReviewedBy: dbUser.id,
           listingReviewedAt: new Date(),
           listingReason: finalReason,
+          listingLocked: false,
         },
       });
 

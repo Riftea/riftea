@@ -60,6 +60,7 @@ export async function GET(_req, ctx) {
         featured: true,
         listingStatus: true,
         listingReason: true,
+        listingLocked: true,
         id: true,
         title: true,
         description: true,
@@ -141,7 +142,7 @@ export async function GET(_req, ctx) {
     }
 
     // La ubicación exacta del servicio solo la ven el organizador y los admins
-    const { serviceLat, serviceLng, serviceRadiusKm, serviceZone, listingReason, ...raffleRest } = raffle;
+    const { serviceLat, serviceLng, serviceRadiusKm, serviceZone, listingReason, listingLocked: _locked, ...raffleRest } = raffle;
     const canSeeModeration = isOwner || isAdmin;
     // "Sin listar" por un admin: solo lo sabe el organizador (y los admins), con el motivo limpio
     const listingLocked = canSeeModeration && isAdminUnlisted(raffle);

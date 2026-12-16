@@ -34,7 +34,7 @@ export async function GET(req) {
     select: {
       id: true, title: true, description: true, type: true, category: true, ageRange: true,
       priceCents: true, coverUrl: true, previews: true, isPrivate: true, isActive: true,
-      filePath: true, bonusFilePath: true, externalUrl: true, listingStatus: true, listingReason: true,
+      filePath: true, bonusFilePath: true, externalUrl: true, listingStatus: true, listingReason: true, listingLocked: true,
       createdAt: true, updatedAt: true,
       seller: { select: PUBLIC_USER_SELECT },
     },
@@ -80,6 +80,7 @@ export async function PUT(req) {
       listingReviewedBy: me.id,
       listingReviewedAt: new Date(),
       listingReason: unlisted ? makeUnlistedReason(reason) : approved ? null : reason,
+      listingLocked: unlisted,
       ...(unlisted ? { isPrivate: true } : relist ? { isPrivate: false } : {}),
     },
   });

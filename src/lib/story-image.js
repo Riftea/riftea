@@ -1,0 +1,274 @@
+// Imagen para historias (1080x1920): una "mini captura" de la publicación del sorteo
+// (foto, título, premio, progreso y botón), con el link escrito y un QR chico.
+// En Instagram la imagen no se puede tocar: el link va con el sticker "Enlace" (lo copiamos antes).
+import { edgeColorOf } from "@/lib/edge-color";
+
+const W = 1080;
+const H = 1920;
+const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+
+function loadImage(src, cors = false) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    if (cors) img.crossOrigin = "anonymous";
+    img.onload = () => res(img);
+    img.onerror = rej;
+    img.src = src;
+  });
+}
+
+// Las fotos de Vercel Blob pasan por el optimizador de Next (mismo dominio) para poder dibujarlas en el canvas
+async function loadPhoto(src) {
+  if (!src) return null;
+  const tries = [];
+  if (/^https?:\/\//i.test(src)) {
+    tries.push([`/_next/image?url=${encodeURIComponent(src)}&w=1080&q=85`, false]);
+    tries.push([src, true]);
+  } else {
+    tries.push([src, false]);
+  }
+  for (const [u, cors] of tries) {
+    try {
+      return await loadImage(u, cors);
+    } catch {}
+  }
+  return null;
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  const rr = typeof r === "number" ? [r, r, r, r] : r;
+  ctx.beginPath();
+  ctx.moveTo(x + rr[0], y);
+  ctx.lineTo(x + w - rr[1], y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rr[1]);
+  ctx.lineTo(x + w, y + h - rr[2]);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rr[2], y + h);
+  ctx.lineTo(x + rr[3], y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rr[3]);
+  ctx.lineTo(x, y + rr[0]);
+  ctx.quadraticCurveTo(x, y, x + rr[0], y);
+  ctx.closePath();
+}
+
+function wrapLines(ctx, text, maxWidth, maxLines) {
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = "";
+  for (const w of words) {
+    const test = line ? `${line} ${w}` : w;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = w;
+      if (lines.length === maxLines) break;
+    } else {
+      line = test;
+    }
+  }
+  if (lines.length < maxLines && line) lines.push(line);
+  // Si sobró texto, la última línea termina en "…"
+  const used = lines.join(" ").split(/\s+/).length;
+  if (used < words.length && lines.length) {
+    let last = lines[lines.length - 1];
+    while (last && ctx.measureText(`${last}…`).width > maxWidth) last = last.slice(0, -1);
+    lines[lines.length - 1] = `${last.trimEnd()}…`;
+  }
+  return lines;
+}
+
+const money = (n) => `$${Math.round(Number(n) || 0).toLocaleString("es-AR")}`;
+
+// Link corto para mostrar (sin https:// ni ?ref=)
+export function displayUrl(url) {
+  try {
+    const u = new URL(url);
+    return `${u.host}${u.pathname}`.replace(/\/$/, "");
+  } catch {
+    return url;
+  }
+}
+
+/**
+ * raffle: { title, imageUrl, prizeValue, applied, max } | null (página que no es sorteo)
+ * title/kicker: para las otras páginas (tienda)
+ */
+export async function buildStoryImage({ url, raffle, title, kicker = "Visitá" }) {
+  const QRCode = (await import("qrcode")).default;
+  const [qr, icon, photo] = await Promise.all([
+    QRCode.toDataURL(url, { width: 360, margin: 1, color: { dark: "#1e1b4b", light: "#ffffff" } }).then((d) => loadImage(d)),
+    loadImage("/brand/riftea-icon.svg").catch(() => null),
+    loadPhoto(raffle?.imageUrl),
+  ]);
+
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d");
+
+  // Fondo de marca
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "#f97316");
+  g.addColorStop(0.55, "#db2777");
+  g.addColorStop(1, "#7c3aed");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  // brillo suave arriba
+  const glow = ctx.createRadialGradient(W * 0.2, 120, 10, W * 0.2, 120, 700);
+  glow.addColorStop(0, "rgba(255,255,255,0.28)");
+  glow.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // Tarjeta (la "mini captura"): primero medimos el contenido para saber su alto
+  const cx = 100, cy = 240, cw = W - 200;
+  const imgH = Math.round(cw * 0.75); // misma forma 4:3 que en la página
+  const tx = cx + 44, tw = cw - 88;
+  ctx.font = `800 60px ${FONT}`;
+  const lines = wrapLines(ctx, raffle?.title || title || "Riftea", tw, raffle ? 2 : 3);
+  const hasPrize = !!(raffle && raffle.prizeValue);
+  const hasBar = !!(raffle && Number(raffle.max) > 0);
+  const contentH = 64 + lines.length * 70 + (hasPrize ? 64 : 0) + (hasBar ? 104 : 0) + 30;
+  const cardH = imgH + contentH + 100 + 40;
+  // Centramos todo en la zona que no tapa Instagram (arriba la barra, abajo la de respuesta)
+  const blockH = (cy - 120) + cardH + 44 + 214;
+  const shift = Math.max(0, Math.round((1720 - 120 - blockH) / 2));
+  ctx.save();
+  ctx.translate(0, shift);
+
+  // Marca (debajo de la barra de Instagram)
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.font = `800 64px ${FONT}`;
+  const brandW = ctx.measureText("Riftea").width;
+  const iconS = 76;
+  const bx = (W - (iconS + 18 + brandW)) / 2;
+  if (icon) ctx.drawImage(icon, bx, 170 - iconS / 2, iconS, iconS);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText("Riftea", bx + iconS + 18, 172);
+
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.25)";
+  ctx.shadowBlur = 50;
+  ctx.shadowOffsetY = 20;
+  ctx.fillStyle = "#ffffff";
+  roundRect(ctx, cx, cy, cw, cardH, 44);
+  ctx.fill();
+  ctx.restore();
+
+  // Foto
+  ctx.save();
+  roundRect(ctx, cx, cy, cw, imgH, [44, 44, 0, 0]);
+  ctx.clip();
+  if (photo) {
+    let bg = "#ffffff";
+    try {
+      bg = edgeColorOf(photo) || "#f4f4f5";
+    } catch {}
+    ctx.fillStyle = bg;
+    ctx.fillRect(cx, cy, cw, imgH);
+    const s = Math.min(cw / photo.width, imgH / photo.height);
+    const pw = photo.width * s, ph = photo.height * s;
+    ctx.drawImage(photo, cx + (cw - pw) / 2, cy + (imgH - ph) / 2, pw, ph);
+  } else {
+    const pg = ctx.createLinearGradient(cx, cy, cx + cw, cy + imgH);
+    pg.addColorStop(0, "#fff7ed");
+    pg.addColorStop(1, "#fae8ff");
+    ctx.fillStyle = pg;
+    ctx.fillRect(cx, cy, cw, imgH);
+    ctx.textAlign = "center";
+    ctx.font = `200px ${FONT}`;
+    ctx.fillText(raffle ? "🎁" : "🛍️", cx + cw / 2, cy + imgH / 2);
+  }
+  ctx.restore();
+
+  // Etiqueta sobre la foto
+  ctx.font = `800 34px ${FONT}`;
+  const tag = raffle ? "🎟️ SORTEO" : "✨ RIFTEA";
+  const tagW = ctx.measureText(tag).width + 48;
+  ctx.fillStyle = "rgba(17,17,17,0.78)";
+  roundRect(ctx, cx + 28, cy + 28, tagW, 64, 32);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "left";
+  ctx.fillText(tag, cx + 52, cy + 61);
+
+  // Texto de la tarjeta
+  let y = cy + imgH + 56;
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#71717a";
+  ctx.font = `600 34px ${FONT}`;
+  ctx.fillText(raffle ? "Participá por" : kicker, tx, y);
+  y += 64;
+
+  ctx.fillStyle = "#18181b";
+  ctx.font = `800 60px ${FONT}`;
+  lines.forEach((l, i) => ctx.fillText(l, tx, y + i * 70));
+  y += lines.length * 70 - 6;
+
+  if (raffle) {
+    if (hasPrize) {
+      ctx.fillStyle = "#ea580c";
+      ctx.font = `700 38px ${FONT}`;
+      ctx.fillText(`Premio valuado en ${money(raffle.prizeValue)}`, tx, y);
+      y += 52;
+    }
+    const max = Number(raffle.max) || 0;
+    const applied = Math.max(0, Number(raffle.applied) || 0);
+    if (hasBar) {
+      const pct = Math.min(1, applied / max);
+      ctx.fillStyle = "#f4f4f5";
+      roundRect(ctx, tx, y, tw, 26, 13);
+      ctx.fill();
+      if (pct > 0) {
+        const bar = ctx.createLinearGradient(tx, 0, tx + tw, 0);
+        bar.addColorStop(0, "#f97316");
+        bar.addColorStop(1, "#db2777");
+        ctx.fillStyle = bar;
+        roundRect(ctx, tx, y, Math.max(26, tw * pct), 26, 13);
+        ctx.fill();
+      }
+      y += 58;
+      ctx.fillStyle = "#52525b";
+      ctx.font = `600 32px ${FONT}`;
+      const left = Math.max(0, max - applied);
+      ctx.fillText(applied > 0 ? `${applied} participando · quedan ${left} lugares` : `¡Sé de los primeros! · ${max} lugares`, tx, y);
+      y += 50;
+    }
+  }
+
+  // Botón (como en la página)
+  const btnY = cy + cardH - 40 - 100;
+  const bg2 = ctx.createLinearGradient(tx, 0, tx + tw, 0);
+  bg2.addColorStop(0, "#f97316");
+  bg2.addColorStop(1, "#db2777");
+  ctx.fillStyle = bg2;
+  roundRect(ctx, tx, btnY, tw, 100, 50);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.font = `800 44px ${FONT}`;
+  ctx.fillText(raffle ? "PARTICIPAR" : "ENTRAR", tx + tw / 2, btnY + 52);
+
+  // Pie: link escrito + QR chico (por encima de la barra de respuesta de Instagram)
+  const footY = cy + cardH + 44;
+  const qrS = 170;
+  const qx = W - 100 - qrS - 24;
+  ctx.fillStyle = "#ffffff";
+  roundRect(ctx, qx, footY, qrS + 24, qrS + 24, 24);
+  ctx.fill();
+  ctx.drawImage(qr, qx + 12, footY + 12, qrS, qrS);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  ctx.font = `600 34px ${FONT}`;
+  ctx.fillText("Entrá desde el link 🔗", 100, footY + 46);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `800 36px ${FONT}`;
+  const short = wrapLines(ctx, displayUrl(url).replace(/\//g, "/ ").trim(), qx - 100 - 30, 2).map((l) => l.replace(/\/ /g, "/"));
+  short.forEach((l, i) => ctx.fillText(l, 100, footY + 98 + i * 44));
+  ctx.fillStyle = "rgba(255,255,255,0.75)";
+  ctx.font = `500 28px ${FONT}`;
+  ctx.fillText("o escaneá el QR desde otro celu →", 100, footY + 98 + short.length * 44 + 10);
+
+  ctx.restore();
+  return new Promise((res) => c.toBlob((b) => res(b), "image/png"));
+}

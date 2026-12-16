@@ -3,11 +3,14 @@
 // Compartir un sorteo:
 // - "Compartir en el celular…" abre el menú nativo (WhatsApp, Instagram, TikTok, lo que tenga instalado).
 // - En la compu: WhatsApp, Facebook, X y copiar link.
-// - "Imagen para historia": PNG 1080x1920 con el QR del sorteo (ideal para Instagram/TikTok).
+// - "Imagen para historia": PNG 1080x1920 que parece la publicación del sorteo (foto, premio, progreso),
+//   con el link escrito y un QR chico. Antes de compartir se ve la vista previa y se copia el link
+//   (en Instagram la imagen no se puede tocar: el link va con el sticker "Enlace").
 // - Si el usuario está logueado, el link lleva su código de referido (?ref=).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSession } from "next-auth/react";
+import { buildStoryImage, displayUrl } from "@/lib/story-image";
 import { FaWhatsapp, FaFacebookF, FaXTwitter, FaTelegram, FaInstagram, FaLink, FaShareNodes, FaQrcode } from "react-icons/fa6";
 
 let cachedRefCode = null;
@@ -23,79 +26,6 @@ async function getMyRefCode() {
   return cachedRefCode;
 }
 
-function wrapLines(ctx, text, maxWidth, maxLines) {
-  const words = String(text || "").split(/\s+/);
-  const lines = [];
-  let line = "";
-  for (const w of words) {
-    const test = line ? `${line} ${w}` : w;
-    if (ctx.measureText(test).width > maxWidth && line) {
-      lines.push(line);
-      line = w;
-      if (lines.length === maxLines) break;
-    } else {
-      line = test;
-    }
-  }
-  if (lines.length < maxLines && line) lines.push(line);
-  return lines;
-}
-
-async function buildStoryImage({ title, url, applied, max, kicker = "¡Participá por", footer = "Sorteo verificable · el ganador sale con azar público" }) {
-  const QRCode = (await import("qrcode")).default;
-  const qrData = await QRCode.toDataURL(url, { width: 640, margin: 1 });
-  const qr = await new Promise((res, rej) => {
-    const img = new Image();
-    img.onload = () => res(img);
-    img.onerror = rej;
-    img.src = qrData;
-  });
-
-  const c = document.createElement("canvas");
-  c.width = 1080;
-  c.height = 1920;
-  const ctx = c.getContext("2d");
-
-  const g = ctx.createLinearGradient(0, 0, 1080, 1920);
-  g.addColorStop(0, "#4f46e5");
-  g.addColorStop(1, "#c026d3");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 1080, 1920);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.textAlign = "center";
-  ctx.font = "bold 72px system-ui, sans-serif";
-  ctx.fillText("Riftea", 540, 180);
-
-  ctx.font = "600 44px system-ui, sans-serif";
-  ctx.fillText(kicker, 540, 330);
-
-  ctx.font = "bold 76px system-ui, sans-serif";
-  const lines = wrapLines(ctx, title, 940, 4);
-  lines.forEach((l, i) => ctx.fillText(l, 540, 440 + i * 92));
-
-  const afterTitle = 440 + lines.length * 92 + 40;
-  if (max) {
-    ctx.font = "500 44px system-ui, sans-serif";
-    const left = Math.max(0, max - applied);
-    ctx.fillText(`Quedan ${left} de ${max} lugares`, 540, afterTitle);
-  }
-
-  const qrY = Math.max(afterTitle + 60, 900);
-  ctx.fillStyle = "#ffffff";
-  const pad = 30;
-  ctx.fillRect(540 - 320 - pad, qrY - pad, 640 + pad * 2, 640 + pad * 2);
-  ctx.drawImage(qr, 540 - 320, qrY, 640, 640);
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "600 40px system-ui, sans-serif";
-  ctx.fillText("Escaneá el QR o entrá al link", 540, qrY + 640 + 110);
-  ctx.font = "400 30px system-ui, sans-serif";
-  ctx.fillText(footer, 540, qrY + 640 + 170);
-
-  return new Promise((res) => c.toBlob((b) => res(b), "image/png"));
-}
-
 // Sirve para sorteos (raffle) y para cualquier otra página (title + text), por ejemplo una tienda.
 export default function ShareButton({ raffle, title: titleProp, text: textProp, className = "", size = "sm", variant = "ghost", label = "Compartir", full = false }) {
   const { data: session } = useSession();
@@ -104,6 +34,7 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
   const [busy, setBusy] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
   const [qr, setQr] = useState(null); // dataURL del QR en grande
+  const [story, setStory] = useState(null); // { blob, src, url, copied }
   const boxRef = useRef(null);
 
   const applied = Number(raffle?.stats?.participationsCount ?? raffle?._count?.participations ?? 0);
@@ -160,25 +91,67 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
     setBusy(true);
     try {
       const url = shareUrl || (await buildUrl());
-      const blob = await buildStoryImage({ title, url, applied, max, kicker: raffle ? "¡Participá por" : "Visitá", ...(raffle ? {} : { footer: "Contenido digital · cada compra te regala tickets" }) });
-      const file = new File([blob], raffle ? "riftea-sorteo.png" : "riftea.png", { type: "image/png" });
-      if (navigator?.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title, text });
-          return;
-        } catch (err) {
-          if (err?.name === "AbortError") return;
-        }
-      }
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = raffle ? "riftea-sorteo.png" : "riftea.png";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      const blob = await buildStoryImage({
+        url,
+        raffle: raffle ? { title, imageUrl: raffle.imageUrl, prizeValue: raffle.prizeValue, applied, max } : null,
+        title,
+        kicker: "Visitá",
+      });
+      // Copiamos el link ya, para pegarlo en el sticker "Enlace" de la historia
+      let copiedNow = false;
+      try {
+        await navigator.clipboard.writeText(url);
+        copiedNow = true;
+      } catch {}
+      setOpen(false);
+      setStory({ blob, src: URL.createObjectURL(blob), url, copied: copiedNow });
     } finally {
       setBusy(false);
     }
   }
+
+  const storyName = raffle ? "riftea-sorteo.png" : "riftea.png";
+  const storyFile = () => new File([story.blob], storyName, { type: "image/png" });
+  const canShareFiles = (() => {
+    try {
+      return !!story && typeof navigator !== "undefined" && !!navigator.canShare?.({ files: [storyFile()] });
+    } catch {
+      return false;
+    }
+  })();
+
+  async function shareStory() {
+    try {
+      await navigator.share({ files: [storyFile()] });
+    } catch {}
+  }
+
+  function downloadStory() {
+    const a = document.createElement("a");
+    a.href = story.src;
+    a.download = storyName;
+    a.click();
+  }
+
+  async function copyStoryLink() {
+    try {
+      await navigator.clipboard.writeText(story.url);
+      setStory((s) => (s ? { ...s, copied: true } : s));
+    } catch {}
+  }
+
+  function closeStory() {
+    if (story?.src) URL.revokeObjectURL(story.src);
+    setStory(null);
+  }
+
+  useEffect(() => {
+    if (!story) return;
+    const onKey = (e) => e.key === "Escape" && closeStory();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [story]);
 
   async function showQr() {
     const url = shareUrl || (await buildUrl());
@@ -265,6 +238,61 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
           {session?.user && <p className="px-3 pt-1 text-[11px] text-subtle">El link incluye tu código de referido.</p>}
         </div>
       )}
+
+      {story &&
+        createPortal(
+          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-3 sm:p-4" onClick={closeStory}>
+            <div
+              className="flex max-h-[96vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-elev text-fg ring-1 ring-line sm:flex-row sm:max-w-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex shrink-0 items-center justify-center bg-black/80 p-3 sm:w-[46%]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={story.src} alt="Vista previa de la historia" className="max-h-[42vh] rounded-xl shadow-lg sm:max-h-[78vh]" />
+              </div>
+              <div className="flex flex-col gap-3 overflow-y-auto p-4 sm:p-5">
+                <div>
+                  <p className="text-lg font-bold">Tu historia está lista</p>
+                  <p className="text-xs text-muted">En Instagram la imagen no se puede tocar: el link va con el sticker de enlace.</p>
+                </div>
+                <ol className="space-y-2 text-sm">
+                  <li className="flex gap-2">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-orange-500 text-xs font-bold text-white">1</span>
+                    <span>{canShareFiles ? "Tocá “Compartir imagen” y elegí Instagram → Historia." : "Descargá la imagen y subila como historia."}</span>
+                  </li>
+                  <li className="flex gap-2">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-orange-500 text-xs font-bold text-white">2</span>
+                    <span>Tocá el ícono de stickers y elegí <b>🔗 Enlace</b>.</span>
+                  </li>
+                  <li className="flex gap-2">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-orange-500 text-xs font-bold text-white">3</span>
+                    <span>Pegá el link {story.copied ? <b className="text-emerald-600 dark:text-emerald-400">(ya está copiado ✓)</b> : "(copialo abajo)"} y ponelo arriba del botón Participar.</span>
+                  </li>
+                </ol>
+                <p className="break-all rounded-lg bg-hover px-3 py-2 text-[11px] text-muted">{displayUrl(story.url)}</p>
+                <div className="mt-auto grid gap-2">
+                  {canShareFiles && (
+                    <button onClick={shareStory} className="rounded-xl bg-gradient-to-r from-orange-500 to-pink-600 px-4 py-3 text-sm font-bold text-white">
+                      Compartir imagen
+                    </button>
+                  )}
+                  <div className="grid grid-cols-2 gap-2">
+                    <button onClick={copyStoryLink} className="rounded-xl bg-hover px-3 py-2.5 text-sm font-semibold ring-1 ring-line">
+                      {story.copied ? "Link copiado ✓" : "Copiar link"}
+                    </button>
+                    <button onClick={downloadStory} className="rounded-xl bg-hover px-3 py-2.5 text-sm font-semibold ring-1 ring-line">
+                      Descargar
+                    </button>
+                  </div>
+                  <button onClick={closeStory} className="rounded-xl px-3 py-2 text-sm text-muted hover:text-fg">
+                    Cerrar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {qr &&
         createPortal(

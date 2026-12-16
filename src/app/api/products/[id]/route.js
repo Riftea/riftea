@@ -55,6 +55,7 @@ export async function GET(_req, { params }) {
         isPrivate: true,
         listingStatus: true,
         listingReason: true,
+        listingLocked: true,
         seller: { select: PUBLIC_USER_SELECT },
       },
     });
@@ -76,7 +77,8 @@ export async function GET(_req, { params }) {
       product.listingLocked = true;
       product.listingLockedNote = unlistedNote(product.listingReason);
       product.listingReason = null;
-    }
+    } else if (canSeeFiles) product.listingLocked = false;
+    if (!canSeeFiles) delete product.listingLocked;
     // Datos para la ficha: formato del archivo, si trae bonus, vendedor público y ventas
     const ext = (product.filePath || "").split(".").pop()?.toUpperCase() || null;
     product.fileFormat = product.filePath && ext && ext.length <= 5 ? ext : null;
@@ -116,7 +118,7 @@ export async function PATCH(req, { params }) {
     const existing = await prisma.product.findUnique({
       where: { id },
       select: {
-        sellerId: true, type: true, priceCents: true, filePath: true, bonusFilePath: true, externalUrl: true, listingStatus: true, listingReason: true, isPrivate: true,
+        sellerId: true, type: true, priceCents: true, filePath: true, bonusFilePath: true, externalUrl: true, listingStatus: true, listingReason: true, listingLocked: true, isPrivate: true,
         title: true, description: true, coverUrl: true, previews: true, category: true, ageRange: true,
       },
     });

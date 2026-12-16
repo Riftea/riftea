@@ -206,6 +206,8 @@ model Raffle {
   listingReviewedBy String?       @map("listing_reviewed_by")
   listingReviewedAt DateTime?     @map("listing_reviewed_at")
   listingReason     String?       @map("listing_reason")
+  // "Sin listar" por la moderación: aprobado, solo con link/QR; el dueño no puede volver a listarlo
+  listingLocked     Boolean       @default(false) @map("listing_locked")
 
   // ✅ Mínimo por participación + obligatoriedad
   minTicketsPerParticipant Int?    @map("min_tickets_per_participant")
@@ -457,6 +459,8 @@ model Product {
   listingReviewedBy String?       @map("listing_reviewed_by")
   listingReviewedAt DateTime?     @map("listing_reviewed_at")
   listingReason     String?       @map("listing_reason")
+  // "Sin listar" por la moderación (igual que los sorteos)
+  listingLocked     Boolean       @default(false) @map("listing_locked")
 
   // 👇 Relación opcional a User (vendedor)
   sellerId String? @map("seller_id")

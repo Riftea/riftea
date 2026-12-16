@@ -1,34 +1,24 @@
 // "Aprobado sin listar": un admin aprueba la publicación pero la deja fuera de los listados
-// (solo se entra con el link o el QR). Lo marcamos en listingReason con una etiqueta fija,
-// así no hace falta migración. Mientras tenga la etiqueta, el dueño no puede volver a listarla.
-export const UNLISTED_TAG = "[SIN_LISTAR]";
+// (solo se entra con el link o el QR). Columna propia: listingLocked (raffles y products).
+// Mientras esté marcada, el dueño no puede volver a listarla.
 
 export function isAdminUnlisted(x) {
-  return (
-    !!x &&
-    x.listingStatus === "APPROVED" &&
-    typeof x.listingReason === "string" &&
-    x.listingReason.startsWith(UNLISTED_TAG)
-  );
+  return !!x && x.listingStatus === "APPROVED" && x.listingLocked === true;
 }
 
-// Texto del motivo sin la etiqueta (para mostrarle al dueño)
+// Motivo para el dueño (se guarda limpio en listingReason)
 export function unlistedNote(reason) {
-  if (typeof reason !== "string" || !reason.startsWith(UNLISTED_TAG)) return "";
-  return reason.slice(UNLISTED_TAG.length).trim();
+  return typeof reason === "string" ? reason.trim() : "";
 }
 
 export function makeUnlistedReason(note) {
   const n = String(note || "").trim().slice(0, 450);
-  return n ? `${UNLISTED_TAG} ${n}` : UNLISTED_TAG;
+  return n || null;
 }
 
 // Filtros Prisma para el panel de moderación
-export const WHERE_ADMIN_UNLISTED = { listingStatus: "APPROVED", listingReason: { startsWith: UNLISTED_TAG } };
-export const WHERE_APPROVED_LISTABLE = {
-  listingStatus: "APPROVED",
-  OR: [{ listingReason: null }, { NOT: { listingReason: { startsWith: UNLISTED_TAG } } }],
-};
+export const WHERE_ADMIN_UNLISTED = { listingStatus: "APPROVED", listingLocked: true };
+export const WHERE_APPROVED_LISTABLE = { listingStatus: "APPROVED", listingLocked: false };
 
 // Motivos predefinidos (los ve el dueño)
 export const UNLISTED_REASONS = [
