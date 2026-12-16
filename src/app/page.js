@@ -81,9 +81,12 @@ function FeaturedCard({ data, loading }) {
       <div className="home-float-slow pointer-events-none absolute -right-8 top-20 hidden lg:block h-14 w-10 rotate-[30deg] rounded-xl bg-white/70 dark:bg-white/[0.04] ring-1 ring-violet-200 dark:ring-violet-400/30 shadow-lg backdrop-blur" />
 
       <div className="relative rounded-3xl bg-white/85 dark:bg-white/[0.04] backdrop-blur ring-1 ring-line p-6 shadow-[0_30px_80px_-30px_rgba(124,58,237,0.45)] dark:shadow-[0_30px_80px_-30px_rgba(124,58,237,0.6)]">
+        <div className="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-violet-600 to-orange-500 px-4 py-1.5 text-xs font-bold text-white shadow-lg">
+          🏆 {data.reason === "featured" ? "PREMIO DESTACADO" : "A PUNTO DE SORTEARSE"}
+        </div>
 
         <Link href={`/sorteo/${r.id}`} className="block">
-          <div className="relative mx-auto aspect-[4/3] w-full overflow-hidden rounded-2xl bg-white ring-1 ring-line">
+          <div className="relative mx-auto mt-3 aspect-[4/3] w-full overflow-hidden rounded-2xl bg-white ring-1 ring-line">
             {r.imageUrl ? (
               <FitImage src={r.imageUrl} alt={r.title} eager imgClassName="p-3" />
             ) : (
