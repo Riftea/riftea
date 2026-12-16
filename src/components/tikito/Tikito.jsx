@@ -11,38 +11,48 @@ const LIMB = "var(--tk-limb)";
 function Eyes({ expr }) {
   if (expr === "festejo") {
     return (
-      <g stroke={INK} strokeWidth="3.2" strokeLinecap="round" fill="none">
-        <path d="M42 70 Q48 62 54 70" />
-        <path d="M66 70 Q72 62 78 70" />
+      <g stroke={INK} strokeWidth="3.6" strokeLinecap="round" fill="none">
+        <path d="M41 71 Q48 61 55 71" />
+        <path d="M65 71 Q72 61 79 71" />
       </g>
     );
   }
   const big = expr === "sorpresa";
+  // ojo grande con dos brillos: se ve más vivo aun en tamaño chico
   const eye = (cx) => (
     <g key={cx}>
-      <ellipse cx={cx} cy="68" rx={big ? 5.5 : 4.6} ry={big ? 7.5 : 6.4} fill={INK} />
-      <circle cx={cx + 1.6} cy="65" r="1.7" fill="#fff" />
+      <ellipse cx={cx} cy="69" rx={big ? 6.2 : 5.6} ry={big ? 8.4 : 7.6} fill={INK} />
+      <circle cx={cx + 2} cy="65.5" r="2.3" fill="#fff" />
+      <circle cx={cx - 1.8} cy="72.5" r="1" fill="#fff" opacity="0.8" />
     </g>
   );
+  const brow = (d, k) => <path key={k} d={d} stroke={INK} strokeWidth="2.6" strokeLinecap="round" fill="none" />;
   return (
     <g>
       {expr === "guino" ? (
-        <path d="M42 69 Q48 63 54 69" stroke={INK} strokeWidth="3.2" strokeLinecap="round" fill="none" />
+        <path d="M41 70 Q48 62 55 70" stroke={INK} strokeWidth="3.8" strokeLinecap="round" fill="none" />
       ) : (
         eye(48)
       )}
       {eye(72)}
+      {/* cejas: le dan la expresión */}
+      {expr === "sorpresa"
+        ? [brow("M42 55 Q48 50 54 54", "a"), brow("M66 54 Q72 50 78 55", "b")]
+        : expr === "guino"
+        ? [brow("M42 60 Q48 58 54 60", "a"), brow("M66 56 Q72 51 78 55", "b")]
+        : [brow("M42 58 Q48 54 54 57", "a"), brow("M66 57 Q72 54 78 58", "b")]}
     </g>
   );
 }
 
 function Mouth({ expr }) {
-  if (expr === "sorpresa") return <ellipse cx="60" cy="90" rx="5" ry="6" fill={INK} />;
+  if (expr === "sorpresa") return <ellipse cx="60" cy="92" rx="5.5" ry="7" fill={INK} />;
   const wide = expr === "festejo";
   return (
     <g>
-      <path d={wide ? "M46 82 Q60 102 74 82 Z" : "M49 83 Q60 97 71 83 Z"} fill={INK} />
-      <path d={wide ? "M53 92 Q60 98 67 92 Q60 88 53 92 Z" : "M55 90 Q60 94 65 90 Q60 87 55 90 Z"} fill="#f472b6" />
+      {/* sonrisa abierta con lengua */}
+      <path d={wide ? "M44 82 Q60 106 76 82 Q60 87 44 82 Z" : "M47 83 Q60 102 73 83 Q60 87 47 83 Z"} fill={INK} stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
+      <path d={wide ? "M51 93 Q60 102 69 93 Q60 88 51 93 Z" : "M53 92 Q60 99 67 92 Q60 88 53 92 Z"} fill="#fb7185" />
     </g>
   );
 }
@@ -119,9 +129,12 @@ export default function Tikito({ expr = "feliz", size = 72, className = "", titl
       <Eyes expr={expr} />
       <Mouth expr={expr} />
 
-      {/* gorra (sin logo) */}
+      {/* gorra */}
       <path d="M24 38 Q24 8 60 8 Q96 8 96 38 Z" fill={MAIN} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
       <path d="M40 14 Q60 6 80 14" stroke="#fff" strokeWidth="2.5" opacity="0.35" fill="none" strokeLinecap="round" />
+      {/* frente blanca de la gorra con el ícono de Riftea (el del favicon) */}
+      <path d="M40 34 Q40 15 60 14 Q80 15 80 34 Z" fill="#fff" stroke={INK} strokeWidth="1.5" strokeLinejoin="round" />
+      <image href="/brand/riftea-icon.svg" x="50" y="15.5" width="20" height="18" preserveAspectRatio="xMidYMid meet" />
       <path d="M50 36 Q86 30 110 40 Q88 46 50 40 Z" fill={DEEP} stroke={INK} strokeWidth="2" strokeLinejoin="round" />
       <circle cx="60" cy="9" r="3.5" fill={DEEP} stroke={INK} strokeWidth="1.5" />
 

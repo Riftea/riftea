@@ -71,11 +71,13 @@ export default function Tip({ children, expr = "feliz", align = "left", label = 
       const w = Math.min(304, window.innerWidth - 16);
       const want = align === "right" ? r.right - w : r.left - 12;
       const left = Math.max(8, Math.min(want, window.innerWidth - w - 8));
-      const below = r.bottom + 8;
-      const top = below + 150 > window.innerHeight && r.top > 170 ? Math.max(8, r.top - 8 - 140) : below;
+      const h = popRef.current?.offsetHeight || 190; // alto real del globo (con Tiketito asomado)
+      const below = r.bottom + 6;
+      const top = below + h > window.innerHeight - 8 && r.top - 6 - h > 8 ? r.top - 6 - h : below;
       setPos({ left, top, width: w });
     };
     place();
+    const raf = requestAnimationFrame(place); // otra vez cuando ya se sabe el alto
     window.addEventListener("scroll", place, true);
     window.addEventListener("resize", place);
     const onKey = (e) => {
@@ -90,6 +92,7 @@ export default function Tip({ children, expr = "feliz", align = "left", label = 
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", place, true);
       window.removeEventListener("resize", place);
+      cancelAnimationFrame(raf);
     };
   }, [open, align]);
 
@@ -133,16 +136,36 @@ export default function Tip({ children, expr = "feliz", align = "left", label = 
             onMouseEnter={enter}
             onMouseLeave={leave}
             style={{ position: "fixed", left: pos.left, top: pos.top, width: pos.width }}
-            className={`z-[90] flex items-end gap-2 ${align === "right" ? "flex-row-reverse" : ""}`}
+            className={`z-[90] block ${on ? "pt-[68px]" : ""}`}
           >
             {on && (
-              <span className="tikito-pop shrink-0">
-                <Tikito expr={expr} size={52} />
-              </span>
+              <>
+                {/* Tiketito asomado arriba del globo (las piernas quedan detrás) */}
+                <span className={`tikito-pop absolute top-0 ${align === "right" ? "left-5" : "right-5"}`}>
+                  <Tikito expr={expr} size={64} />
+                </span>
+              </>
             )}
-            <span className="relative block min-w-0 flex-1 rounded-2xl border border-line bg-elev px-3.5 py-2.5 text-left text-[13px] font-normal normal-case leading-snug tracking-normal text-fg shadow-xl">
-              {on && <b className="mb-0.5 block text-xs text-orange-600 dark:text-violet-300">Tiketito</b>}
-              {children}
+            <span
+              className={`relative block rounded-[22px] bg-elev px-4 pb-3.5 text-left text-[14px] font-medium normal-case leading-snug tracking-normal text-fg shadow-xl shadow-orange-500/15 dark:shadow-black/50 ${
+                on ? "border-2 border-orange-500 pt-3 dark:border-violet-400" : "border border-line pt-2.5"
+              }`}
+            >
+              {on && (
+                <>
+                  {/* piquito hacia Tiketito */}
+                  <span
+                    aria-hidden
+                    className={`absolute -top-[9px] h-4 w-4 rotate-45 border-l-2 border-t-2 border-orange-500 bg-elev dark:border-violet-400 ${
+                      align === "right" ? "left-12" : "right-12"
+                    }`}
+                  />
+                  <b className="mb-1.5 inline-block rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-3 py-0.5 text-[13px] font-black italic text-white shadow-sm dark:from-violet-500 dark:to-fuchsia-500">
+                    Tiketito
+                  </b>
+                </>
+              )}
+              <span className="block">{children}</span>
             </span>
           </span>,
           document.body
