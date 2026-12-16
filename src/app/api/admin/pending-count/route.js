@@ -16,7 +16,8 @@ export async function GET() {
   try {
     const [raffles, products, reports] = await Promise.all([
       prisma.raffle.count({ where: { listingStatus: 'PENDING' } }),
-      prisma.product.count({ where: { listingStatus: 'PENDING' } }),
+      // Igual que el panel: los tickets internos de sorteo no se moderan
+      prisma.product.count({ where: { listingStatus: 'PENDING', type: { not: 'TICKET' } } }),
       prisma.report.count({ where: { status: 'OPEN' } }),
     ]);
     return Response.json({ count: raffles + products, raffles, products, reports });
