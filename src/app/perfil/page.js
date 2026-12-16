@@ -300,7 +300,10 @@ export default function PerfilPage() {
     { value: stats.totalTickets || 0, title: "Tickets Activos", sub: "En sorteos vigentes", tile: "bg-orange-500/15 border-orange-400/40 text-orange-600 dark:text-orange-400", icon: <IconTicket /> },
     { value: stats.totalRaffles || 0, title: "Sorteos Creados", sub: "Como organizador", tile: "bg-purple-500/20 border-purple-400/40 text-purple-700 dark:text-purple-300", icon: <IconTarget /> },
     { value: stats.rafflesWon || 0, title: "Sorteos Ganados", sub: stats.rafflesWon ? "¡Felicitaciones!" : "¡Aún sin premios!", tile: "bg-amber-500/15 border-amber-400/40 text-amber-700 dark:text-amber-300", icon: <IconTrophy /> },
-    { value: `$${(stats.totalSpent || 0).toLocaleString("es-AR")}`, title: "Total Invertido", sub: "En participaciones", tile: "bg-orange-500/15 border-orange-400/40 text-orange-700 dark:text-orange-300", icon: <IconWallet /> },
+    // "Total invertido" es una estadística interna: solo la ven admins y superadmin
+    ["ADMIN", "SUPERADMIN"].includes(String(role || "").toUpperCase())
+      ? { value: `$${(stats.totalSpent || 0).toLocaleString("es-AR")}`, title: "Total Invertido", sub: "Estadística (solo admins)", tile: "bg-orange-500/15 border-orange-400/40 text-orange-700 dark:text-orange-300", icon: <IconWallet /> }
+      : { value: stats.purchasesCount || 0, title: "Contenido comprado", sub: "En Mis compras", tile: "bg-emerald-500/15 border-emerald-400/40 text-emerald-700 dark:text-emerald-300", icon: <IconWallet /> },
   ];
 
   const smallInput = "bg-hover border border-line rounded-lg px-3 py-1.5 text-fg placeholder:text-subtle focus:outline-none focus:border-orange-400/70";

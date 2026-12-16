@@ -1,6 +1,7 @@
 // src/app/admin/raffles/[id]/page.js
 "use client";
 
+import Tip from "@/components/tikito/Tip";
 import VideoLinkField from "@/components/ui/VideoLinkField";
 import { parseVideoUrl } from "@/lib/video-embed";
 import { titleCase } from "@/lib/title-case";
@@ -148,6 +149,11 @@ export default function AdminRaffleEditPage() {
 
   const [prizeValueInput, setPrizeValueInput] = useState("");
   const [participantGoal, setParticipantGoal] = useState("");
+  // Igual que al crear: los tickets salen del valor del premio; solo se pueden ampliar
+  const [extraOn, setExtraOn] = useState(false);
+  const [extraTickets, setExtraTickets] = useState(0);
+  const [loadedMax, setLoadedMax] = useState(null); // cupo guardado, para arrancar con los extras que ya tenía
+  const extrasInit = useRef(false);
 
   const [startsAt, setStartsAt] = useState("");
   const [endsAt, setEndsAt] = useState("");
@@ -209,6 +215,24 @@ export default function AdminRaffleEditPage() {
     return Math.ceil(totalTicketsNeeded / (minTicketsMandatory ? m : 1));
   }, [totalTicketsNeeded, minTicketsPerParticipant, minTicketsMandatory]);
 
+  // Al cargar: si el cupo guardado supera el mínimo, la diferencia son los "tickets extra"
+  useEffect(() => {
+    if (extrasInit.current || !loaded || !minParticipantsUX) return;
+    extrasInit.current = true;
+    const diff = (loadedMax || 0) - minParticipantsUX;
+    if (diff > 0) {
+      setExtraOn(true);
+      setExtraTickets(diff);
+    }
+  }, [loaded, minParticipantsUX, loadedMax]);
+
+  // Cupo = mínimo + extras (si no amplía, vacío → se usa el mínimo)
+  useEffect(() => {
+    if (!extrasInit.current) return;
+    if (extraOn && extraTickets > 0 && minParticipantsUX) setParticipantGoal(String(minParticipantsUX + extraTickets));
+    else setParticipantGoal("");
+  }, [extraOn, extraTickets, minParticipantsUX]);
+
   // Estimación de total de tickets/participantes en juego: objetivo si lo hay, si no el mínimo requerido
   const totalParticipantsEstimado = useMemo(() => {
     const explicit = parseIntOrNull(participantGoal);
@@ -269,6 +293,7 @@ export default function AdminRaffleEditPage() {
         setPrizeValueInput(String(r.prizeValue ?? ""));
         // En edición, "Objetivo" lo tomamos de maxParticipants si está.
         setParticipantGoal(String(r.maxParticipants ?? ""));
+        setLoadedMax(r.maxParticipants ?? null);
 
         setStartsAt(toLocalDateTimeInputValue(r.startsAt));
         setEndsAt(toLocalDateTimeInputValue(r.endsAt));
@@ -663,7 +688,8 @@ export default function AdminRaffleEditPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
                   <label className="block text-sm font-medium text-fg mb-2">
-                    Valor del premio <span className="text-orange-600 dark:text-orange-400">*</span>
+                    Quiero recibir <span className="text-orange-600 dark:text-orange-400">*</span>
+                    <Tip>Es lo que vale tu premio. Con ese número calculamos cuántos tickets hacen falta para cubrirlo.</Tip>
                   </label>
                   <input
                     type="text"
@@ -676,36 +702,50 @@ export default function AdminRaffleEditPage() {
                     required
                   />
                   <p className="text-xs text-muted mt-1">
-                    Se enviará: {moneyFmt.format(prizeValueNormalized || 0)}
+                    Valor del premio: {moneyFmt.format(prizeValueNormalized || 0)}
                   </p>
                 </div>
 
+                {/* Tickets: se calculan solos con el valor del premio; solo se pueden ampliar */}
                 <div>
-                  <label className="block text-sm font-medium text-fg mb-2">
-                    Objetivo de participantes (opcional)
+                  <span className="block text-sm font-medium text-fg mb-2">
+                    Tickets del sorteo
+                    <Tip expr="guino">Los calculamos solos con lo que querés recibir. Si querés que entre más gente, podés ampliarlos.</Tip>
+                  </span>
+                  <label className="flex h-[52px] cursor-pointer items-center gap-3 rounded-xl border border-line bg-hover px-4">
+                    <input
+                      type="checkbox"
+                      checked={extraOn}
+                      onChange={(e) => {
+                        setExtraOn(e.target.checked);
+                        if (!e.target.checked) setExtraTickets(0);
+                        else if (!extraTickets) setExtraTickets(5);
+                      }}
+                      className="h-4 w-4 accent-orange-500"
+                    />
+                    <span className="text-sm text-fg">Ampliar la cantidad de tickets</span>
                   </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    className="w-full bg-hover border border-line rounded-xl px-4 py-3.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-fg placeholder:text-subtle"
-                    placeholder={minParticipantsUX ? `≥ ${minParticipantsUX}` : "Ej: 100"}
-                    value={participantGoal}
-                    onChange={onChangeGoal}
-                    title="Si lo dejás vacío, se usará automáticamente el mínimo requerido"
-                  />
-                  {minParticipantsUX && (
-                    <p className="text-xs mt-1 text-muted">
-                      Mínimo requerido para realizar el sorteo: <b className="text-orange-700 dark:text-orange-300">{minParticipantsUX}</b>
-                      {minTicketsMandatory && minTicketsPerParticipant > 1 ? (
-                        <span className="text-muted"> (con mínimo {minTicketsPerParticipant} ticket(s) por usuario)</span>
-                      ) : null}
-                    </p>
+                  {extraOn ? (
+                    <div className="mt-2 flex items-center gap-2">
+                      <button type="button" onClick={() => setExtraTickets((n) => Math.max(1, n - 1))} className="h-10 w-10 rounded-xl bg-hover text-lg font-bold ring-1 ring-line" aria-label="Menos tickets extra">−</button>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={extraTickets}
+                        onChange={(e) => setExtraTickets(Math.max(0, Math.min(10000, parseInt(e.target.value.replace(/\D/g, "") || "0", 10))))}
+                        className="h-10 w-20 rounded-xl border border-line bg-hover text-center font-bold text-fg"
+                        aria-label="Tickets extra"
+                      />
+                      <button type="button" onClick={() => setExtraTickets((n) => Math.min(10000, n + 1))} className="h-10 w-10 rounded-xl bg-hover text-lg font-bold ring-1 ring-line" aria-label="Más tickets extra">+</button>
+                      <span className="text-sm text-muted">tickets extra</span>
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-xs text-muted">Se calculan solos para cubrir tu premio.</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-fg mb-2">Visibilidad</label>
+                  <label className="block text-sm font-medium text-fg mb-2">Visibilidad<Tip align="right">“No listado”: no aparece en Sorteos, solo entra quien tenga el link o el QR.</Tip></label>
                   <div className="flex items-center h-[52px] bg-hover border border-line rounded-xl px-4">
                     <input
                       id="isPrivate"
@@ -715,7 +755,7 @@ export default function AdminRaffleEditPage() {
                       className="h-4 w-4 text-orange-600 rounded border-line"
                     />
                     <label htmlFor="isPrivate" className="ml-3 text-sm text-muted">
-                      Hacer sorteo privado
+                      No listado (acceso por link)
                     </label>
                   </div>
                 </div>

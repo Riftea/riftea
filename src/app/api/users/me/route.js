@@ -199,6 +199,7 @@ export async function GET() {
       totalRaffles: totalRafflesCreated, // "Sorteos Creados" en tu UI
       rafflesWon: user.wonRaffles.length,
       totalSpent: totalSpent,
+      purchasesCount: approvedPurchases.length,
 
       // === Datos detallados ===
       user: {
