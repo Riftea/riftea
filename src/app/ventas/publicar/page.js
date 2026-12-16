@@ -491,7 +491,9 @@ function PublicarProductoForm() {
     <div className="min-h-screen bg-app app-glow pt-24 pb-16 text-fg">
       <div className="max-w-5xl mx-auto px-4">
         <h1 className="text-3xl font-extrabold mb-1">{editId ? "Editar contenido" : "＋ Crear"}</h1>
-        <p className="text-muted mb-6">Cada compra le regala tickets al comprador para participar en sorteos.</p>
+        <p className="text-muted mb-6">
+          {editId || typeChosen ? "Cada compra le regala tickets al comprador para participar en sorteos." : "Vendé contenido digital u organizá un sorteo."}
+        </p>
 
         {needsPayout && (
           <div className="mb-6 rounded-xl border border-amber-300/50 bg-amber-400/15 p-4 text-amber-900 dark:text-amber-100 text-sm">
@@ -766,7 +768,8 @@ const TYPE_HINTS = {
 function TypeChooser({ onPick }) {
   return (
     <div>
-      <h2 className="mb-3 text-lg font-bold">¿Qué vas a publicar?</h2>
+      <h2 className="text-lg font-bold">📚 Vender contenido digital</h2>
+      <p className="mb-3 text-sm text-muted">Cada compra le regala tickets al comprador para participar en los sorteos.</p>
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
         {PRODUCT_TYPES.map((t) => (
           <button
@@ -782,17 +785,25 @@ function TypeChooser({ onPick }) {
             </span>
           </button>
         ))}
-        <Link
-          href="/admin/crear-sorteo"
-          className="flex flex-col items-start gap-2 rounded-2xl border border-orange-400/60 bg-gradient-to-br from-orange-500/10 to-violet-500/10 p-3 transition hover:-translate-y-0.5 hover:shadow-lg sm:flex-row sm:items-center sm:gap-4 sm:p-4"
-        >
-          <span className="flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-xl sm:text-2xl">🎁</span>
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold leading-tight text-fg sm:text-base">Un sorteo</span>
-            <span className="mt-0.5 block text-[11px] leading-snug text-muted sm:text-xs">Publicá un premio y se sortea con tickets</span>
-          </span>
-        </Link>
       </div>
+
+      {/* Sorteo: aparte, para que no se confunda con vender contenido */}
+      <div className="my-8 flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-subtle">
+        <span className="h-px flex-1 bg-line" /> o también <span className="h-px flex-1 bg-line" />
+      </div>
+      <h2 className="text-lg font-bold">🎁 Organizar un sorteo</h2>
+      <p className="mb-3 text-sm text-muted">Publicás un premio (un producto o un servicio) y la gente participa con sus tickets.</p>
+      <Link
+        href="/admin/crear-sorteo"
+        className="flex items-center gap-4 rounded-2xl border border-orange-400/60 bg-gradient-to-br from-orange-500/10 to-violet-500/10 p-4 transition hover:-translate-y-0.5 hover:shadow-lg sm:max-w-md"
+      >
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-2xl">🎁</span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold text-fg">Crear un sorteo</span>
+          <span className="block text-xs text-muted">Se sortea solo con azar verificable</span>
+        </span>
+        <span className="text-xl text-muted">→</span>
+      </Link>
     </div>
   );
 }
