@@ -1,6 +1,7 @@
 // src/app/page.js — Inicio: propuesta + sorteo destacado (elegido o el más cerca de sortearse)
 "use client";
 
+import Tikito from "@/components/tikito/Tikito";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import FitImage from "@/components/ui/FitImage";
@@ -66,12 +67,12 @@ function FeaturedCard({ data, loading }) {
   }
 
   const stats = [
-    { ico: I.ticket, label: "Tickets participando", value: nf.format(r.tickets), tone: "bg-violet-600" },
-    { ico: I.users, label: "Participantes", value: nf.format(r.participants), tone: "bg-fuchsia-500" },
+    { label: "Tickets jugando", value: nf.format(r.tickets) },
+    { label: "Participantes", value: nf.format(r.participants) },
     r.drawAt
-      ? { ico: I.clock, label: "Se sortea en", value: timeLeft(r.drawAt), tone: "bg-orange-500" }
-      : { ico: I.clock, label: "Tickets que faltan", value: left != null ? nf.format(left) : "—", tone: "bg-orange-500" },
-    { ico: I.target, label: "Cupo total", value: r.maxParticipants ? nf.format(r.maxParticipants) : "—", tone: "bg-sky-500" },
+      ? { label: "Se sortea en", value: timeLeft(r.drawAt) }
+      : { label: "Faltan", value: left != null ? nf.format(left) : "—" },
+    { label: "Cupo total", value: r.maxParticipants ? nf.format(r.maxParticipants) : "—" },
   ];
 
   return (
@@ -81,8 +82,16 @@ function FeaturedCard({ data, loading }) {
       <div className="home-float-slow pointer-events-none absolute -right-8 top-20 hidden lg:block h-14 w-10 rotate-[30deg] rounded-xl bg-white/70 dark:bg-white/[0.04] ring-1 ring-violet-200 dark:ring-violet-400/30 shadow-lg backdrop-blur" />
 
       <div className="relative rounded-3xl bg-white/85 dark:bg-white/[0.04] backdrop-blur ring-1 ring-line p-6 shadow-[0_30px_80px_-30px_rgba(124,58,237,0.45)] dark:shadow-[0_30px_80px_-30px_rgba(124,58,237,0.6)]">
-        <div className="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-violet-600 to-orange-500 px-4 py-1.5 text-xs font-bold text-white shadow-lg">
-          🏆 {data.reason === "featured" ? "PREMIO DESTACADO" : "A PUNTO DE SORTEARSE"}
+        {/* Etiqueta: Tikito presenta el sorteo */}
+        <div className="absolute -top-5 left-1/2 flex -translate-x-1/2 items-end whitespace-nowrap">
+          <span className="relative z-10 -mr-2 -mb-1">
+            <Tikito expr={data.reason === "featured" ? "festejo" : "sorpresa"} size={34} />
+          </span>
+          <span className="rounded-full bg-elev px-4 py-1.5 text-[13px] font-semibold text-fg shadow-md ring-1 ring-line">
+            <span className="bg-gradient-to-r from-violet-600 to-orange-500 bg-clip-text text-transparent dark:from-violet-300 dark:to-orange-300">
+              {data.reason === "featured" ? "Sorteo destacado" : "A punto de sortearse"}
+            </span>
+          </span>
         </div>
 
         <Link href={`/sorteo/${r.id}`} className="block">
@@ -110,16 +119,12 @@ function FeaturedCard({ data, loading }) {
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3">
+        {/* Números del sorteo: limpios, sin íconos genéricos */}
+        <div className="mt-4 grid grid-cols-2 divide-line rounded-2xl bg-card ring-1 ring-line sm:grid-cols-4 sm:divide-x [&>*:nth-child(-n+2)]:border-b [&>*:nth-child(-n+2)]:border-line sm:[&>*:nth-child(-n+2)]:border-b-0">
           {stats.map((s) => (
-            <div key={s.label} className="flex items-center gap-3 rounded-2xl ring-1 ring-line bg-card px-3 py-3">
-              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${s.tone}`}>
-                <Ico d={s.ico} />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[11px] leading-tight text-muted">{s.label}</span>
-                <span className="block truncate text-base font-bold text-fg">{s.value}</span>
-              </span>
+            <div key={s.label} className="px-3 py-3 text-center">
+              <span className="block truncate text-xl font-extrabold tabular-nums text-fg">{s.value}</span>
+              <span className="mt-0.5 block text-[11px] leading-tight text-muted">{s.label}</span>
             </div>
           ))}
         </div>
@@ -161,10 +166,10 @@ export default function HomePage() {
   const players = data?.stats?.activePlayers || 0;
 
   const pillars = [
-    { ico: I.book, title: "Contenido que sirve", text: "Cursos, libros y actividades. Lo que comprás es tuyo, lo descargás cuando quieras." },
-    { ico: I.ticket, title: "Tickets de regalo", text: "Cada $10.000 en compras te da un ticket para usar en el sorteo que elijas." },
-    { ico: I.dice, title: "Azar que se puede verificar", text: "El sorteo usa un número público (drand) y publica el orden completo." },
-    { ico: I.trophy, title: "Premio garantizado", text: "El organizador cobra recién cuando el ganador confirma que recibió el premio." },
+    { ico: I.book, tk: "feliz", title: "Contenido que sirve", text: "Cursos, libros y actividades. Lo que comprás es tuyo, lo descargás cuando quieras." },
+    { ico: I.ticket, tk: "guino", title: "Tickets de regalo", text: "Cada $10.000 en compras te da un ticket para usar en el sorteo que elijas." },
+    { ico: I.dice, tk: "sorpresa", title: "Azar que se puede verificar", text: "El sorteo usa un número público (drand) y publica el orden completo." },
+    { ico: I.trophy, tk: "festejo", title: "Premio garantizado", text: "El organizador cobra recién cuando el ganador confirma que recibió el premio." },
   ];
 
   return (
@@ -231,10 +236,8 @@ export default function HomePage() {
           <div className="mt-6 sm:mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {pillars.map((p) => (
               <div key={p.title} className="rounded-2xl bg-card p-4 sm:p-5 ring-1 ring-line shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-orange-500 text-white">
-                  <Ico d={p.ico} />
-                </span>
-                <h3 className="mt-3 font-bold leading-snug">{p.title}</h3>
+                <Tikito expr={p.tk} size={44} />
+                <h3 className="mt-2 font-bold leading-snug">{p.title}</h3>
                 <p className="mt-1 text-xs sm:text-sm text-muted">{p.text}</p>
               </div>
             ))}
