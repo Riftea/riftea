@@ -3,6 +3,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
+import { isAdminUnlisted, unlistedNote, LOCKED_MSG } from "@/lib/listing-lock";
 import { titleCase } from "@/lib/title-case";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
@@ -71,6 +72,11 @@ export async function GET(_req, { params }) {
       return NextResponse.json({ error: "Producto no encontrado" }, { status: 404 });
     }
     if (!canSeeFiles) delete product.listingReason;
+    else if (isAdminUnlisted(product)) {
+      product.listingLocked = true;
+      product.listingLockedNote = unlistedNote(product.listingReason);
+      product.listingReason = null;
+    }
     // Datos para la ficha: formato del archivo, si trae bonus, vendedor público y ventas
     const ext = (product.filePath || "").split(".").pop()?.toUpperCase() || null;
     product.fileFormat = product.filePath && ext && ext.length <= 5 ? ext : null;
@@ -110,7 +116,7 @@ export async function PATCH(req, { params }) {
     const existing = await prisma.product.findUnique({
       where: { id },
       select: {
-        sellerId: true, type: true, priceCents: true, filePath: true, bonusFilePath: true, externalUrl: true, listingStatus: true,
+        sellerId: true, type: true, priceCents: true, filePath: true, bonusFilePath: true, externalUrl: true, listingStatus: true, listingReason: true, isPrivate: true,
         title: true, description: true, coverUrl: true, previews: true, category: true, ageRange: true,
       },
     });
@@ -145,7 +151,13 @@ export async function PATCH(req, { params }) {
       return NextResponse.json({ error: "Tipo de contenido inválido." }, { status: 400 });
     }
     if (typeof body.isActive === "boolean") data.isActive = body.isActive;
-    if (typeof body.isPrivate === "boolean") data.isPrivate = body.isPrivate;
+    if (typeof body.isPrivate === "boolean") {
+      // "Sin listar" por la moderación: el vendedor no puede volver a hacerlo público
+      if (body.isPrivate === false && existing.isPrivate && isAdminUnlisted(existing) && !isSuperPatch) {
+        return NextResponse.json({ error: LOCKED_MSG, code: "LISTING_LOCKED" }, { status: 403 });
+      }
+      data.isPrivate = body.isPrivate;
+    }
     if (body.title != null) data.title = titleCase(str(body.title, 160));
     if (body.description != null) data.description = str(body.description, 4000) || null;
     if (body.type != null) data.type = str(body.type, 32).toUpperCase();
@@ -196,7 +208,8 @@ export async function PATCH(req, { params }) {
     });
     if (changedContent && !isSuperPatch && existing.listingStatus !== "PENDING") {
       data.listingStatus = "PENDING";
-      data.listingReason = null;
+      // Si estaba "sin listar" por la moderación, queda la marca para que el admin lo vea al revisar
+      data.listingReason = isAdminUnlisted(existing) ? existing.listingReason : null;
     }
 
     const updated = await prisma.product.update({

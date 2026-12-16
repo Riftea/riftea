@@ -69,6 +69,7 @@ function PublicarProductoForm() {
   const [previews, setPreviews] = useState([]); // guardadas: [{ url, blurred }]
   const [packStep, setPackStep] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
+  const [listingLocked, setListingLocked] = useState(false); // la moderación lo dejó sin listar
   const [busy, setBusy] = useState({ cover: false, file: false, bonus: false, save: false });
   const [msg, setMsg] = useState(null); // { type, text }
   const [needsPayout, setNeedsPayout] = useState(false);
@@ -213,6 +214,7 @@ function PublicarProductoForm() {
         setBonusFilePath(p.bonusFilePath || "");
         setPreviews(Array.isArray(p.previews) ? p.previews : []);
         setIsPrivate(!!p.isPrivate);
+        setListingLocked(!!p.listingLocked);
       } catch (e) {
         setMsg({ type: "error", text: e.message });
       } finally {
@@ -682,6 +684,11 @@ function PublicarProductoForm() {
             {/* Visibilidad */}
             <div>
               <span className="block text-sm font-semibold mb-2">¿Quién lo puede ver?</span>
+              {listingLocked ? (
+                <div className="rounded-xl border border-amber-400/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+                  🔗 <b>Sin listar</b> por la moderación: solo lo compra quien tenga el link.
+                </div>
+              ) : (
               <div className="grid sm:grid-cols-2 gap-2">
                 {[
                   { v: false, icon: "🌎", title: "Público", text: "Aparece en el marketplace y en las búsquedas." },
@@ -700,6 +707,7 @@ function PublicarProductoForm() {
                   </button>
                 ))}
               </div>
+              )}
               <p className="mt-2 text-xs text-muted">
                 Todo contenido nuevo (o con cambios en el archivo, el título, la descripción o la tapa) lo revisa un admin antes de publicarse.
               </p>

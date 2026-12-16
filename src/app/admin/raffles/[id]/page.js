@@ -146,6 +146,8 @@ export default function AdminRaffleEditPage() {
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
+  const [listingLocked, setListingLocked] = useState(false); // un admin lo dejó sin listar
+  const [listingLockedNote, setListingLockedNote] = useState("");
 
   const [prizeValueInput, setPrizeValueInput] = useState("");
   const [participantGoal, setParticipantGoal] = useState("");
@@ -289,6 +291,8 @@ export default function AdminRaffleEditPage() {
         setDescription(stripAutoLines(parsed.cleanDescription));
         setCategory(r.prizeCategory || "");
         setIsPrivate(!!r.isPrivate);
+        setListingLocked(!!r.listingLocked);
+        setListingLockedNote(r.listingLockedNote || "");
 
         setPrizeValueInput(String(r.prizeValue ?? ""));
         // En edición, "Objetivo" lo tomamos de maxParticipants si está.
@@ -746,6 +750,12 @@ export default function AdminRaffleEditPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-fg mb-2">Visibilidad<Tip align="right">“No listado”: no aparece en Sorteos, solo entra quien tenga el link o el QR.</Tip></label>
+                  {listingLocked ? (
+                    <div className="rounded-xl border border-amber-400/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+                      🔗 <b>Sin listar</b> por la moderación: se participa con el link o el QR.
+                      {listingLockedNote ? <span className="block text-xs mt-1">Motivo: {listingLockedNote}</span> : null}
+                    </div>
+                  ) : (
                   <div className="flex items-center h-[52px] bg-hover border border-line rounded-xl px-4">
                     <input
                       id="isPrivate"
@@ -758,6 +768,7 @@ export default function AdminRaffleEditPage() {
                       No listado (acceso por link)
                     </label>
                   </div>
+                  )}
                 </div>
               </div>
 

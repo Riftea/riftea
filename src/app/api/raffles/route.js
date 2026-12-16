@@ -5,6 +5,7 @@ export const revalidate = 0;
 
 import { parseVideoUrl } from "@/lib/video-embed";
 import { titleCase } from "@/lib/title-case";
+import { UNLISTED_TAG, isAdminUnlisted, makeUnlistedReason, WHERE_ADMIN_UNLISTED, WHERE_APPROVED_LISTABLE, LOCKED_MSG } from "@/lib/listing-lock";
 import { SERVICE_CATEGORY, parseServiceZone } from "@/lib/service-zone";
 import { checkPromo, consumePromo, describePromo } from "@/services/promo.service";
 import { NextResponse } from "next/server";
@@ -508,8 +509,14 @@ export async function GET(request) {
 
     const where = {};
     const impersonating = isSuperAdmin && !!asUserParam;
+    // Panel de moderación: todos los sorteos (listados o no) según la pestaña
+    const moderation = isAdmin && (sp.get("moderation") === "1");
 
-    if (impersonating) {
+    if (moderation) {
+      if (listingStatusFilter === "UNLISTED") Object.assign(where, WHERE_ADMIN_UNLISTED);
+      else if (listingStatusFilter === "APPROVED") Object.assign(where, WHERE_APPROVED_LISTABLE);
+      else where.listingStatus = ["PENDING", "REJECTED"].includes(listingStatusFilter) ? listingStatusFilter : "PENDING";
+    } else if (impersonating) {
       where.ownerId = asUserParam;
       if (!includePrivate) where.isPrivate = false;
       if (listingStatusFilter && ["PENDING","APPROVED","REJECTED"].includes(listingStatusFilter)) {
@@ -736,7 +743,7 @@ export async function PUT(request) {
     const isSuper = role === "SUPERADMIN";
 
     // ====== Moderación (validación de publicaciones) ======
-    if (action === "approve_listing" || action === "reject_listing" || action === "request_listing") {
+    if (["approve_listing", "reject_listing", "request_listing", "approve_unlisted", "relist"].includes(action)) {
       if (action === "request_listing") {
         // Creador o admin puede volver a pedir aprobación (si el sorteo es público/listado)
         if (!isOwner && !isAdmin) {
@@ -744,6 +751,9 @@ export async function PUT(request) {
             { error: "No tienes permisos para solicitar publicación", code: "FORBIDDEN" },
             { status: 403 }
           );
+        }
+        if (isAdminUnlisted(existingRaffle) && !isAdmin) {
+          return NextResponse.json({ error: LOCKED_MSG, code: "LISTING_LOCKED" }, { status: 403 });
         }
         if (existingRaffle.isPrivate) {
           return NextResponse.json(
@@ -785,6 +795,83 @@ export async function PUT(request) {
         );
       }
 
+      // Aprobar sin listar (o quitar del listado uno ya aprobado): se puede participar solo con el link
+      if (action === "approve_unlisted") {
+        const note = String(updateData?.reason || "").trim().slice(0, 450);
+        const updated = await prisma.raffle.update({
+          where: { id: id.trim() },
+          data: {
+            listingStatus: "APPROVED",
+            isPrivate: true,
+            listingReviewedBy: dbUser.id,
+            listingReviewedAt: new Date(),
+            listingReason: makeUnlistedReason(note),
+          },
+        });
+        try {
+          await prisma.notification.create({
+            data: {
+              userId: existingRaffle.ownerId,
+              type: "SYSTEM_ALERT",
+              title: "Sorteo aprobado (sin listar)",
+              message: `"${existingRaffle.title}" fue aprobado, pero no va a aparecer en los listados de Riftea. Se puede participar con el link o el QR: compartilo vos.${note ? ` Motivo: ${note}` : ""}`,
+              raffleId: existingRaffle.id,
+            },
+          });
+        } catch {}
+        try {
+          await prisma.auditLog.create({
+            data: {
+              action: "raffle_approve_unlisted",
+              userId: dbUser.id,
+              targetType: "raffle",
+              targetId: id.trim(),
+              oldValues: { listingStatus: existingRaffle.listingStatus, isPrivate: existingRaffle.isPrivate },
+              newValues: { listingStatus: "APPROVED", isPrivate: true, reason: note || null },
+            },
+          });
+        } catch {}
+        return NextResponse.json({ success: true, message: "Aprobado sin listar", raffle: updated, code: "LISTING_APPROVED_UNLISTED" });
+      }
+
+      // Volver a listar uno que un admin había dejado sin listar
+      if (action === "relist") {
+        const updated = await prisma.raffle.update({
+          where: { id: id.trim() },
+          data: {
+            listingStatus: "APPROVED",
+            isPrivate: false,
+            listingReviewedBy: dbUser.id,
+            listingReviewedAt: new Date(),
+            listingReason: null,
+          },
+        });
+        try {
+          await prisma.notification.create({
+            data: {
+              userId: existingRaffle.ownerId,
+              type: "SYSTEM_ALERT",
+              title: "Sorteo listado",
+              message: `"${existingRaffle.title}" ya aparece en los listados de Riftea.`,
+              raffleId: existingRaffle.id,
+            },
+          });
+        } catch {}
+        try {
+          await prisma.auditLog.create({
+            data: {
+              action: "raffle_relist",
+              userId: dbUser.id,
+              targetType: "raffle",
+              targetId: id.trim(),
+              oldValues: { isPrivate: existingRaffle.isPrivate, listingReason: existingRaffle.listingReason },
+              newValues: { isPrivate: false, listingStatus: "APPROVED" },
+            },
+          });
+        } catch {}
+        return NextResponse.json({ success: true, message: "Sorteo listado", raffle: updated, code: "LISTING_RELISTED" });
+      }
+
       if (action === "approve_listing") {
         const updated = await prisma.raffle.update({
           where: { id: id.trim() },
@@ -803,7 +890,9 @@ export async function PUT(request) {
               userId: existingRaffle.ownerId,
               type: "SYSTEM_ALERT",
               title: "Publicación aprobada",
-              message: `Tu rifa "${existingRaffle.title}" fue aprobada y ahora aparece públicamente.`,
+              message: existingRaffle.isPrivate
+                ? `Tu sorteo "${existingRaffle.title}" fue aprobado. Está como no listado: se participa con el link o el QR.`
+                : `Tu sorteo "${existingRaffle.title}" fue aprobado y ahora aparece públicamente.`,
               raffleId: existingRaffle.id,
             },
           });
@@ -1081,6 +1170,9 @@ export async function PUT(request) {
               { error: "isPrivate debe ser boolean", code: "VALIDATION_ERROR" },
               { status: 400 }
             );
+          }
+          if (updateData.isPrivate === false && isAdminUnlisted(existingRaffle) && !isAdmin) {
+            return NextResponse.json({ error: LOCKED_MSG, code: "LISTING_LOCKED" }, { status: 403 });
           }
           updateObject.isPrivate = updateData.isPrivate;
 

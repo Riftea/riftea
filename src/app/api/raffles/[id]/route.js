@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { parseVideoUrl } from "@/lib/video-embed";
 import { titleCase } from "@/lib/title-case";
+import { isAdminUnlisted, LOCKED_MSG, unlistedNote } from "@/lib/listing-lock";
 import { publicServiceZone, SERVICE_CATEGORY, parseServiceZone } from "@/lib/service-zone";
 import { toPublicUser } from "@/lib/public-user";
 import { NextResponse } from "next/server";
@@ -140,7 +141,13 @@ export async function GET(_req, ctx) {
     }
 
     // La ubicación exacta del servicio solo la ven el organizador y los admins
-    const { serviceLat, serviceLng, serviceRadiusKm, serviceZone, ...raffleRest } = raffle;
+    const { serviceLat, serviceLng, serviceRadiusKm, serviceZone, listingReason, ...raffleRest } = raffle;
+    const canSeeModeration = isOwner || isAdmin;
+    // "Sin listar" por un admin: solo lo sabe el organizador (y los admins), con el motivo limpio
+    const listingLocked = canSeeModeration && isAdminUnlisted(raffle);
+    const moderationInfo = canSeeModeration
+      ? { listingReason: listingLocked ? null : listingReason, listingLocked, listingLockedNote: listingLocked ? unlistedNote(listingReason) : "" }
+      : raffle.listingStatus === "REJECTED" ? { listingReason } : {};
     const serviceArea =
       isOwner || isAdmin
         ? serviceLat != null
@@ -152,6 +159,7 @@ export async function GET(_req, ctx) {
       success: true,
       raffle: {
         ...raffleRest,
+        ...moderationInfo,
         serviceArea,
         // el email del organizador solo lo ven él y los admins
         owner: raffle.owner
@@ -357,6 +365,9 @@ export async function PUT(req, ctx) {
     // Visibilidad (isPrivate)
     if (isPrivate !== undefined) {
       const v = !!isPrivate;
+      if (v === false && existing.isPrivate && isAdminUnlisted(existing) && !isAdmin) {
+        return NextResponse.json({ error: LOCKED_MSG, code: "LISTING_LOCKED" }, { status: 403 });
+      }
       if (v !== existing.isPrivate) {
         data.isPrivate = v;
         changed.push(v ? "modo privado" : "modo público");
@@ -507,7 +518,7 @@ export async function PUT(req, ctx) {
           changed.push(newStatus === "ACTIVE" ? "activación" : "publicación");
         }
 
-        if (makePublicIfPublished === true && existing.isPrivate) {
+        if (makePublicIfPublished === true && existing.isPrivate && !isAdminUnlisted(existing)) {
           data.isPrivate = false;
           changed.push("visibilidad (ahora público)");
         }

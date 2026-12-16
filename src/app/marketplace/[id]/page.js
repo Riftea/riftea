@@ -156,7 +156,11 @@ export default function MarketplaceProductDetailPage() {
         )}
         {p && p.isPrivate && p.listingStatus === "APPROVED" && isMine && (
           <div className="rounded-xl border border-line bg-card px-4 py-3 text-sm text-muted">
-            🔗 <b className="text-fg">Oculto:</b> no aparece en el marketplace. Compartí el link de esta página para venderlo.
+            {p.listingLocked ? (
+              <>🔗 <b className="text-fg">Sin listar por la moderación:</b> no aparece en el marketplace, pero se puede comprar con el link de esta página.{p.listingLockedNote ? ` Motivo: ${p.listingLockedNote}` : ""}</>
+            ) : (
+              <>🔗 <b className="text-fg">Oculto:</b> no aparece en el marketplace. Compartí el link de esta página para venderlo.</>
+            )}
           </div>
         )}
 
