@@ -1,5 +1,6 @@
 // app/perfil/page.js
 "use client";
+import PushToggle from "@/components/pwa/PushToggle";
 import { useEffect, useState } from "react";
 import IdentityPayoutCard from "@/components/profile/IdentityPayoutCard";
 import ImageFramer from "@/components/ui/ImageFramer";
@@ -452,6 +453,16 @@ export default function PerfilPage() {
             </div>
           </div>
         </section>
+
+        {/* 📲 Avisos al celu */}
+        <div className="mb-8 rounded-3xl border border-line bg-card p-5 sm:p-6">
+          <h3 className="text-lg font-bold text-fg">🔔 Avisos al celu</h3>
+          <p className="mt-1 mb-3 text-sm text-muted">
+            Te avisamos cuando ganás, cuando se sortea algo en lo que participás, cuando te compran o te llega un ticket.
+            Se activa en cada celu o navegador por separado.
+          </p>
+          <PushToggle />
+        </div>
 
         {/* Estadísticas */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
