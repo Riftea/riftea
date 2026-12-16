@@ -47,6 +47,11 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
     return `Participá por "${title}" en Riftea${progreso}. El ganador sale con azar público verificable.`;
   }, [title, applied, max, textProp]);
 
+  // Precargamos el código de referido para que el menú abra al toque
+  useEffect(() => {
+    if (session?.user) getMyRefCode();
+  }, [session?.user]);
+
   useEffect(() => {
     function onDoc(e) {
       if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false);

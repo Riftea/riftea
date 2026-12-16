@@ -939,7 +939,11 @@ export async function PUT(request) {
       } else if (freeStr) {
         finalReason = freeStr;
       } else {
-        finalReason = "Publicación rechazada (sin motivo especificado)";
+        // El creador tiene que saber qué corregir: sin motivo no se rechaza (igual que el contenido)
+        return NextResponse.json(
+          { error: "Escribí el motivo del rechazo.", code: "REASON_REQUIRED" },
+          { status: 400 }
+        );
       }
       if (finalReason.length > 500) finalReason = finalReason.slice(0, 500);
 
