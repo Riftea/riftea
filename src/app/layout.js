@@ -11,8 +11,11 @@ import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { themeScript } from "@/components/theme/theme";
 
 export const metadata = {
+  // Base para armar links absolutos (imágenes al compartir en WhatsApp, Facebook, etc.)
+  metadataBase: new URL(process.env.NEXTAUTH_URL || "https://www.riftea.com"),
   title: "Riftea",
   description: "Plataforma de sorteos y ventas digitales",
+  openGraph: { siteName: "Riftea", locale: "es_AR", type: "website" },
 };
 
 export default function RootLayout({ children }) {

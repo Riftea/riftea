@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // La imagen para compartir sorteos lee estas fuentes y el ícono desde el disco
+  outputFileTracingIncludes: {
+    '/sorteo/[id]/opengraph-image': ['./src/assets/fonts/**', './public/brand/riftea-icon.svg'],
+  },
   // La dirección oficial es www.riftea.com: quien entre por riftea.vercel.app va ahí
   // (si no, el inicio de sesión con Google falla porque vuelve a otra dirección).
   async redirects() {
