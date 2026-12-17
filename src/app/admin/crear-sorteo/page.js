@@ -950,6 +950,8 @@ export default function CrearSorteoAdminPage() {
                       { value: "Deportes", label: "Deportes" },
                       { value: "Gaming", label: "Gaming" },
                       { value: "Servicios", label: "Servicios (foto y video, belleza, clases…)" },
+                      { value: "Entradas y eventos", label: "Entradas a shows y eventos" },
+                      { value: "Producciones audiovisuales", label: "Producciones audiovisuales" },
                       { value: "Otros", label: "Otros" },
                     ].map((opt) => (
                       <option key={opt.value} value={opt.value}>

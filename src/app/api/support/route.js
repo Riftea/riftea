@@ -26,6 +26,28 @@ export async function POST(req) {
   if (mine >= 3) {
     return Response.json({ ok: false, error: "Ya nos escribiste varias veces. Te respondemos pronto." }, { status: 429 });
   }
+
+  // Como en Mercado Libre: una consulta a la vez (hasta que la respondamos) y 1 por día
+  const who = session?.user?.id ? { userId: session.user.id } : { contactEmail: email };
+  const open = await prisma.report.findFirst({
+    where: { kind: "SUPPORT", status: "OPEN", ...who },
+    select: { id: true },
+  });
+  if (open) {
+    return Response.json(
+      { ok: false, code: "SUPPORT_OPEN", error: "Ya tenés una consulta abierta. Esperá nuestra respuesta antes de mandar otra." },
+      { status: 429 }
+    );
+  }
+  const today = await prisma.report.count({
+    where: { kind: "SUPPORT", createdAt: { gte: new Date(Date.now() - 24 * 3600 * 1000) }, ...who },
+  });
+  if (today >= 1) {
+    return Response.json(
+      { ok: false, code: "SUPPORT_DAILY", error: "Podés mandar 1 consulta por día. Probá de nuevo mañana." },
+      { status: 429 }
+    );
+  }
   if (!session?.user?.id) {
     const anon = await prisma.report.count({
       where: { kind: "SUPPORT", userId: null, createdAt: { gte: hourAgo } },

@@ -158,6 +158,9 @@ export default function AyudaPage() {
                 >
                   {sending ? 'Enviando...' : '📨 Enviar Mensaje'}
                 </button>
+                <p className="text-xs text-muted text-center">
+                  Podés mandar 1 consulta por día. Si tenés una abierta, esperá nuestra respuesta antes de mandar otra.
+                </p>
               </form>
             </div>
           </div>
