@@ -1,5 +1,6 @@
 // Seguidores de organizadores: avisar cuando publican un sorteo nuevo.
 import prisma from "@/lib/prisma";
+import { publicName } from "@/lib/public-user";
 
 const SUBTYPE = "FOLLOWED_NEW_RAFFLE";
 
@@ -12,7 +13,7 @@ export async function notifyFollowersNewRaffle(raffleId) {
   try {
     const raffle = await prisma.raffle.findUnique({
       where: { id: raffleId },
-      select: { id: true, title: true, ownerId: true, isPrivate: true, listingStatus: true, owner: { select: { name: true, storePrivate: true } } },
+      select: { id: true, title: true, ownerId: true, isPrivate: true, listingStatus: true, owner: { select: { id: true, name: true, lastNameChange: true, storePrivate: true } } },
     });
     if (!raffle || raffle.isPrivate || raffle.listingStatus !== "APPROVED" || raffle.owner?.storePrivate) return 0;
 
@@ -29,7 +30,8 @@ export async function notifyFollowersNewRaffle(raffleId) {
     });
     if (!followers.length) return 0;
 
-    const who = raffle.owner?.name || "Un organizador que seguís";
+    // Nombre público (el mismo del perfil), nunca el nombre real de Google
+    const who = publicName(raffle.owner) || "Un organizador que seguís";
     await prisma.notification.createMany({
       data: followers.map((f) => ({
         userId: f.followerId,
