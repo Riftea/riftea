@@ -5,6 +5,7 @@ export const revalidate = 0;
 
 import { parseVideoUrl } from "@/lib/video-embed";
 import { titleCase } from "@/lib/title-case";
+import { notifyFollowersNewRaffle } from "@/services/follow.service";
 import { isAdminUnlisted, makeUnlistedReason, WHERE_ADMIN_UNLISTED, WHERE_APPROVED_LISTABLE, LOCKED_MSG } from "@/lib/listing-lock";
 import { SERVICE_CATEGORY, parseServiceZone } from "@/lib/service-zone";
 import { checkPromo, consumePromo, describePromo } from "@/services/promo.service";
@@ -872,6 +873,7 @@ export async function PUT(request) {
             },
           });
         } catch {}
+        await notifyFollowersNewRaffle(updated.id);
         return NextResponse.json({ success: true, message: "Sorteo listado", raffle: updated, code: "LISTING_RELISTED" });
       }
 
@@ -915,6 +917,9 @@ export async function PUT(request) {
             },
           });
         } catch {}
+
+        // Seguidores del organizador: aviso de sorteo nuevo (solo si queda listado)
+        if (!updated.isPrivate) await notifyFollowersNewRaffle(updated.id);
 
         return NextResponse.json({
           success: true,

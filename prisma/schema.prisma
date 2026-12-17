@@ -100,6 +100,8 @@ model User {
   purchases     Purchase[]
   raffles       Raffle[]       @relation("RaffleOwner")
   notifications Notification[]
+  following     Follow[]       @relation("UserFollowing")
+  followers     Follow[]       @relation("UserFollowers")
   pushSubscriptions PushSubscription[]
   auditLogs     AuditLog[]
   wonRaffles    Raffle[]       @relation("RaffleWinner")
@@ -638,4 +640,18 @@ model PushSubscription {
 
   @@index([userId])
   @@map("push_subscriptions")
+}
+
+// Seguir a un organizador: le llega un aviso cuando publica un sorteo nuevo.
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String   @map("follower_id")
+  organizerId String   @map("organizer_id")
+  follower    User     @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  organizer   User     @relation("UserFollowers", fields: [organizerId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@unique([followerId, organizerId])
+  @@index([organizerId])
+  @@map("follows")
 }

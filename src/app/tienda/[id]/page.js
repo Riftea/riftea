@@ -7,6 +7,7 @@ import Link from "next/link";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import Icon from "@/components/ui/icons";
 import ShareButton from "@/components/ui/ShareButton";
+import FollowButton from "@/components/store/FollowButton";
 import FitImage from "@/components/ui/FitImage";
 import ImageFramer from "@/components/ui/ImageFramer";
 import Tip from "@/components/tikito/Tip";
@@ -269,6 +270,9 @@ export default function TiendaPage() {
                 className="text-muted hover:text-fg"
                 label=""
               />
+            </div>
+            <div className="mt-2">
+              <FollowButton organizerId={id} isOwner={isMine} />
             </div>
             <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-muted">
               <span><b className="text-fg">{data.stats.products}</b> {data.stats.products === 1 ? "contenido" : "contenidos"}</span>

@@ -97,6 +97,7 @@ export function routeForNotification(n, { isAdmin, isSuper }) {
       return raffleId ? `/sorteo/${raffleId}` : "/mis-tickets";
 
     case "STARTING_SOON":
+    case "FOLLOWED_NEW_RAFFLE":
       return raffleId ? `/sorteo/${raffleId}` : "/sorteos";
 
     case "PUBLICACION_PENDIENTE":
