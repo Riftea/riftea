@@ -8,6 +8,7 @@
 // 4. Si no reclama a tiempo → EXPIRED y pasa al siguiente del ranking (suplente),
 //    salteando a quien ya haya perdido su turno.
 
+import { publicName } from "@/lib/public-user";
 import { credit } from "@/services/wallet.service";
 import { POT_CONTRIBUTION_PER_TICKET } from "@/lib/ticket.server";
 import crypto from "node:crypto";
@@ -372,7 +373,7 @@ export async function listPrizesForUser(userId) {
   const raffleSelect = {
     id: true, title: true, prizeTitle: true, prizeValue: true, prizeImage: true, imageUrl: true,
     ownerId: true, payoutStatus: true,
-    owner: { select: { name: true, whatsapp: true } },
+    owner: { select: { id: true, name: true, lastNameChange: true, whatsapp: true } },
   };
 
   const won = await prisma.prizeClaim.findMany({
@@ -395,7 +396,8 @@ export async function listPrizesForUser(userId) {
   const winnerPhone = Object.fromEntries(winners.map((u) => [u.id, u.whatsapp]));
 
   const shareContact = (c) => ["CLAIMED", "DELIVERED"].includes(c.status);
-  const cleanRaffle = ({ owner, ...r }) => ({ ...r, ownerName: owner?.name || null });
+  // Nombre público del organizador (el del perfil), no el de Google
+  const cleanRaffle = ({ owner, ...r }) => ({ ...r, ownerName: owner ? publicName(owner) : null });
   const strip = ({ keyword, raffle, ...rest }) => ({ ...rest, raffle: cleanRaffle(raffle) }); // el organizador nunca ve la palabra
 
   return {
