@@ -7,6 +7,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { signedUrl } from "@/lib/private-storage";
+import { ACCESS_STATUSES } from "@/lib/purchase-access";
 
 export async function GET(_req, { params }) {
   const session = await getServerSession(authOptions);
@@ -24,7 +25,7 @@ export async function GET(_req, { params }) {
   let allowed = product.sellerId === userId || role === "ADMIN" || role === "SUPERADMIN";
   if (!allowed) {
     const bought = await prisma.purchaseItem.findFirst({
-      where: { productId: id, purchase: { userId, status: { in: ["approved", "paid"] } } },
+      where: { productId: id, purchase: { userId, status: { in: ACCESS_STATUSES } } },
       select: { id: true },
     });
     allowed = !!bought;

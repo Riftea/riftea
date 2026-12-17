@@ -13,6 +13,7 @@ import CartBar from "@/components/products/CartBar";
 import { useCart, addToCart, startCheckout } from "@/lib/cart";
 import { typeInfo, categoryLabel } from "@/lib/product-catalog";
 import { formatARS } from "@/lib/commerce";
+import GiftAccessPanel from "@/components/admin/GiftAccessPanel";
 
 export default function MarketplaceProductDetailPage() {
   const { id } = useParams();
@@ -308,6 +309,9 @@ export default function MarketplaceProductDetailPage() {
                     )}
                   </div>
                 )}
+
+                {/* 🎁 Superadmin: desbloquear el contenido para otro usuario (no es una venta) */}
+                {isSuper && p.type !== "TICKET" && <GiftAccessPanel productId={p.id} />}
 
                 <div className="flex items-center justify-between gap-3">
                   <button onClick={share} className="text-sm text-fg/85 hover:text-fg underline-offset-4 hover:underline">

@@ -18,6 +18,7 @@ function fmtDate(d) {
 const STATUS = {
   approved: { text: "Pagado", cls: "bg-emerald-500/20 text-emerald-800 dark:text-emerald-200" },
   pending: { text: "Esperando el pago", cls: "bg-amber-400/20 text-amber-800 dark:text-amber-200" },
+  gift: { text: "🎁 Regalo de Riftea", cls: "bg-violet-500/20 text-violet-800 dark:text-violet-200" },
 };
 
 export default function MisComprasPage() {
@@ -137,11 +138,11 @@ export default function MisComprasPage() {
 
         <div className="space-y-3">
           {(items || []).map((p) => {
-            const st = STATUS[p.status] || STATUS.pending;
+            const st = p.gift ? STATUS.gift : STATUS[p.status] || STATUS.pending;
             return (
               <div key={p.id} className="rounded-2xl border border-line bg-card p-3 space-y-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="text-muted">{fmtDate(p.createdAt)} · {formatARS(p.amountCents)}</span>
+                  <span className="text-muted">{fmtDate(p.createdAt)}{p.gift ? "" : ` · ${formatARS(p.amountCents)}`}</span>
                   <span className={`px-2 py-0.5 rounded-full font-semibold ${st.cls}`}>{st.text}</span>
                   {p.tickets > 0 && (
                     <span className="px-2 py-0.5 rounded-full font-semibold bg-amber-400/20 text-amber-800 dark:text-amber-200">

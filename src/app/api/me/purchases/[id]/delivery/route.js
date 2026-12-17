@@ -7,6 +7,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { signedUrl, downloadName } from "@/lib/private-storage";
+import { ACCESS_STATUSES } from "@/lib/purchase-access";
 
 const EXPIRES = Math.max(60, parseInt(process.env.DELIVERY_URL_EXPIRES || "3600", 10)); // >= 60s
 
@@ -49,7 +50,7 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: "No encontrado" }, { status: 404 });
     }
 
-    if (!["paid", "approved"].includes(String(purchase.status))) {
+    if (!ACCESS_STATUSES.includes(String(purchase.status))) {
       return NextResponse.json({ error: "La compra aún no está pagada" }, { status: 400 });
     }
 

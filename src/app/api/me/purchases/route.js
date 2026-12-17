@@ -5,13 +5,14 @@ export const dynamic = "force-dynamic";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { ACCESS_STATUSES } from "@/lib/purchase-access";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return Response.json({ ok: false, error: "No autenticado" }, { status: 401 });
 
   const rows = await prisma.purchase.findMany({
-    where: { userId: session.user.id, items: { some: {} }, status: { in: ["pending", "approved", "paid"] } },
+    where: { userId: session.user.id, items: { some: {} }, status: { in: ["pending", ...ACCESS_STATUSES] } },
     orderBy: { createdAt: "desc" },
     take: 100,
     select: {
@@ -36,7 +37,8 @@ export async function GET() {
     items: rows.map((p) => ({
       id: p.id,
       amountCents: p.amount,
-      status: p.status === "paid" ? "approved" : p.status,
+      status: p.status === "paid" || p.status === "gift" ? "approved" : p.status,
+      gift: p.status === "gift",
       createdAt: p.createdAt,
       tickets: p._count.tickets,
       lines: p.items
