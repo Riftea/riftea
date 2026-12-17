@@ -1,5 +1,17 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // La dirección oficial es www.riftea.com: quien entre por riftea.vercel.app va ahí
+  // (si no, el inicio de sesión con Google falla porque vuelve a otra dirección).
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'riftea.vercel.app' }],
+        destination: 'https://www.riftea.com/:path*',
+        permanent: false,
+      },
+    ];
+  },
   images: {
     // habilitamos AVIF/WebP y los hosts externos que estás usando
     formats: ['image/avif', 'image/webp'],
