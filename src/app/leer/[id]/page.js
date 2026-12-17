@@ -34,6 +34,16 @@ export default function LeerPage() {
   const [spread, setSpread] = useState(false);
   const [loadingPdf, setLoadingPdf] = useState(true);
   const [drawIndex, setDrawIndex] = useState(null); // hoja abierta en modo actividad
+  // Zoom para textos chicos: con zoom se ve una hoja grande que se arrastra; ‹ › siguen pasando hojas
+  const ZOOMS = [1, 1.5, 2, 3];
+  const [zoom, setZoom] = useState(1);
+  const [zoomIndex, setZoomIndex] = useState(0);
+  const zoomRef = useRef(1);
+  const zoomIndexRef = useRef(0);
+  useEffect(() => {
+    zoomRef.current = zoom;
+    zoomIndexRef.current = zoomIndex;
+  }, [zoom, zoomIndex]);
   const drawIndexRef = useRef(null);
   useEffect(() => {
     drawIndexRef.current = drawIndex;
@@ -210,7 +220,7 @@ export default function LeerPage() {
     if (!stage || !numPages) return;
     let start = null;
     const onDown = (e) => {
-      if (spreadRef.current || drawIndexRef.current !== null) return;
+      if (spreadRef.current || drawIndexRef.current !== null || zoomRef.current > 1) return;
       start = { x: e.clientX, y: e.clientY, t: Date.now() };
     };
     const onUp = (e) => {
@@ -239,12 +249,46 @@ export default function LeerPage() {
   // Flechas del teclado
   useEffect(() => {
     const onKey = (e) => {
+      if (zoomRef.current > 1) {
+        if (e.key === "ArrowRight") goZoomPage(zoomIndexRef.current + 1);
+        if (e.key === "ArrowLeft") goZoomPage(zoomIndexRef.current - 1);
+        return;
+      }
       if (e.key === "ArrowRight") flipRef.current?.flipNext();
       if (e.key === "ArrowLeft") flipRef.current?.flipPrev();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // Pasar de hoja con zoom puesto
+  function goZoomPage(i) {
+    const n = pdfRef.current?.numPages || 0;
+    if (!n) return;
+    const next = Math.max(0, Math.min(n - 1, i));
+    exactRef.current = next;
+    setZoomIndex(next);
+  }
+
+  // Cambiar el zoom: al entrar, se abre la hoja que estaba mirando; al salir, el libro vuelve a esa hoja
+  function changeZoom(dir) {
+    const idx = ZOOMS.indexOf(zoom);
+    const nextZoom = ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, idx + dir))];
+    if (nextZoom === zoom) return;
+    if (zoom === 1) setZoomIndex(exactRef.current);
+    if (nextZoom === 1) {
+      const at = zoomIndexRef.current;
+      silentRef.current = true;
+      try { flipRef.current?.turnToPage(at); } catch {}
+      setTimeout(() => (silentRef.current = false), 0);
+      exactRef.current = at;
+      const shown = flipRef.current?.getCurrentPageIndex?.() ?? at;
+      currentRef.current = shown;
+      setCurrent(shown);
+      renderAround(shown);
+    }
+    setZoom(nextZoom);
+  }
 
   const fullscreen = () => {
     const el = document.documentElement;
@@ -254,6 +298,7 @@ export default function LeerPage() {
 
   const pageLabel = (() => {
     if (!numPages) return "";
+    if (zoom > 1) return `${zoomIndex + 1} de ${numPages}`;
     const a = current + 1;
     const b = spread && current > 0 && current + 2 <= numPages ? current + 2 : null;
     return b ? `${a}–${b} de ${numPages}` : `${a} de ${numPages}`;
@@ -279,8 +324,31 @@ export default function LeerPage() {
         <div className="min-w-0 flex-1 truncate text-sm font-semibold">{meta?.title || "Cargando…"}</div>
         {numPages > 0 && <div className="shrink-0 text-xs tabular-nums text-white/70">{pageLabel}</div>}
         {numPages > 0 && (
+          <div className="flex shrink-0 items-center rounded-lg bg-white/10">
+            <button
+              onClick={() => changeZoom(-1)}
+              disabled={zoom === 1}
+              className="h-8 w-8 rounded-l-lg text-lg font-bold hover:bg-white/15 disabled:opacity-30"
+              aria-label="Achicar"
+              title="Achicar"
+            >
+              −
+            </button>
+            <span className="w-11 text-center text-xs tabular-nums">{Math.round(zoom * 100)}%</span>
+            <button
+              onClick={() => changeZoom(1)}
+              disabled={zoom === ZOOMS[ZOOMS.length - 1]}
+              className="h-8 w-8 rounded-r-lg text-lg font-bold hover:bg-white/15 disabled:opacity-30"
+              aria-label="Agrandar"
+              title="Agrandar (para textos chicos)"
+            >
+              +
+            </button>
+          </div>
+        )}
+        {numPages > 0 && (
           <button
-            onClick={() => setDrawIndex(exactRef.current)}
+            onClick={() => setDrawIndex(zoom > 1 ? zoomIndex : exactRef.current)}
             className="shrink-0 rounded-lg bg-orange-500 hover:bg-orange-600 px-3 py-1.5 text-sm font-semibold"
             title="Dibujar y escribir sobre la hoja"
           >
@@ -294,7 +362,10 @@ export default function LeerPage() {
 
       {/* Libro */}
       <div ref={stageRef} className="rf-stage relative flex-1 min-h-0 m-2 sm:m-4 flex items-center justify-center">
-        <div ref={hostRef} className="rf-host" />
+        <div ref={hostRef} className="rf-host" style={zoom > 1 ? { visibility: "hidden" } : undefined} />
+        {zoom > 1 && pdfRef.current && (
+          <ZoomView doc={pdfRef.current} index={zoomIndex} zoom={zoom} userId={userId} productId={id} />
+        )}
         {(loadingPdf || error) && (
           <div className="absolute inset-0 flex items-center justify-center p-6 text-center">
             {error ? (
@@ -313,19 +384,23 @@ export default function LeerPage() {
       {numPages > 0 && (
         <div className="rf-controls flex items-center justify-center gap-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1">
           <button
-            onClick={() => flipRef.current?.flipPrev()}
-            disabled={current === 0}
+            onClick={() => (zoom > 1 ? goZoomPage(zoomIndex - 1) : flipRef.current?.flipPrev())}
+            disabled={zoom > 1 ? zoomIndex === 0 : current === 0}
             className="h-11 w-11 rounded-full bg-white/10 text-xl hover:bg-white/20 disabled:opacity-30"
             aria-label="Hoja anterior"
           >
             ‹
           </button>
           <span className="rf-hint text-xs text-white/60 text-center">
-            {spread ? "Deslizá o tocá las esquinas" : "Deslizá para pasar · girá el teléfono 📖"}
+            {zoom > 1
+              ? "Arrastrá para moverte · ‹ › para pasar de hoja"
+              : spread
+              ? "Deslizá o tocá las esquinas · + para agrandar"
+              : "Deslizá para pasar · + para agrandar"}
           </span>
           <button
-            onClick={() => flipRef.current?.flipNext()}
-            disabled={current >= numPages - 1}
+            onClick={() => (zoom > 1 ? goZoomPage(zoomIndex + 1) : flipRef.current?.flipNext())}
+            disabled={zoom > 1 ? zoomIndex >= numPages - 1 : current >= numPages - 1}
             className="h-11 w-11 rounded-full bg-white/10 text-xl hover:bg-white/20 disabled:opacity-30"
             aria-label="Hoja siguiente"
           >
@@ -423,6 +498,67 @@ export default function LeerPage() {
           }
         }
       `}</style>
+    </div>
+  );
+}
+
+// Hoja con zoom: se dibuja grande (con lo que el chico haya hecho encima) dentro de un recuadro
+// que se arrastra con el dedo o la rueda del mouse.
+function ZoomView({ doc, index, zoom, userId, productId }) {
+  const boxRef = useRef(null);
+  const holderRef = useRef(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const box = boxRef.current;
+      const holder = holderRef.current;
+      if (!box || !holder) return;
+      setLoading(true);
+      const page = await doc.getPage(index + 1);
+      if (cancelled) return;
+      const base = page.getViewport({ scale: 1 });
+      const cssW = Math.round(box.clientWidth * zoom);
+      // Calidad: hasta 2× la densidad de pantalla, con tope para no agotar la memoria del celu
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pxW = Math.min(cssW * dpr, 4096);
+      const viewport = page.getViewport({ scale: pxW / base.width });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      canvas.style.width = `${cssW}px`;
+      canvas.style.height = `${Math.round((cssW * base.height) / base.width)}px`;
+      canvas.style.display = "block";
+      canvas.style.background = "#fffdf8";
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+      const ink = await getDraft(drawKey(userId, productId, index));
+      if (ink?.png instanceof Blob) {
+        const bmp = await createImageBitmap(ink.png).catch(() => null);
+        if (bmp) canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      }
+      if (cancelled) return;
+      holder.replaceChildren(canvas);
+      box.scrollTo({ top: 0, left: 0 });
+      setLoading(false);
+    })().catch(() => setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [doc, index, zoom, userId, productId]);
+
+  return (
+    <div
+      ref={boxRef}
+      className="absolute inset-0 overflow-auto overscroll-contain rounded-lg bg-black/20"
+      style={{ touchAction: "pan-x pan-y", WebkitOverflowScrolling: "touch" }}
+    >
+      <div ref={holderRef} className="w-max" />
+      {loading && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-white/70">
+          Cargando hoja {index + 1}…
+        </div>
+      )}
     </div>
   );
 }
