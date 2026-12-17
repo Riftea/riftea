@@ -5,7 +5,8 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import TicketCard from "@/components/tickets/TicketCard";
+import TicketBundleCard from "@/components/tickets/TicketBundleCard";
+import { groupByTicket } from "@/lib/chances";
 
 /* ===================== helpers de estado ===================== */
 function isRaffleActive(raffle) {
@@ -186,7 +187,7 @@ function MisTicketsContent() {
     const code = t?.displayCode || t?.code || (t?.uuid ? t.uuid.slice(-8) : id);
     const confirmMsg = asUser
       ? `¿Eliminar el ticket ${code} como ${asUser}?\nEsta acción no se puede deshacer.`
-      : `¿Eliminar el ticket ${code}?\nEsta acción no se puede deshacer.`;
+      : `¿Eliminar la chance ${code}?\nEsta acción no se puede deshacer.`;
 
     if (!window.confirm(confirmMsg)) return;
 
@@ -215,41 +216,29 @@ function MisTicketsContent() {
     }
   }
 
-  // categorización
-  const buckets = useMemo(() => {
-    const disponibles = [];
-    const participando = [];
-    const usados = [];
-    const resultados = [];
-    const otros = [];
-
+  // Cada ticket comprado agrupa 5 chances: las pestañas muestran tickets, los contadores chances
+  const groups = useMemo(() => groupByTicket(tickets), [tickets]);
+  const chanceCount = useMemo(() => {
+    const c = { disponibles: 0, participando: 0, resultados: 0, usados: 0 };
     for (const t of tickets) {
       const d = computeDisplayStatus(t);
-
-      if (d === "AVAILABLE") {
-        disponibles.push(t);
-        continue;
-      }
-      if (d === "IN_RAFFLE") {
-        participando.push(t);
-        continue;
-      }
-      if (d === "USED") {
-        usados.push(t);
-        continue;
-      }
-      if (d === "WINNER" || d === "LOST" || isRaffleFinished(t?.raffle)) {
-        resultados.push(t);
-        continue;
-      }
-      otros.push(t);
+      if (d === "AVAILABLE") c.disponibles++;
+      else if (d === "IN_RAFFLE") c.participando++;
+      else if (d === "WINNER" || d === "LOST" || isRaffleFinished(t?.raffle)) c.resultados++;
+      else c.usados++;
     }
-
-    // activos = disponibles + participando
-    const activos = [...disponibles, ...participando];
-
-    return { activos, disponibles, participando, usados, resultados, otros };
+    return c;
   }, [tickets]);
+
+  const buckets = useMemo(() => {
+    const has = (g, ...states) => g.chances.some((t) => states.includes(computeDisplayStatus(t)));
+    const disponibles = groups.filter((g) => has(g, "AVAILABLE"));
+    const participando = groups.filter((g) => has(g, "IN_RAFFLE"));
+    const resultados = groups.filter((g) => has(g, "WINNER", "LOST"));
+    const activos = groups.filter((g) => has(g, "AVAILABLE", "IN_RAFFLE"));
+    const usados = groups.filter((g) => !has(g, "AVAILABLE", "IN_RAFFLE"));
+    return { activos, disponibles, participando, usados, resultados };
+  }, [groups]);
 
   const shown = useMemo(() => {
     switch (tab) {
@@ -265,9 +254,9 @@ function MisTicketsContent() {
         return buckets.resultados;
       case "todos":
       default:
-        return tickets;
+        return groups;
     }
-  }, [tab, buckets, tickets]);
+  }, [tab, buckets, groups]);
 
   if (loading) {
     return (
@@ -297,11 +286,12 @@ function MisTicketsContent() {
               <span aria-hidden>🎫</span>
             </h1>
             <p className="text-muted mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-              <span>{tickets.length} ticket{tickets.length === 1 ? "" : "s"}</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-400" />{buckets.participando.length} participando</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-400" />{buckets.disponibles.length} disponibles</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-slate-400" />{buckets.resultados.length} resultados</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-slate-600" />{buckets.usados.length} usados</span>
+              <span>
+                {groups.length} ticket{groups.length === 1 ? "" : "s"} · {tickets.length} chances
+              </span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-400" />{chanceCount.disponibles} libres</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-violet-500" />{chanceCount.participando} jugando</span>
+              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-slate-400" />{chanceCount.resultados} con resultado</span>
             </p>
           </div>
 
@@ -317,7 +307,7 @@ function MisTicketsContent() {
           {newCount && (
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-5 py-3 text-amber-800 dark:text-amber-200 flex items-center gap-2">
               <span className="text-2xl animate-pulse">✨</span>
-              Se agregaron {newCount} ticket(s) a tu cuenta
+              Se agregaron {newCount} ticket(s) a tu cuenta (5 chances cada uno)
             </div>
           )}
         </div>
@@ -371,8 +361,8 @@ function MisTicketsContent() {
             </h3>
             <p className="text-muted mb-6 max-w-md mx-auto text-sm md:text-base">
               {tab === "disponibles" &&
-                "Cuando recibas tickets aparecerán aquí para que los uses en el sorteo que prefieras."}
-              {tab === "participando" && "Apenas pegues un ticket a un sorteo, lo verás en esta lista."}
+                "Cuando recibas tickets aparecerán acá: cada uno trae 5 chances para repartir entre sorteos."}
+              {tab === "participando" && "Apenas uses una chance en un sorteo, vas a ver su ticket en esta lista."}
               {tab === "resultados" && "Cuando finalicen tus sorteos, verás tus resultados acá."}
               {tab === "usados" && "Aquí verás tickets ya utilizados o asociados a sorteos finalizados."}
               {tab === "activos" && "Mira tus tickets listos o ya participando en sorteos en curso."}
@@ -405,19 +395,15 @@ function MisTicketsContent() {
 function TicketsGrid({ tickets, isSuperAdmin, onDelete, deletingId }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-      {tickets.map((t, i) => {
-        const idKey = t.id || t.uuid;
-        return (
-          <TicketCard
-            key={idKey}
-            ticket={t}
-            display={computeDisplayStatus(t)}
-            index={i}
-            onDelete={isSuperAdmin ? onDelete : null}
-            deleting={deletingId === idKey}
-          />
-        );
-      })}
+      {tickets.map((g) => (
+        <TicketBundleCard
+          key={g.code}
+          group={g}
+          displayOf={computeDisplayStatus}
+          onDeleteChance={isSuperAdmin ? onDelete : null}
+          deletingId={deletingId}
+        />
+      ))}
     </div>
   );
 }
