@@ -1,7 +1,8 @@
 // src/server/tickets.js
+import { createChanceBundles } from "@/lib/chance-bundle.server";
 import "server-only";
 import prisma from "@/lib/prisma";
-import { generateTicketData } from "@/lib/crypto.server";
+// (las chances se emiten con createChanceBundles)
 
 /*
  * Este módulo emite tickets firmados con HMAC (generateTicketData)
@@ -31,6 +32,8 @@ const TICKET_SAFE_SELECT = {
   createdAt: true,
   isUsed: true,
   isWinner: true,
+  bundleCode: true,
+  chanceIndex: true,
 };
 
 /* =========================
@@ -57,31 +60,23 @@ export async function emitirTicketParaUsuario(
 ) {
   const st = normalizeStatus(status);
 
-  // generateTicketData(userId) debe devolver:
-  // { uuid, displayCode, hmac, generatedAt }
-  const t = generateTicketData(userId, opts?.seed);
-
-  // Si querés forzar un code custom (no recomendado en general), se respeta:
-  const code = opts.code || t.displayCode;
-
-  const created = await tx.ticket.create({
-    data: {
-      uuid: t.uuid,
-      code,                 // legible en UI (últimos 8 del uuid, por defecto)
-      hash: t.hmac,         // 🔐 HMAC HEX (NO exponer)
-      generatedAt: t.generatedAt,
-      userId,
+  // Cada ticket = 5 chances (filas agrupadas por bundleCode). Devuelve la primera chance,
+  // con la forma de siempre, y en `chances` las 5.
+  const chances = await createChanceBundles(
+    tx,
+    userId,
+    1,
+    {
       status: st,
-      // opcionales:
       raffleId: opts.raffleId ?? null,
       purchaseId: opts.purchaseId ?? null,
       isUsed: false,
       isWinner: false,
     },
-    select: TICKET_SAFE_SELECT,
-  });
+    TICKET_SAFE_SELECT
+  );
 
-  return created;
+  return { ...chances[0], chances };
 }
 
 /**

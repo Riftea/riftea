@@ -1,6 +1,7 @@
 // src/lib/ticket.server.js
 import 'server-only';
 import crypto from 'crypto';
+import { CHANCES_PER_TICKET } from './chances';
 
 /**
  * Obtiene una variable de entorno obligatoria y la convierte en entero > 0.
@@ -33,10 +34,15 @@ function requireIntEnv(name) {
 /* =========================
    Configuración obligatoria
    ========================= */
-export const TICKET_PRICE = requireIntEnv('RAFFLES_TICKET_PRICE');
-export const POT_CONTRIBUTION_PER_TICKET = requireIntEnv(
-  'RAFFLES_POT_CONTRIBUTION_PER_TICKET'
-);
+// Las variables de entorno siguen hablando del TICKET COMPRADO (cada $10.000 de compra):
+//   RAFFLES_TICKET_PRICE = 10000, RAFFLES_POT_CONTRIBUTION_PER_TICKET = 5000.
+// Cada ticket comprado son CHANCES_PER_TICKET chances, y en la base cada fila de "tickets"
+// es UNA chance. Por eso, en el código, TICKET_PRICE y POT_CONTRIBUTION_PER_TICKET son
+// POR CHANCE (ej. $2.000 y $1.000): así cupos, pozo y recaudación cuentan bien.
+export const BOUGHT_TICKET_PRICE = requireIntEnv('RAFFLES_TICKET_PRICE');
+export const BOUGHT_TICKET_POT = requireIntEnv('RAFFLES_POT_CONTRIBUTION_PER_TICKET');
+export const TICKET_PRICE = Math.round(BOUGHT_TICKET_PRICE / CHANCES_PER_TICKET);
+export const POT_CONTRIBUTION_PER_TICKET = Math.round(BOUGHT_TICKET_POT / CHANCES_PER_TICKET);
 
 // Secreto usado para HMAC
 const TICKET_SECRET = process.env.TICKET_SECRET;

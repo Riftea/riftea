@@ -94,8 +94,8 @@ function parseRulesFromDescription(desc = "") {
   let mandatory = false;
 
   // Dos variantes: Sugeridas u Obligatorias
-  const reMandatory = /\n?—\nℹ️ Reglas obligatorias:\s*\n• Cada participante debe comprar al menos (\d+)\s*ticket\(s\)\.\s*$/m;
-  const reSuggested = /\n?—\nℹ️ Reglas sugeridas:\s*\n• Mínimo de tickets por participante:\s*(\d+)\s*$/m;
+  const reMandatory = /\n?—\nℹ️ Reglas obligatorias:\s*\n• Cada participante debe comprar al menos (\d+)\s*(?:ticket|chance)\(s\)\.\s*$/m;
+  const reSuggested = /\n?—\nℹ️ Reglas sugeridas:\s*\n• Mínimo de (?:tickets|chances) por participante:\s*(\d+)\s*$/m;
 
   const m1 = clean.match(reMandatory);
   const m2 = clean.match(reSuggested);
@@ -118,8 +118,8 @@ function buildRulesFooter(minTicketsPerParticipant, minTicketsIsMandatory) {
   if (!(Number(minTicketsPerParticipant) > 1)) return "";
   const ruleLabel = minTicketsIsMandatory ? "Reglas obligatorias" : "Reglas sugeridas";
   const ruleText = minTicketsIsMandatory
-    ? `• Cada participante debe comprar al menos ${minTicketsPerParticipant} ticket(s).`
-    : `• Mínimo de tickets por participante: ${minTicketsPerParticipant}`;
+    ? `• Cada participante debe usar al menos ${minTicketsPerParticipant} chance(s).`
+    : `• Mínimo de chances por participante: ${minTicketsPerParticipant}`;
   return `\n\n—\nℹ️ ${ruleLabel}:\n${ruleText}`;
 }
 
@@ -362,10 +362,10 @@ export default function AdminRaffleEditPage() {
     // Restricciones si ya hay participantes (salteadas para SUPERADMIN)
     if (participantsCount > 0 && !isSuperAdmin) {
       if (!prevMandatory && minTicketsMandatory) {
-        return "No podés activar la obligatoriedad de tickets porque ya hay participantes.";
+        return "No podés activar la obligatoriedad de chances porque ya hay participantes.";
       }
       if (minTicketsPerParticipant > prevMinTickets) {
-        return `No podés aumentar el mínimo de tickets por participante (actual: ${prevMinTickets}). Solo podés mantener o disminuir.`;
+        return `No podés aumentar el mínimo de chances por participante (actual: ${prevMinTickets}). Solo podés mantener o disminuir.`;
       }
     }
 
@@ -388,7 +388,7 @@ export default function AdminRaffleEditPage() {
     }
 
     if (minTicketsPerParticipant < 1)
-      return "El mínimo de tickets por participante debe ser al menos 1";
+      return "El mínimo de chances por participante debe ser al menos 1";
     if (minTicketsPerParticipant > maxMinTickets)
       return `El mínimo de tickets por participante no puede superar ${maxMinTickets} (asegura que haya al menos 2 participantes).`;
 
@@ -629,10 +629,10 @@ export default function AdminRaffleEditPage() {
                   <div className="text-red-700 dark:text-red-300">
                     {error && <p className="mb-1">{error}</p>}
                     {cannotEnableMandatory && (
-                      <p className="mb-1">No podés activar la obligatoriedad de tickets porque ya hay participantes.</p>
+                      <p className="mb-1">No podés activar la obligatoriedad de chances porque ya hay participantes.</p>
                     )}
                     {cannotIncreaseMin && (
-                      <p>No podés aumentar el mínimo de tickets por participante (actual: {prevMinTickets}).</p>
+                      <p>No podés aumentar el mínimo de chances por participante (actual: {prevMinTickets}).</p>
                     )}
                   </div>
                 </div>
@@ -642,7 +642,7 @@ export default function AdminRaffleEditPage() {
             {/* Aviso amarillo: solo si NO es super */}
             {hasParticipants && (
               <div className="mb-6 p-4 bg-amber-500/15 border border-amber-800 rounded-xl text-amber-800 dark:text-amber-200 text-sm">
-                Este sorteo ya tiene participantes. Solo podés <b>mantener o reducir</b> el mínimo de tickets por participante y no podés <b>activar</b> la obligatoriedad si no lo estaba.
+                Este sorteo ya tiene participantes. Solo podés <b>mantener o reducir</b> el mínimo de chances por participante y no podés <b>activar</b> la obligatoriedad si no lo estaba.
               </div>
             )}
 
@@ -693,7 +693,7 @@ export default function AdminRaffleEditPage() {
                 <div>
                   <label className="block text-sm font-medium text-fg mb-2">
                     Quiero recibir <span className="text-orange-600 dark:text-orange-400">*</span>
-                    <Tip>Es lo que vale tu premio. Con ese número calculamos cuántos tickets hacen falta para cubrirlo.</Tip>
+                    <Tip>Es lo que vale tu premio. Con ese número calculamos cuántas chances hacen falta para cubrirlo.</Tip>
                   </label>
                   <input
                     type="text"
@@ -713,7 +713,7 @@ export default function AdminRaffleEditPage() {
                 {/* Tickets: se calculan solos con el valor del premio; solo se pueden ampliar */}
                 <div>
                   <span className="block text-sm font-medium text-fg mb-2">
-                    Tickets del sorteo
+                    Chances del sorteo
                     <Tip expr="guino">Los calculamos solos con lo que querés recibir. Si querés que entre más gente, podés ampliarlos.</Tip>
                   </span>
                   <label className="flex h-[52px] cursor-pointer items-center gap-3 rounded-xl border border-line bg-hover px-4">
@@ -727,7 +727,7 @@ export default function AdminRaffleEditPage() {
                       }}
                       className="h-4 w-4 accent-orange-500"
                     />
-                    <span className="text-sm text-fg">Ampliar la cantidad de tickets</span>
+                    <span className="text-sm text-fg">Ampliar la cantidad de chances</span>
                   </label>
                   {extraOn ? (
                     <div className="mt-2 flex items-center gap-2">
@@ -741,7 +741,7 @@ export default function AdminRaffleEditPage() {
                         aria-label="Tickets extra"
                       />
                       <button type="button" onClick={() => setExtraTickets((n) => Math.min(10000, n + 1))} className="h-10 w-10 rounded-xl bg-hover text-lg font-bold ring-1 ring-line" aria-label="Más tickets extra">+</button>
-                      <span className="text-sm text-muted">tickets extra</span>
+                      <span className="text-sm text-muted">chances extra</span>
                     </div>
                   ) : (
                     <p className="mt-2 text-xs text-muted">Se calculan solos para cubrir tu premio.</p>
@@ -828,7 +828,7 @@ export default function AdminRaffleEditPage() {
                 <div>
                   <div className="flex items-center justify-between mb-2 gap-4">
                     <label className="block text-sm font-medium text-fg">
-                      Cantidad de tickets por participante
+                      Chances sugeridas por participante
                     </label>
                     <div className="flex items-center gap-3">
                       <label htmlFor="minTicketsMandatory" className="text-xs text-muted whitespace-nowrap">
@@ -889,7 +889,7 @@ export default function AdminRaffleEditPage() {
 
                   {minTicketsProb != null && totalParticipantsEstimado != null && (
                     <p className="text-xs text-muted mt-2">
-                      Con <b>{minTicketsPerParticipant} ticket(s)</b> y ~<b>{totalParticipantsEstimado}</b> participantes, tu prob. ≈{" "}
+                      Con <b>{minTicketsPerParticipant} chance(s)</b> y ~<b>{totalParticipantsEstimado}</b> participantes, tu prob. ≈{" "}
                       <b>{minTicketsProb.toFixed(1)}%</b>
                     </p>
                   )}
@@ -1000,7 +1000,7 @@ export default function AdminRaffleEditPage() {
               </div>
               <div className="ml-3 flex-1 text-sm text-muted">
                 <p>Si dejás vacío el objetivo, se aplicará automáticamente el mínimo requerido para cubrir el premio.</p>
-                <p>El mínimo de tickets por participante tiene tope dinámico para asegurar ≥2 participantes (mitad del total estimado).</p>
+                <p>El mínimo de chances por participante tiene tope dinámico para asegurar ≥2 participantes (mitad del total estimado).</p>
                 {!isSuperAdmin && hasParticipants && (
                   <p className="mt-1 text-amber-800 dark:text-amber-200">
                     Con participantes: solo se permite reducir el mínimo o mantenerlo; no se puede volver obligatorio si no lo era.

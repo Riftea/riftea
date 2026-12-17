@@ -9,8 +9,8 @@ export default function CodigosPage() {
   const { data: session, status } = useSession();
   const isSuper = String(session?.user?.role || "").toUpperCase() === "SUPERADMIN";
   const [items, setItems] = useState([]);
-  const [ticketPrice, setTicketPrice] = useState(10000);
-  const [form, setForm] = useState({ code: "LANZAMIENTO", description: "Lanzamiento: todo el ticket al premio", potPerTicket: "", maxUses: "50", maxPerUser: "1", expiresAt: "" });
+  const [ticketPrice, setTicketPrice] = useState(2000);
+  const [form, setForm] = useState({ code: "LANZAMIENTO", description: "Lanzamiento: toda la chance al premio", potPerTicket: "", maxUses: "50", maxPerUser: "1", expiresAt: "" });
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -19,8 +19,8 @@ export default function CodigosPage() {
     const j = await res.json().catch(() => ({}));
     if (res.ok) {
       setItems(j.items || []);
-      setTicketPrice(j.ticketPrice || 10000);
-      setForm((f) => (f.potPerTicket ? f : { ...f, potPerTicket: String(j.ticketPrice || 10000) }));
+      setTicketPrice(j.ticketPrice || 2000);
+      setForm((f) => (f.potPerTicket ? f : { ...f, potPerTicket: String(j.ticketPrice || 2000) }));
     }
   }, []);
 
@@ -71,7 +71,7 @@ export default function CodigosPage() {
         <div>
           <h1 className="text-3xl font-bold">🎟 Códigos amigo</h1>
           <p className="text-muted text-sm mt-1">
-            El organizador lo escribe al crear el sorteo. Cambia cuánto de cada ticket va al premio en ese sorteo.
+            El organizador lo escribe al crear el sorteo. Cambia cuánto de cada chance va al premio en ese sorteo.
           </p>
         </div>
 
@@ -81,9 +81,9 @@ export default function CodigosPage() {
             <input className={input} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} />
           </label>
           <label className="space-y-1">
-            <span className="text-sm">Al premio por ticket (de {money(ticketPrice)})</span>
+            <span className="text-sm">Al premio por chance (de {money(ticketPrice)})</span>
             <input className={input} inputMode="numeric" value={form.potPerTicket} onChange={(e) => setForm({ ...form, potPerTicket: e.target.value.replace(/\D/g, "") })} />
-            <span className="text-xs text-amber-800 dark:text-amber-200">{pct}% del ticket va al premio · Riftea se queda {money(ticketPrice - pot)}</span>
+            <span className="text-xs text-amber-800 dark:text-amber-200">{pct}% de la chance va al premio · Riftea se queda {money(ticketPrice - pot)}</span>
           </label>
           <label className="space-y-1 sm:col-span-2">
             <span className="text-sm">Descripción (la ve el organizador)</span>

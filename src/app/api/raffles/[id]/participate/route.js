@@ -39,7 +39,7 @@ async function getParams(ctx) {
 
 // Parseo de mínimo desde la descripción si no hay campo dedicado.
 function parseMinFromDescription(desc = "") {
-  const m = String(desc).match(/Mínimo de tickets por participante:\s*(\d+)/i);
+  const m = String(desc).match(/Mínimo de (?:tickets|chances) por participante:\s*(\d+)/i);
   return m ? Math.max(1, parseInt(m[1], 10)) : null;
 }
 

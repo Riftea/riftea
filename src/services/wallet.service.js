@@ -13,8 +13,9 @@
 //    el saldo queda negativo y se bloquean los retiros hasta cubrirlo.
 //  - Todo débito se hace en transacción serializable: no hay doble gasto.
 import prisma from "@/lib/prisma";
-import { generateTicketData } from "@/lib/crypto.server";
+// (las chances se emiten con createChanceBundles)
 import { ticketPriceCents } from "@/lib/commerce";
+import { createChanceBundles } from "@/lib/chance-bundle.server";
 
 const envInt = (name, def) => {
   const v = parseInt(String(process.env[name] ?? "").replace(/[_\s]/g, ""), 10);
@@ -169,11 +170,17 @@ export async function reverseCreditsForPurchase(purchaseId, reason = "Reembolso 
     for (const m of redeemed) {
       if (balanceCents >= 0) break;
       if (!m.ticketId) continue;
+      // Se anula el ticket entero (sus 5 chances) solo si ninguna se usó todavía
+      const first = await prisma.ticket.findUnique({ where: { id: m.ticketId }, select: { bundleCode: true } });
+      const group = first?.bundleCode ? { bundleCode: first.bundleCode } : { id: m.ticketId };
+      const total = await prisma.ticket.count({ where: group });
+      const free = await prisma.ticket.count({ where: { ...group, status: "AVAILABLE", raffleId: null } });
+      if (!total || free !== total) continue;
       const t = await prisma.ticket.updateMany({
-        where: { id: m.ticketId, status: "AVAILABLE", raffleId: null },
+        where: { ...group, status: "AVAILABLE", raffleId: null },
         data: { status: "DELETED" },
       });
-      if (t.count === 1) {
+      if (t.count === total) {
         await prisma.walletMove.update({ where: { id: m.id }, data: { status: "REVERSED", note: "Ticket anulado por contracargo" } });
         balanceCents += m.amountCents || price;
       }
@@ -195,22 +202,10 @@ export async function redeemTickets(userId, quantity = 1) {
     if (balanceCents < price * qty) throw new Error("INSUFFICIENT_BALANCE");
     const created = [];
     for (let i = 0; i < qty; i++) {
-      const t = generateTicketData(userId);
-      const ticket = await tx.ticket.create({
-        data: {
-          uuid: t.uuid,
-          code: t.displayCode,
-          hash: t.hmac,
-          generatedAt: t.generatedAt,
-          userId,
-          raffleId: null,
-          status: "AVAILABLE",
-          metodoPago: "WALLET",
-        },
-        select: { id: true, code: true },
-      });
-      await tx.walletMove.create({ data: { userId, kind: "REDEEM_TICKET", amountCents: price, status: "DONE", ticketId: ticket.id } });
-      created.push(ticket);
+      // Cada ticket = 5 chances; el movimiento queda atado a la primera (de ahí se llega al ticket entero)
+      const chances = await createChanceBundles(tx, userId, 1, { metodoPago: "WALLET" });
+      await tx.walletMove.create({ data: { userId, kind: "REDEEM_TICKET", amountCents: price, status: "DONE", ticketId: chances[0].id } });
+      created.push({ id: chances[0].id, code: chances[0].bundleCode, chances: chances.length });
     }
     await tx.notification.create({
       data: {
@@ -218,7 +213,7 @@ export async function redeemTickets(userId, quantity = 1) {
         type: "SYSTEM_ALERT",
         subtype: "TICKET_GIFT_RECEIVED",
         title: "🎟 ¡Canjeaste tu saldo!",
-        message: `Recibiste ${qty} ${qty === 1 ? "ticket" : "tickets"} para usar en cualquier sorteo.`,
+        message: `Recibiste ${qty} ${qty === 1 ? "ticket" : "tickets"} (${qty * 5} chances) para usar en cualquier sorteo.`,
         actionUrl: "/mis-tickets",
       },
     });

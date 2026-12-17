@@ -1,7 +1,9 @@
 // src/services/tickets.service.js
 import prisma from "@/lib/prisma";
-import { generateTicketData, validateTicket } from "@/lib/crypto.server";
+import { validateTicket } from "@/lib/crypto.server";
 import { calcTicketsFromAmount } from "@/lib/commerce";
+import { createChanceBundles } from "@/lib/chance-bundle.server";
+import { CHANCES_PER_TICKET } from "@/lib/chances";
 
 /**
  * Servicio de gestión de tickets (creación, validación, uso, regalo).
@@ -25,27 +27,10 @@ export const TicketsService = {
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
     if (!user) throw new Error(`Usuario con ID ${userId} no encontrado`);
 
-    // Crear tickets genéricos en una transacción
-    const items = await prisma.$transaction(async (tx) => {
-      const out = [];
-      for (let i = 0; i < qty; i++) {
-        const t = generateTicketData(userId); // { uuid, displayCode, hmac, generatedAt }
-        const created = await tx.ticket.create({
-          data: {
-            uuid: t.uuid,
-            code: t.displayCode,
-            hash: t.hmac,
-            generatedAt: t.generatedAt,
-            userId,
-            raffleId: null,
-            status: "AVAILABLE",
-          },
-          select: { id: true, uuid: true, code: true, generatedAt: true, userId: true, status: true },
-        });
-        out.push(created);
-      }
-      return out;
-    });
+    // Crear tickets genéricos en una transacción (cada ticket = 5 chances)
+    const items = await prisma.$transaction((tx) =>
+      createChanceBundles(tx, userId, qty, {}, { id: true, uuid: true, code: true, generatedAt: true, userId: true, status: true, bundleCode: true, chanceIndex: true })
+    );
 
     return items;
   },
@@ -277,26 +262,9 @@ export const TicketsService = {
 
     const createdTickets = [];
 
-    // Crear tickets en una transacción (para evitar duplicados simultáneos)
+    // Crear tickets en una transacción (cada ticket = 5 chances; evita duplicados simultáneos)
     await prisma.$transaction(async (tx) => {
-      for (let i = 0; i < numTickets; i++) {
-        const t = generateTicketData(userId);
-        const created = await tx.ticket.create({
-          data: {
-            uuid: t.uuid,
-            code: t.displayCode,
-            hash: t.hmac,
-            generatedAt: t.generatedAt,
-            userId,
-            purchaseId,
-            raffleId: null,
-            status: "AVAILABLE",
-            metodoPago: "GIFT",
-          },
-          select: { id: true, code: true, uuid: true },
-        });
-        createdTickets.push(created);
-      }
+      createdTickets.push(...(await createChanceBundles(tx, userId, numTickets, { purchaseId, metodoPago: "GIFT" })));
 
       // Registrar auditoría
       await tx.auditLog.create({
@@ -305,7 +273,7 @@ export const TicketsService = {
           userId,
           targetType: "purchase",
           targetId: purchaseId,
-          newValues: { purchaseId, ticketCount: numTickets },
+          newValues: { purchaseId, ticketCount: numTickets, chanceCount: numTickets * CHANCES_PER_TICKET },
         },
       });
     });
@@ -330,7 +298,7 @@ export const TicketsService = {
           await prisma.notification.update({
             where: { id: recent.id },
             data: {
-              message: `Recibiste ${total} ${total === 1 ? "ticket" : "tickets"} por tus compras.`,
+              message: `Recibiste ${total} ${total === 1 ? "ticket" : "tickets"} (${total * CHANCES_PER_TICKET} chances) por tus compras.`,
               meta: { ...(recent.meta || {}), quantity: total },
               createdAt: new Date(),
             },
@@ -345,7 +313,7 @@ export const TicketsService = {
             title: "🎁 ¡Tenés nuevos tickets de obsequio!",
             message: `Recibiste ${numTickets} ${
               numTickets === 1 ? "ticket" : "tickets"
-            } por tu compra.`,
+            } (${numTickets * CHANCES_PER_TICKET} chances) por tu compra.`,
             actionUrl: "/mis-tickets",
             isActionable: true,
             targets: { purchaseId, quantity: numTickets },

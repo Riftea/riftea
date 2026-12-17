@@ -158,14 +158,14 @@ function TermsModal({ open, onClose }) {
           <p className="text-xs text-amber-700 dark:text-amber-300">Borrador de bases y condiciones. Pendiente de revisión legal.</p>
           <p><b>1. Organizador.</b> Quien crea el sorteo es responsable del premio: que exista, que sea legal y que se entregue tal como se describe. Riftea es la plataforma que administra la participación y el sorteo.</p>
           <p><b>2. Revisión.</b> Todo sorteo queda en revisión hasta que un administrador lo aprueba. Antes de eso no acepta participaciones.</p>
-          <p><b>3. Participación.</b> Se participa con tickets obtenidos al comprar productos digitales en Riftea. Cada ticket es una chance. Una persona no puede tener más del 50% de los tickets de un sorteo.</p>
+          <p><b>3. Participación.</b> Se participa con chances: cada $10.000 en productos digitales de Riftea dan 1 ticket de 5 chances, que se pueden repartir entre sorteos. Cada chance es un número en el sorteo. Una persona no puede tener más del 50% de las chances de un sorteo.</p>
           <p><b>4. Identidad.</b> Para participar se pide el DNI una sola vez. El ganador debe coincidir con ese DNI para recibir el premio.</p>
           <p><b>5. Sorteo.</b> Se hace automáticamente cuando se completa el cupo, con azar público (drand) verificable por cualquiera. El orden completo queda publicado.</p>
-          <p><b>5 bis. Sorteo en una fecha (“me arriesgo”).</b> Si el organizador eligió una fecha, a esa hora se sortea con las personas que haya participado, aunque no se complete el cupo. El organizador entrega el premio completo y cobra solo lo recaudado. Si participa una sola persona, gana directamente solo si el organizador lo aceptó al crear el sorteo; si no, se cancela y recupera sus tickets. Sin participantes, se cancela.</p>
+          <p><b>5 bis. Sorteo en una fecha (“me arriesgo”).</b> Si el organizador eligió una fecha, a esa hora se sortea con las personas que haya participado, aunque no se complete el cupo. El organizador entrega el premio completo y cobra solo lo recaudado. Si participa una sola persona, gana directamente solo si el organizador lo aceptó al crear el sorteo; si no, se cancela y recupera sus chances. Sin participantes, se cancela.</p>
           <p><b>6. Reclamo del premio.</b> El ganador tiene 20 días para tocar “Reclamar”. Si no lo hace, el premio pasa al siguiente del ranking.</p>
           <p><b>7. Entrega.</b> El organizador se contacta con el ganador y entrega el premio. Lo recaudado para el premio se libera al organizador cuando confirma la entrega con la palabra clave del ganador.</p>
           <p><b>7 bis. Servicios.</b> Si el premio es un servicio, el organizador indica la zona donde lo presta. Si el ganador está fuera de esa zona y el organizador considera que no es viable prestarlo, puede entregarle en su lugar el valor del premio en dinero, coordinándolo con el ganador.</p>
-          <p><b>8. Vencimiento o cancelación.</b> Si el sorteo vence sin completar el cupo o se cancela, los tickets vuelven a sus dueños para usarlos en otro sorteo.</p>
+          <p><b>8. Vencimiento o cancelación.</b> Si el sorteo vence sin completar el cupo o se cancela, las chances vuelven a sus dueños para usarlas en otro sorteo.</p>
           <p><b>9. Premios prohibidos.</b> No se admiten premios prohibidos por ley, armas, sustancias controladas, dinero en efectivo ni nada que requiera habilitación que el organizador no tenga.</p>
           <p><b>10. Anulación.</b> Riftea puede suspender o anular un sorteo ante irregularidades, datos falsos o incumplimiento de estas bases.</p>
         </div>
@@ -419,7 +419,7 @@ export default function CrearSorteoAdminPage() {
 
     if (String(participantGoal).trim() !== "") {
       const goalInt = parseIntOrNull(participantGoal);
-      if (!goalInt || goalInt <= 0) return "La cantidad de tickets debe ser un entero mayor a 0";
+      if (!goalInt || goalInt <= 0) return "La cantidad de chances debe ser un entero mayor a 0";
 
       if (!POT_CONTRIBUTION_CLIENT) return "Cargando configuración de precios… probá de nuevo en un segundo";
       const baseNeeded = Math.ceil(prizeFinal / POT_CONTRIBUTION_CLIENT);
@@ -427,7 +427,7 @@ export default function CrearSorteoAdminPage() {
       const minParticipantsNeeded = Math.ceil(baseNeeded / divisor);
 
       if (goalInt < minParticipantsNeeded) {
-        return `La cantidad de tickets debe ser ≥ ${minParticipantsNeeded}`;
+        return `La cantidad de chances debe ser ≥ ${minParticipantsNeeded}`;
       }
     }
 
@@ -479,7 +479,7 @@ export default function CrearSorteoAdminPage() {
       if (file.size > MAX_FILE_BYTES) return "La imagen supera el tamaño máximo (10MB)";
     }
 
-    if (minTicketsPerParticipant < 1) return "El mínimo de tickets por participante debe ser al menos 1";
+    if (minTicketsPerParticipant < 1) return "El mínimo de chances por participante debe ser al menos 1";
     if (minTicketsPerParticipant > maxMinTickets) {
       return `El mínimo de tickets por participante no puede superar ${maxMinTickets} (asegura que haya al menos 2 participantes).`;
     }
@@ -557,8 +557,8 @@ export default function CrearSorteoAdminPage() {
     if (minTicketsPerParticipant > 1) {
       const ruleLabel = minTicketsMandatory ? "Reglas obligatorias" : "Reglas sugeridas";
       const ruleText = minTicketsMandatory
-        ? `• Cada participante debe comprar al menos ${minTicketsPerParticipant} ticket(s).`
-        : `• Mínimo de tickets por participante: ${minTicketsPerParticipant}`;
+        ? `• Cada participante debe usar al menos ${minTicketsPerParticipant} chance(s).`
+        : `• Mínimo de chances por participante: ${minTicketsPerParticipant}`;
       descriptionFooter = `\n\n—\nℹ️ ${ruleLabel}:\n${ruleText}`;
     }
 
@@ -833,7 +833,7 @@ export default function CrearSorteoAdminPage() {
                 <div>
                   <label className="block text-sm font-medium text-fg mb-2">
                     Quiero recibir <span className="text-orange-600 dark:text-orange-400">*</span>
-                    <Tip>Es lo que vale tu premio. Con ese número calculamos cuántos tickets hacen falta para cubrirlo.</Tip>
+                    <Tip>Es lo que vale tu premio. Con ese número calculamos cuántas chances hacen falta para cubrirlo.</Tip>
                   </label>
                   <input
                     type="text"
@@ -855,7 +855,7 @@ export default function CrearSorteoAdminPage() {
                 {/* Tickets: se calculan solos con el valor del premio. Solo se puede AMPLIAR (nunca bajar del mínimo). */}
                 <div>
                   <span className="block text-sm font-medium text-fg mb-2">
-                    Tickets del sorteo
+                    Chances del sorteo
                     <Tip expr="guino">Los calculamos solos con lo que querés recibir. Si querés que entre más gente, podés ampliarlos: el sorteo tarda un poco más en completarse.</Tip>
                   </span>
                   <label className="flex h-[52px] cursor-pointer items-center gap-3 rounded-xl border border-line bg-hover px-4">
@@ -870,7 +870,7 @@ export default function CrearSorteoAdminPage() {
                       className="h-4 w-4 accent-orange-500"
                       disabled={loading}
                     />
-                    <span className="text-sm text-fg">Ampliar la cantidad de tickets</span>
+                    <span className="text-sm text-fg">Ampliar la cantidad de chances</span>
                   </label>
                   {extraOn ? (
                     <div className="mt-2 flex items-center gap-2">
@@ -878,7 +878,7 @@ export default function CrearSorteoAdminPage() {
                         type="button"
                         onClick={() => setExtraTickets((n) => Math.max(1, n - 1))}
                         className="h-10 w-10 rounded-xl bg-hover text-lg font-bold ring-1 ring-line"
-                        aria-label="Menos tickets extra"
+                        aria-label="Menos chances extra"
                       >
                         −
                       </button>
@@ -894,11 +894,11 @@ export default function CrearSorteoAdminPage() {
                         type="button"
                         onClick={() => setExtraTickets((n) => Math.min(10000, n + 1))}
                         className="h-10 w-10 rounded-xl bg-hover text-lg font-bold ring-1 ring-line"
-                        aria-label="Más tickets extra"
+                        aria-label="Más chances extra"
                       >
                         +
                       </button>
-                      <span className="text-sm text-muted">tickets extra</span>
+                      <span className="text-sm text-muted">chances extra</span>
                     </div>
                   ) : (
                     <p className="mt-2 text-xs text-muted">Se calculan solos para cubrir tu premio.</p>
@@ -965,8 +965,8 @@ export default function CrearSorteoAdminPage() {
                 <div>
                   <div className="flex items-center justify-between mb-2 gap-4">
                     <label className="block text-sm font-medium text-fg">
-                      Cantidad de tickets por participante
-                      <Tip>Cuántos tickets puede o debe usar cada persona. Si lo hacés obligatorio, nadie entra con menos.</Tip>
+                      Chances sugeridas por participante
+                      <Tip>Opcional. Cuántas chances te gustaría que use cada persona (1 ticket = 5 chances). Si lo hacés obligatorio, nadie entra con menos.</Tip>
                     </label>
                     <div className="flex items-center gap-3">
                       <label htmlFor="minTicketsMandatory" className="text-xs text-muted whitespace-nowrap">
@@ -1021,7 +1021,7 @@ export default function CrearSorteoAdminPage() {
 
                   {minTicketsProb != null && totalParticipantsEstimado != null && (
                     <p className="text-xs text-muted mt-2">
-                      Con <b>{minTicketsPerParticipant} ticket(s)</b> y ~<b>{totalParticipantsEstimado}</b> participantes, tu prob. ≈{" "}
+                      Con <b>{minTicketsPerParticipant} chance(s)</b> y ~<b>{totalParticipantsEstimado}</b> participantes, tu prob. ≈{" "}
                       <b>{minTicketsProb.toFixed(1)}%</b>
                     </p>
                   )}
@@ -1090,7 +1090,7 @@ export default function CrearSorteoAdminPage() {
 
               {/* Código amigo */}
               <div className="rounded-xl border border-amber-400/30 bg-amber-400/5 p-4 space-y-2">
-                <label className="block text-sm font-medium text-fg">¿Tenés un código amigo?<Tip expr="guino">Si te pasaron un código, cambia cuánto de cada ticket va a tu premio. Si no tenés, dejalo vacío.</Tip></label>
+                <label className="block text-sm font-medium text-fg">¿Tenés un código amigo?<Tip expr="guino">Si te pasaron un código, cambia cuánto de cada chance va a tu premio. Si no tenés, dejalo vacío.</Tip></label>
                 {promo ? (
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="rounded-lg bg-emerald-600/20 border border-emerald-400/40 px-3 py-1.5 text-emerald-800 dark:text-emerald-200 text-sm font-semibold">
@@ -1171,7 +1171,7 @@ export default function CrearSorteoAdminPage() {
 
               {/* FIN: al completar el cupo o fecha límite ("me arriesgo") */}
               <div>
-                <label className="block text-sm font-medium text-fg mb-2">¿Cuándo se sortea?<Tip expr="sorpresa">“Al completar el cupo” es lo seguro. “En una fecha” se sortea a esa hora aunque falten tickets: cobrás lo recaudado y el premio va completo.</Tip></label>
+                <label className="block text-sm font-medium text-fg mb-2">¿Cuándo se sortea?<Tip expr="sorpresa">“Al completar el cupo” es lo seguro. “En una fecha” se sortea a esa hora aunque falten chances: cobrás lo recaudado y el premio va completo.</Tip></label>
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { v: "full", t: "🎯 Al completar el cupo", d: "Seguro: se sortea cuando se llena" },

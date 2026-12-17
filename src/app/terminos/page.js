@@ -88,13 +88,13 @@ export default function TerminosPage() {
               </h3>
               <div className="space-y-3 text-lg leading-relaxed">
                 <p>
-                  • Se participa con <strong>tickets</strong> que se obtienen al comprar contenido digital. Cada ticket es una chance.
+                  • Se participa con <strong>chances</strong>: cada $10.000 en contenido digital da 1 ticket de <strong>5 chances</strong>, que se pueden repartir entre distintos sorteos. Cada chance es un número en el sorteo.
                 </p>
                 <p>
                   • Por defecto el sorteo se hace <strong>al completarse el cupo</strong>, con azar público (drand) que cualquiera puede verificar. El orden completo queda publicado.
                 </p>
                 <p>
-                  • <strong>Sorteo en una fecha:</strong> si el organizador eligió una fecha, a esa hora se sortea con las personas que haya participado, aunque no se complete el cupo. El organizador entrega el premio completo y cobra solo lo recaudado. Si participa una sola persona, gana directamente solo si el organizador lo aceptó al crear el sorteo; si no, se cancela y recupera sus tickets.
+                  • <strong>Sorteo en una fecha:</strong> si el organizador eligió una fecha, a esa hora se sortea con las personas que haya participado, aunque no se complete el cupo. El organizador entrega el premio completo y cobra solo lo recaudado. Si participa una sola persona, gana directamente solo si el organizador lo aceptó al crear el sorteo; si no, se cancela y recupera sus chances.
                 </p>
                 <p>
                   • <strong>Servicios:</strong> el organizador indica la zona donde presta el servicio. Si el ganador está fuera de esa zona y no es viable prestarlo, el organizador puede entregarle el valor del premio en dinero, coordinándolo con él.
@@ -110,7 +110,7 @@ export default function TerminosPage() {
               </h3>
               <div className="space-y-3 text-lg leading-relaxed">
                 <p>
-                  • Si un sorteo vence sin completarse (o, en un sorteo en una fecha, con menos de 2 participaciones) o se cancela, <strong>los tickets vuelven a sus dueños</strong> para usarlos en otro sorteo.
+                  • Si un sorteo vence sin completarse (o, en un sorteo en una fecha, con menos de 2 participaciones) o se cancela, <strong>las chances vuelven a sus dueños</strong> para usarlas en otro sorteo.
                 </p>
                 <p>
                   • Los tickets no se canjean por dinero. Lo que se compra es el contenido digital; los tickets vienen de regalo.
@@ -135,7 +135,7 @@ export default function TerminosPage() {
                   • Los premios son financiados <strong>exclusivamente por las contribuciones</strong> de las compras.
                 </p>
                 <p>
-                  • No garantizamos que todos los sorteos completen su cupo: los que vencen sin completarse se cancelan y devuelven los tickets, salvo los sorteos en una fecha, que se sortean con los que haya.
+                  • No garantizamos que todos los sorteos completen su cupo: los que vencen sin completarse se cancelan y devuelven las chances, salvo los sorteos en una fecha, que se sortean con los que haya.
                 </p>
                 <p>
                   • La plataforma se reserva el derecho de <strong>suspender sorteos</strong> por causas técnicas o legales.

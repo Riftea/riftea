@@ -61,6 +61,8 @@ export async function GET(req) {
         createdAt: true,
         isUsed: true,
         isWinner: true,
+        bundleCode: true,
+        chanceIndex: true,
         raffle: {
           select: {
             id: true,

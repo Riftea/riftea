@@ -296,6 +296,11 @@ model Ticket {
   // Emisión (timestamp usado para HMAC)
   generatedAt DateTime @default(now()) @map("generated_at")
 
+  // Chances: cada ticket comprado son 5 chances (cada fila es una chance).
+  // bundleCode agrupa las 5 chances de un mismo ticket; chanceIndex va de 1 a 5.
+  bundleCode  String? @map("bundle_code")
+  chanceIndex Int?    @map("chance_index")
+
   // Flags
   isUsed   Boolean @default(false) @map("is_used")
   isWinner Boolean @default(false) @map("is_winner")
@@ -308,6 +313,7 @@ model Ticket {
   @@index([userId])
   @@index([status])
   @@index([uuid])
+  @@index([bundleCode])
   @@map("tickets")
 }
 

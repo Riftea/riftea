@@ -1,10 +1,11 @@
 ﻿export const runtime = 'nodejs';
 // app/api/tickets/route.js
+import { createChanceBundles } from "@/lib/chance-bundle.server";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { generateTicketData } from "@/lib/crypto.server";
+// (las chances se emiten con createChanceBundles)
 import { TICKET_PRICE } from "@/lib/ticket.server";
 
 /** Normaliza rol para checks simples */
@@ -52,28 +53,10 @@ export async function POST(request) {
     }
 
     // 4) Crear tickets genéricos con HMAC en transacción
-    const createdTickets = await prisma.$transaction(async (tx) => {
-      const results = [];
-      for (let i = 0; i < quantityNum; i++) {
-        const t = generateTicketData(dbUser.id);
-        // t = { uuid, displayCode, hmac, generatedAt, timestamp }
-
-        const created = await tx.ticket.create({
-          data: {
-            uuid: t.uuid,
-            code: t.displayCode,      // visible único (TK-XXX-XXXX)
-            hash: t.hmac,             // HMAC-SHA256 hex
-            generatedAt: t.generatedAt,
-            userId: dbUser.id,        // dueño del ticket
-            raffleId: null,           // GENÉRICO: sin rifa asignada
-            status: "AVAILABLE",      // disponible para usar luego
-          },
-          select: { id: true, uuid: true, code: true, generatedAt: true, userId: true, status: true },
-        });
-        results.push(created);
-      }
-      return results;
-    });
+    // Cada ticket = 5 chances
+    const createdTickets = await prisma.$transaction((tx) =>
+      createChanceBundles(tx, dbUser.id, quantityNum, {}, { id: true, uuid: true, code: true, generatedAt: true, userId: true, status: true, bundleCode: true, chanceIndex: true })
+    );
 
     // 5) Audit log (best-effort)
     try {

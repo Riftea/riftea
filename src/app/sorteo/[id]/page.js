@@ -1,6 +1,7 @@
 // src/app/sorteo/[id]/page.js
 "use client";
 
+import { orderFreeChances } from "@/lib/chances";
 import { parseVideoUrl } from "@/lib/video-embed";
 import { stripAutoLines } from "@/lib/description";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
@@ -19,7 +20,7 @@ const ServiceZoneMap = dynamic(() => import("@/components/ui/ServiceZone").then(
 /* ======================= Helpers ======================= */
 
 function parseMinFromDescription(desc = "") {
-  const m1 = String(desc).match(/Mínimo de tickets por participante:\s*(\d+)/i);
+  const m1 = String(desc).match(/Mínimo de (?:tickets|chances) por participante:\s*(\d+)/i);
   if (m1) return { min: Math.max(1, parseInt(m1[1], 10)), mandatory: false };
 
   const m2 = String(desc).match(/Cada participante debe comprar al menos\s*(\d+)/i);
@@ -517,7 +518,7 @@ export default function SorteoPage() {
       .then((r) => r.json())
       .then((d) => {
         const list = Array.isArray(d?.tickets) ? d.tickets : Array.isArray(d?.data) ? d.data : Array.isArray(d) ? d : [];
-        if (alive) setMyAvailable(list.filter((t) => t.status === "AVAILABLE" && !t.isUsed && !t.raffleId).length);
+        if (alive) setMyAvailable(orderFreeChances(list).length);
       })
       .catch(() => {});
     return () => {
@@ -977,11 +978,11 @@ export default function SorteoPage() {
   // Estado en una línea: punto de color + texto concreto
   const statusInfo = (() => {
     const st = String(raffle?.status || "");
-    if (st === "CANCELLED") return { dot: "bg-rose-500", text: "Venció sin completarse · tickets devueltos" };
+    if (st === "CANCELLED") return { dot: "bg-rose-500", text: "Venció sin completarse · chances devueltas" };
     if (st === "FINISHED" || st === "COMPLETED") return { dot: "bg-fuchsia-500", text: "Sorteo realizado" };
     if (st === "READY_TO_DRAW" || st === "READY_TO_FINISH" || isFull) return { dot: "bg-amber-500", text: "Cupo completo · se está sorteando" };
     if (st === "ACTIVE" || st === "PUBLISHED")
-      return { dot: "bg-emerald-500", pulse: true, text: typeof remaining === "number" ? `Abierto · quedan ${remaining} tickets` : "Abierto" };
+      return { dot: "bg-emerald-500", pulse: true, text: typeof remaining === "number" ? `Abierto · quedan ${remaining} chances` : "Abierto" };
     return { dot: "bg-gray-400", text: st };
   })();
   const statusLine = (
@@ -1234,8 +1235,8 @@ export default function SorteoPage() {
                         <span className="block text-xs font-semibold opacity-80">
                           {session
                             ? showRequiredCount
-                              ? `Requiere ${minTicketsRequired} ticket${minTicketsRequired > 1 ? "s" : ""}`
-                              : "1 ticket = 1 chance"
+                              ? `Requiere ${minTicketsRequired} chance${minTicketsRequired > 1 ? "s" : ""}`
+                              : "1 ticket = 5 chances"
                             : "Entrás con Google"}
                         </span>
                       </button>
@@ -1244,7 +1245,7 @@ export default function SorteoPage() {
                     {session && myAvailable !== null && (
                       myAvailable === 0 ? (
                         <Link href="/marketplace" className="block rounded-xl ring-1 ring-amber-300/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-100 hover:bg-amber-400/15">
-                          No tenés tickets libres. <b>Conseguí tickets</b> comprando contenido →
+                          No tenés chances libres. <b>Conseguí tickets</b> (cada uno son 5 chances) comprando contenido →
                         </Link>
                       ) : myAvailable > 1 ? (
                         <div className="flex flex-wrap items-center gap-2">
@@ -1253,7 +1254,7 @@ export default function SorteoPage() {
                               onClick={() => setWantCount((n) => Math.max(1, n - 1))}
                               className="h-10 w-10 text-fg text-lg hover:bg-hover rounded-l-xl disabled:opacity-40"
                               disabled={wantCount <= 1}
-                              aria-label="Menos tickets"
+                              aria-label="Menos chances"
                             >
                               −
                             </button>
@@ -1262,14 +1263,14 @@ export default function SorteoPage() {
                               onClick={() => setWantCount((n) => Math.min(myAvailable, n + 1))}
                               className="h-10 w-10 text-fg text-lg hover:bg-hover rounded-r-xl disabled:opacity-40"
                               disabled={wantCount >= myAvailable}
-                              aria-label="Más tickets"
+                              aria-label="Más chances"
                             >
                               +
                             </button>
                           </div>
                           <div className="flex flex-1 items-center gap-1.5 rounded-xl ring-1 ring-line bg-card px-3 py-2 text-sm text-fg/85">
                             <span className="text-xs whitespace-nowrap">Tenés <b className="text-fg">{myAvailable}</b> libres</span>
-                            {[3, 5, 10].filter((n) => n <= myAvailable).map((n) => (
+                            {[5, 10, 25].filter((n) => n <= myAvailable).map((n) => (
                               <button
                                 key={n}
                                 onClick={() => {
@@ -1277,7 +1278,7 @@ export default function SorteoPage() {
                                   setShowParticipateModal(true);
                                 }}
                                 className="rounded-full bg-hover px-2 py-0.5 text-xs font-bold text-fg hover:bg-emerald-400 hover:text-slate-900 transition"
-                                title={`Usar ${n} tickets`}
+                                title={`Usar ${n} chances`}
                               >
                                 x{n}
                               </button>
@@ -1296,12 +1297,12 @@ export default function SorteoPage() {
                           </div>
                         </div>
                       ) : (
-                        <p className="text-xs text-muted">Tenés 1 ticket libre.</p>
+                        <p className="text-xs text-muted">Tenés 1 chance libre.</p>
                       )
                     )}
                     {!showRequiredCount && showSuggestedCount && (
                       <p className="text-xs text-lime-700 dark:text-lime-200/90">
-                        Sugerido: <b>{minTicketsRequired}</b> ticket{minTicketsRequired > 1 ? "s" : ""} para mejores chances
+                        Sugerido: <b>{minTicketsRequired}</b> chance{minTicketsRequired > 1 ? "s" : ""}
                       </p>
                     )}
                   </div>
@@ -1323,7 +1324,7 @@ export default function SorteoPage() {
                 )}
 
                 {showAlmostFull && (
-                  <div className="mt-3 rounded-lg bg-amber-400/15 px-3 py-2 text-amber-900 dark:text-amber-100 text-sm">🔥 ¡Faltan solo <b>{remaining}</b> tickets!</div>
+                  <div className="mt-3 rounded-lg bg-amber-400/15 px-3 py-2 text-amber-900 dark:text-amber-100 text-sm">🔥 ¡Faltan solo <b>{remaining}</b> chances!</div>
                 )}
 
                 {/* Datos clave */}
@@ -1361,9 +1362,9 @@ export default function SorteoPage() {
                     <span className="w-6 text-center">🎲</span>
                     <span className="text-fg">
                       {raffle?.drawAtDeadline && raffle?.endsAt
-                        ? `Se sortea el ${new Date(raffle.endsAt).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}, o antes si se completan los ${maxParticipants} tickets`
+                        ? `Se sortea el ${new Date(raffle.endsAt).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}, o antes si se completan las ${maxParticipants} chances`
                         : maxParticipants
-                        ? `Se sortea solo al llegar a ${maxParticipants} tickets`
+                        ? `Se sortea solo al llegar a ${maxParticipants} chances`
                         : "Se sortea solo al completarse"}
                       <a href="#como-se-sortea" className="block text-xs text-violet-700 dark:text-violet-300 hover:underline">Con azar público verificable · cómo funciona ↓</a>
                     </span>
@@ -1492,7 +1493,7 @@ export default function SorteoPage() {
                               }`}
                             >
                               <div className="text-xl font-extrabold leading-none tabular-nums">{total}</div>
-                              <div className="text-[10px] opacity-80">{total === 1 ? "ticket" : "tickets"}</div>
+                              <div className="text-[10px] opacity-80">{total === 1 ? "chance" : "chances"}</div>
                             </div>
 
                             <div className="mx-auto h-16 w-16 rounded-full overflow-hidden ring-2 ring-line bg-violet-600/80 flex items-center justify-center">
@@ -1556,7 +1557,7 @@ export default function SorteoPage() {
                                      text-slate-900 transition-all"
                           aria-label={
                             showRequiredCount
-                              ? `Participar, requiere ${minTicketsRequired} ticket${minTicketsRequired > 1 ? "s" : ""}`
+                              ? `Participar, requiere ${minTicketsRequired} chance${minTicketsRequired > 1 ? "s" : ""}`
                               : "Participar"
                           }
                         >
@@ -1576,7 +1577,7 @@ export default function SorteoPage() {
                             <span className="text-lime-900 dark:text-lime-100 text-xs dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
                               <span className="font-semibold">Sugerido:</span>{" "}
                               <span className="font-extrabold">{minTicketsRequired}</span>{" "}
-                              ticket{minTicketsRequired > 1 ? "s" : ""} para mejores chances
+                              chance{minTicketsRequired > 1 ? "s" : ""}
                             </span>
                           </div>
                         )}
@@ -1740,7 +1741,7 @@ export default function SorteoPage() {
                           <span className="text-fg">
                             Mínimo {minTicketsIsMandatory ? "obligatorio" : "sugerido"}:
                           </span>{" "}
-                          {minTicketsRequired} ticket(s)
+                          {minTicketsRequired} chance(s)
                         </p>
                       )}
                       {raffle?.prizeCategory && (
@@ -1772,7 +1773,7 @@ export default function SorteoPage() {
                              text-slate-900 ring-1 ring-black/10 flex items-center justify-center gap-2"
                   aria-label={
                     showRequiredCount
-                      ? `Participar, requiere ${minTicketsRequired} ticket${minTicketsRequired > 1 ? "s" : ""}`
+                      ? `Participar, requiere ${minTicketsRequired} chance${minTicketsRequired > 1 ? "s" : ""}`
                       : "Participar"
                   }
                 >
@@ -1792,7 +1793,7 @@ export default function SorteoPage() {
                     <span className="text-lime-900 dark:text-lime-100 text-xs dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
                       <span className="font-semibold">Sugerido:</span>{" "}
                       <span className="font-extrabold">{minTicketsRequired}</span>{" "}
-                      ticket{minTicketsRequired > 1 ? "s" : ""} para mejores chances
+                      chance{minTicketsRequired > 1 ? "s" : ""}
                     </span>
                   </div>
                 )}

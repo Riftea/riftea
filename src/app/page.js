@@ -67,7 +67,7 @@ function FeaturedCard({ data, loading }) {
   }
 
   const stats = [
-    { label: "Tickets jugando", value: nf.format(r.tickets) },
+    { label: "Chances jugando", value: nf.format(r.tickets) },
     { label: "Participantes", value: nf.format(r.participants) },
     r.drawAt
       ? { label: "Se sortea en", value: timeLeft(r.drawAt) }
@@ -114,7 +114,7 @@ function FeaturedCard({ data, loading }) {
             <div className="h-full rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-orange-500 transition-[width] duration-1000" style={{ width: `${pct}%` }} />
           </div>
           <div className="mt-1 flex justify-between text-xs text-muted">
-            <span>{nf.format(r.tickets)} / {nf.format(r.maxParticipants || 0)} tickets</span>
+            <span>{nf.format(r.tickets)} / {nf.format(r.maxParticipants || 0)} chances</span>
             <span>{r.drawAt ? "Cupo completo: se sortea solo" : "Se sortea al completarse"}</span>
           </div>
         </div>
@@ -167,7 +167,7 @@ export default function HomePage() {
 
   const pillars = [
     { ico: I.book, tk: "feliz", title: "Contenido que sirve", text: "Cursos, libros y actividades. Lo que comprás es tuyo, lo descargás cuando quieras." },
-    { ico: I.ticket, tk: "guino", title: "Tickets de regalo", text: "Cada $10.000 en compras te da un ticket para usar en el sorteo que elijas." },
+    { ico: I.ticket, tk: "guino", title: "Tickets de regalo", text: "Cada $10.000 en compras te da un ticket: 5 chances para repartir en los sorteos que elijas." },
     { ico: I.dice, tk: "sorpresa", title: "Azar que se puede verificar", text: "El sorteo usa un número público (drand) y publica el orden completo." },
     { ico: I.trophy, tk: "festejo", title: "Premio garantizado", text: "El organizador cobra recién cuando el ganador confirma que recibió el premio." },
   ];
@@ -189,7 +189,7 @@ export default function HomePage() {
               </span>
             </h1>
             <p className="mt-5 max-w-lg text-lg text-muted">
-              Cursos, libros, actividades y más. Cada compra te regala tickets para participar en sorteos transparentes.
+              Cursos, libros, actividades y más. Cada compra te regala tickets: cada uno son 5 chances para sorteos transparentes.
             </p>
 
             <div className="mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
@@ -250,7 +250,7 @@ export default function HomePage() {
           <ol className="mt-6 grid gap-6 sm:grid-cols-3">
             {[
               ["1", "Comprá contenido", "Elegí un curso, libro o actividad. Te llega al instante a Mis compras."],
-              ["2", "Recibí tickets", "Por cada $10.000 te regalamos un ticket."],
+              ["2", "Recibí tickets", "Por cada $10.000 te regalamos un ticket de 5 chances."],
               ["3", "Participá y ganá", "Usalo en el sorteo que quieras. Cuando se completa el cupo, se sortea solo."],
             ].map(([n, t, d]) => (
               <li key={n} className="flex gap-4">

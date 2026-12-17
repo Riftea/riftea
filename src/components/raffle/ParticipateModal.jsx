@@ -1,6 +1,7 @@
 // src/components/raffle/ParticipateModal.jsx
 "use client";
 
+import { orderFreeChances } from "@/lib/chances";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -217,10 +218,8 @@ export default function ParticipateModal({
       else if (Array.isArray(data?.tickets)) tickets = data.tickets;
       else if (Array.isArray(data?.data)) tickets = data.data;
 
-      // ✅ sólo tickets realmente disponibles (GENÉRICOS libres)
-      const available = (tickets || []).filter((t) => {
-        return t.status === "AVAILABLE" && !t.isUsed && !t.raffleId;
-      });
+      // ✅ sólo chances libres, primero las de tickets ya empezados y los más viejos
+      const available = orderFreeChances(tickets || []);
 
       setUserTickets(available);
     } catch (err) {
@@ -268,6 +267,7 @@ export default function ParticipateModal({
 
   // Helpers UI
   const getTicketDisplayCode = (ticket) => {
+    if (ticket.bundleCode) return `${ticket.bundleCode} · chance ${ticket.chanceIndex || 1}`;
     if (ticket.displayCode) return ticket.displayCode;
     if (ticket.code) return ticket.code;
     if (ticket.uuid) return ticket.uuid.slice(-8).toUpperCase();
@@ -275,9 +275,9 @@ export default function ParticipateModal({
   };
 
   const getTicketType = (ticket) => {
-    if (ticket.raffleId) return "Ticket específico";
-    if (ticket.status === "AVAILABLE") return "Ticket genérico";
-    return "Ticket";
+    if (ticket.raffleId) return "Chance en uso";
+    if (ticket.status === "AVAILABLE") return "Chance libre";
+    return "Chance";
   };
 
   const getDisplayCodeById = (id) => {
@@ -326,14 +326,14 @@ export default function ParticipateModal({
         return;
       }
       if (!selectedCount) {
-        setError("Elegí al menos un ticket para participar");
+        setError("Elegí al menos una chance para participar");
         return;
       }
 
       // ✅ ENFORCE mínimo obligatorio (cuando es >1)
       if (needsMinimumOverOne && selectedCount < minTicketsRequired) {
         setError(
-          `Este sorteo requiere un mínimo de ${minTicketsRequired} ${pluralize("ticket", minTicketsRequired)} por participante. Seleccionaste ${selectedCount}.`
+          `Este sorteo requiere un mínimo de ${minTicketsRequired} ${pluralize("chance", minTicketsRequired)} por participante. Seleccionaste ${selectedCount}.`
         );
         return;
       }
@@ -613,8 +613,8 @@ export default function ParticipateModal({
           {!isDrawLocked && !loading && !error && userTickets.length === 0 && (
             <div className="text-center py-6">
               <div className="text-6xl mb-4">🎫</div>
-              <h3 className="text-xl font-bold text-fg mb-2">No tenés tickets disponibles</h3>
-              <p className="text-muted mb-6">Necesitás comprar contenido o conseguir tickets para participar.</p>
+              <h3 className="text-xl font-bold text-fg mb-2">No tenés chances libres</h3>
+              <p className="text-muted mb-6">Cada $10.000 en contenido te da 1 ticket = 5 chances para participar.</p>
               <div className="flex flex-wrap gap-3 justify-center">
                 <Link
                   href={shopHref}
@@ -705,13 +705,13 @@ export default function ParticipateModal({
                       {minTicketsIsMandatory ? (
                         <p className="text-blue-100/90">
                           Se requieren{" "}
-                          <b>{minTicketsRequired}</b> {pluralize("ticket", minTicketsRequired)} y{" "}
+                          <b>{minTicketsRequired}</b> {pluralize("chance", minTicketsRequired)} y{" "}
                           <b>tenés {minTicketsRequired} {pluralize("chance", minTicketsRequired)}</b> de ganar.
                         </p>
                       ) : (
                         <p className="text-yellow-200/90">
                           Se recomienda participar con{" "}
-                          <b>{minTicketsRequired}</b> {pluralize("ticket", minTicketsRequired)}.
+                          <b>{minTicketsRequired}</b> {pluralize("chance", minTicketsRequired)}.
                         </p>
                       )}
 
@@ -737,7 +737,7 @@ export default function ParticipateModal({
 
               {/* Controles de selección */}
               <div className="flex items-center justify-between">
-                <h4 className="text-fg font-bold">Elegí tus tickets:</h4>
+                <h4 className="text-fg font-bold">Elegí tus chances:</h4>
                 <button
                   type="button"
                   onClick={(e) => {
@@ -781,7 +781,7 @@ export default function ParticipateModal({
                         className="w-5 h-5 accent-purple-500"
                         checked={checked}
                         onChange={() => toggleSelect(ticket.id)}
-                        aria-label={`Seleccionar ticket ${getTicketDisplayCode(ticket)}`}
+                        aria-label={`Seleccionar ${getTicketDisplayCode(ticket)}`}
                       />
                     </label>
                   );
@@ -793,13 +793,13 @@ export default function ParticipateModal({
                 <div className="text-fg/85 text-xs">
                   Seleccionaste{" "}
                   <b className="text-fg">{selectedCount}</b>{" "}
-                  {pluralize("ticket", selectedCount)}:{" "}
+                  {pluralize("chance", selectedCount)}:{" "}
                   <b className="text-fg">{selectedCount}</b>{" "}
                   {pluralize("chance", selectedCount)} de ganar.
                 </div>
                 {!minTicketsIsMandatory && minTicketsRequired > 1 && (
                   <div className="text-muted text-[11px]">
-                    Sugerido: {minTicketsRequired} {pluralize("ticket", minTicketsRequired)}
+                    Sugerido: {minTicketsRequired} {pluralize("chance", minTicketsRequired)}
                   </div>
                 )}
               </div>
@@ -880,7 +880,7 @@ export default function ParticipateModal({
                   {results.failures.length > 0 && (
                     <div className="bg-red-500/20 border border-red-500/30 rounded-2xl p-4">
                       <h4 className="text-red-700 dark:text-red-300 font-bold mb-2">
-                        ❌ No se pudo participar con {results.failures.length} ticket
+                        ❌ No se pudo participar con {results.failures.length} chance
                         {results.failures.length > 1 ? "s" : ""}
                       </h4>
                       <div className="space-y-1 text-sm">
@@ -966,7 +966,7 @@ export default function ParticipateModal({
                   Enviando...
                 </div>
               ) : (
-                `🎯 Participar con ${selectedCount} ${pluralize("ticket", selectedCount)}`
+                `🎯 Participar con ${selectedCount} ${pluralize("chance", selectedCount)}`
               )}
             </button>
           </div>

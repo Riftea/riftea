@@ -335,7 +335,7 @@ export default function SorteosPublicosPage() {
         </span>
         <h1 className="mt-2 text-3xl md:text-4xl font-extrabold tracking-tight text-fg">Sorteos</h1>
         <p className="mt-1 text-sm md:text-base text-muted">
-          Usá tus tickets en el premio que quieras. Cada sorteo se hace solo cuando se completa el cupo.
+          Repartí tus chances en los premios que quieras (cada ticket son 5). Cada sorteo se hace solo cuando se completa el cupo.
         </p>
 
         {/* Buscador */}
@@ -403,8 +403,8 @@ export default function SorteosPublicosPage() {
       {selectedTicketId && (
         <div className="max-w-6xl mx-auto px-4 pt-4">
           <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-amber-800 dark:text-amber-200 text-sm">
-            🎫 Elegí un sorteo para usar tu ticket{" "}
-            <strong>#{String(selectedTicketId).slice(-6)}</strong>. Al entrar, usá “Participar con ticket”.
+            🎫 Elegí un sorteo para usar tu chance{" "}
+            <strong>#{String(selectedTicketId).slice(-6)}</strong>. Al entrar, tocá “Participar”.
           </div>
         </div>
       )}
