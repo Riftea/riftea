@@ -14,6 +14,7 @@ import { useCart, addToCart, startCheckout } from "@/lib/cart";
 import { typeInfo, categoryLabel } from "@/lib/product-catalog";
 import { formatARS } from "@/lib/commerce";
 import GiftAccessPanel from "@/components/admin/GiftAccessPanel";
+import ShareButton from "@/components/ui/ShareButton";
 
 export default function MarketplaceProductDetailPage() {
   const { id } = useParams();
@@ -112,20 +113,6 @@ export default function MarketplaceProductDetailPage() {
     } finally {
       setBusy(false);
     }
-  }
-
-  async function share() {
-    const url = typeof window !== "undefined" ? window.location.href : "";
-    const text = `${p.title} en Riftea${tickets ? ` · trae ${tickets} ticket${tickets > 1 ? "s" : ""} para sorteos` : ""}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: p.title, text, url });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
-      setNote("Link copiado ✓");
-      setTimeout(() => setNote(""), 2500);
-    } catch {}
   }
 
   return (
@@ -314,9 +301,21 @@ export default function MarketplaceProductDetailPage() {
                 {isSuper && p.type !== "TICKET" && <GiftAccessPanel productId={p.id} />}
 
                 <div className="flex items-center justify-between gap-3">
-                  <button onClick={share} className="text-sm text-fg/85 hover:text-fg underline-offset-4 hover:underline">
-                    ↗ Compartir
-                  </button>
+                  <ShareButton
+                    product={{
+                      title: p.title,
+                      coverUrl: p.coverUrl,
+                      price: Math.round((p.priceCents || 0) / 100),
+                      tickets,
+                      kind: typeInfo(p.type).short || "Contenido",
+                      icon: typeInfo(p.type).icon,
+                    }}
+                    variant="soft"
+                    size="md"
+                    className="ring-1 ring-line font-semibold"
+                    label="Compartir"
+                    align="left"
+                  />
                   {note && <span className="text-sm text-emerald-800 dark:text-emerald-200">{note}</span>}
                 </div>
               </div>

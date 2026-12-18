@@ -27,7 +27,7 @@ async function getMyRefCode() {
 }
 
 // Sirve para sorteos (raffle) y para cualquier otra página (title + text), por ejemplo una tienda.
-export default function ShareButton({ raffle, title: titleProp, text: textProp, className = "", size = "sm", variant = "ghost", label = "Compartir", full = false }) {
+export default function ShareButton({ raffle, product, title: titleProp, text: textProp, className = "", size = "sm", variant = "ghost", label = "Compartir", full = false, align = "right" }) {
   const { data: session } = useSession();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -39,13 +39,17 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
 
   const applied = Number(raffle?.stats?.participationsCount ?? raffle?._count?.participations ?? 0);
   const max = Number(raffle?.stats?.maxParticipants ?? raffle?.maxParticipants ?? 0);
-  const title = titleProp || raffle?.title || "este premio";
+  const title = titleProp || raffle?.title || product?.title || "este premio";
 
   const text = useMemo(() => {
     if (textProp) return textProp;
+    if (product) {
+      const extra = product.tickets > 0 ? ` y trae ${product.tickets} ticket${product.tickets > 1 ? "s" : ""} para sorteos` : "";
+      return `Mirá "${title}" en Riftea: se descarga al instante${extra}.`;
+    }
     const progreso = max ? ` (quedan ${Math.max(0, max - applied)} lugares)` : "";
     return `Participá por "${title}" en Riftea${progreso}. El ganador sale con azar público verificable.`;
-  }, [title, applied, max, textProp]);
+  }, [title, applied, max, textProp, product]);
 
   // Precargamos el código de referido para que el menú abra al toque
   useEffect(() => {
@@ -99,6 +103,7 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
       const blob = await buildStoryImage({
         url,
         raffle: raffle ? { title, imageUrl: raffle.imageUrl, prizeValue: raffle.prizeValue, applied, max } : null,
+        product: !raffle && product ? { ...product, title } : null,
         title,
         kicker: "Visitá",
       });
@@ -115,7 +120,7 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
     }
   }
 
-  const storyName = raffle ? "riftea-sorteo.png" : "riftea.png";
+  const storyName = raffle ? "riftea-sorteo.png" : product ? "riftea-contenido.png" : "riftea.png";
   const storyFile = () => new File([story.blob], storyName, { type: "image/png" });
   const canShareFiles = (() => {
     try {
@@ -206,7 +211,7 @@ export default function ShareButton({ raffle, title: titleProp, text: textProp, 
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-60 rounded-xl bg-elev text-fg shadow-xl border border-line p-2 text-sm">
+        <div className={`absolute ${align === "left" ? "left-0" : "right-0"} z-50 mt-2 w-60 rounded-xl bg-elev text-fg shadow-xl border border-line p-2 text-sm`}>
           {canNativeShare && (
             <button onClick={nativeShare} className="w-full flex items-center gap-3 text-left px-3 py-2 rounded-lg hover:bg-hover font-medium">
               <NetIcon bg="#f97316"><FaShareNodes className="h-3.5 w-3.5" /></NetIcon> Más apps (Instagram, TikTok…)

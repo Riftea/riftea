@@ -89,14 +89,15 @@ export function displayUrl(url) {
 
 /**
  * raffle: { title, imageUrl, prizeValue, applied, max } | null (página que no es sorteo)
+ * product: { title, coverUrl, price, tickets, kind, icon } | null (contenido digital: tapa en vertical)
  * title/kicker: para las otras páginas (tienda)
  */
-export async function buildStoryImage({ url, raffle, title, kicker = "Visitá" }) {
+export async function buildStoryImage({ url, raffle, product, title, kicker = "Visitá" }) {
   const QRCode = (await import("qrcode")).default;
   const [qr, icon, photo] = await Promise.all([
     QRCode.toDataURL(url, { width: 360, margin: 1, color: { dark: "#1e1b4b", light: "#ffffff" } }).then((d) => loadImage(d)),
     loadImage("/brand/riftea-icon.svg").catch(() => null),
-    loadPhoto(raffle?.imageUrl),
+    loadPhoto(raffle?.imageUrl || product?.coverUrl),
   ]);
 
   const c = document.createElement("canvas");
@@ -120,13 +121,15 @@ export async function buildStoryImage({ url, raffle, title, kicker = "Visitá" }
 
   // Tarjeta (la "mini captura"): primero medimos el contenido para saber su alto
   const cx = 100, cy = 240, cw = W - 200;
-  const imgH = Math.round(cw * 0.75); // misma forma 4:3 que en la página
+  // Sorteo: foto 4:3 como en la página. Contenido: tapa más alta (vertical)
+  const imgH = Math.round(cw * (product ? 0.92 : 0.75));
   const tx = cx + 44, tw = cw - 88;
   ctx.font = `800 60px ${FONT}`;
-  const lines = wrapLines(ctx, raffle?.title || title || "Riftea", tw, raffle ? 2 : 3);
+  const lines = wrapLines(ctx, raffle?.title || product?.title || title || "Riftea", tw, raffle || product ? 2 : 3);
   const hasPrize = !!(raffle && raffle.prizeValue);
   const hasBar = !!(raffle && Number(raffle.max) > 0);
-  const contentH = 64 + lines.length * 70 + (hasPrize ? 64 : 0) + (hasBar ? 104 : 0) + 30;
+  const hasPrice = !!product;
+  const contentH = 64 + lines.length * 70 + (hasPrize ? 64 : 0) + (hasBar ? 104 : 0) + (hasPrice ? 138 : 0) + 30;
   const cardH = imgH + contentH + 100 + 40;
   // Centramos todo en la zona que no tapa Instagram (arriba la barra, abajo la de respuesta)
   const blockH = (cy - 120) + cardH + 44 + 214;
@@ -165,6 +168,14 @@ export async function buildStoryImage({ url, raffle, title, kicker = "Visitá" }
     } catch {}
     ctx.fillStyle = bg;
     ctx.fillRect(cx, cy, cw, imgH);
+    if (product) {
+      // La tapa entera sobre una versión desenfocada de sí misma, para que llene el rectángulo
+      const sc = Math.max(cw / photo.width, imgH / photo.height);
+      ctx.save();
+      ctx.filter = "blur(28px) brightness(0.9)";
+      ctx.drawImage(photo, cx + (cw - photo.width * sc) / 2, cy + (imgH - photo.height * sc) / 2, photo.width * sc, photo.height * sc);
+      ctx.restore();
+    }
     const s = Math.min(cw / photo.width, imgH / photo.height);
     const pw = photo.width * s, ph = photo.height * s;
     ctx.drawImage(photo, cx + (cw - pw) / 2, cy + (imgH - ph) / 2, pw, ph);
@@ -176,13 +187,13 @@ export async function buildStoryImage({ url, raffle, title, kicker = "Visitá" }
     ctx.fillRect(cx, cy, cw, imgH);
     ctx.textAlign = "center";
     ctx.font = `200px ${FONT}`;
-    ctx.fillText(raffle ? "🎁" : "🛍️", cx + cw / 2, cy + imgH / 2);
+    ctx.fillText(raffle ? "🎁" : product?.icon || "🛍️", cx + cw / 2, cy + imgH / 2);
   }
   ctx.restore();
 
   // Etiqueta sobre la foto
   ctx.font = `800 34px ${FONT}`;
-  const tag = raffle ? "🎟️ SORTEO" : "✨ RIFTEA";
+  const tag = raffle ? "🎟️ SORTEO" : product ? `${product.icon || "✨"} ${String(product.kind || "Contenido").toUpperCase()}` : "✨ RIFTEA";
   const tagW = ctx.measureText(tag).width + 48;
   ctx.fillStyle = "rgba(17,17,17,0.78)";
   roundRect(ctx, cx + 28, cy + 28, tagW, 64, 32);
@@ -196,7 +207,7 @@ export async function buildStoryImage({ url, raffle, title, kicker = "Visitá" }
   ctx.textAlign = "left";
   ctx.fillStyle = "#71717a";
   ctx.font = `600 34px ${FONT}`;
-  ctx.fillText(raffle ? "Participá por" : kicker, tx, y);
+  ctx.fillText(raffle ? "Participá por" : product ? "Descargalo al instante" : kicker, tx, y);
   y += 64;
 
   ctx.fillStyle = "#18181b";
@@ -235,6 +246,26 @@ export async function buildStoryImage({ url, raffle, title, kicker = "Visitá" }
     }
   }
 
+  if (product) {
+    y += 56;
+    ctx.font = `900 64px ${FONT}`;
+    const priceTxt = product.price > 0 ? money(product.price) : "GRATIS";
+    const pw = ctx.measureText(priceTxt).width + 56;
+    ctx.fillStyle = "#facc15";
+    roundRect(ctx, tx, y - 46, pw, 92, 24);
+    ctx.fill();
+    ctx.fillStyle = "#1c1917";
+    ctx.fillText(priceTxt, tx + 28, y + 2);
+    if (product.tickets > 0) {
+      ctx.fillStyle = "#7c3aed";
+      ctx.font = `800 34px ${FONT}`;
+      ctx.fillText(`+ ${product.tickets} ticket${product.tickets > 1 ? "s" : ""}`, tx + pw + 24, y - 16);
+      ctx.fillStyle = "#71717a";
+      ctx.font = `600 30px ${FONT}`;
+      ctx.fillText("para sorteos", tx + pw + 24, y + 22);
+    }
+  }
+
   // Botón (como en la página)
   const btnY = cy + cardH - 40 - 100;
   const bg2 = ctx.createLinearGradient(tx, 0, tx + tw, 0);
@@ -246,7 +277,7 @@ export async function buildStoryImage({ url, raffle, title, kicker = "Visitá" }
   ctx.fillStyle = "#ffffff";
   ctx.textAlign = "center";
   ctx.font = `800 44px ${FONT}`;
-  ctx.fillText(raffle ? "PARTICIPAR" : "ENTRAR", tx + tw / 2, btnY + 52);
+  ctx.fillText(raffle ? "PARTICIPAR" : product ? "VER CONTENIDO" : "ENTRAR", tx + tw / 2, btnY + 52);
 
   // Pie: link escrito + QR chico (por encima de la barra de respuesta de Instagram)
   const footY = cy + cardH + 44;
