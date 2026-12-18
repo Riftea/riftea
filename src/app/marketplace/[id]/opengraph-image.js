@@ -41,17 +41,6 @@ async function coverCard(buf) {
   return toDataUrl(png);
 }
 
-// Fondo: la misma tapa, grande, desenfocada y oscurecida
-async function backdrop(buf) {
-  const jpg = await sharp(buf)
-    .resize(1200, 630, { fit: "cover" })
-    .blur(40)
-    .modulate({ brightness: 0.6, saturation: 1.3 })
-    .jpeg({ quality: 70 })
-    .toBuffer();
-  return toDataUrl(jpg, "image/jpeg");
-}
-
 export default async function Image({ params }) {
   const { id } = await params;
   const [p, bold, regular, iconSvg] = await Promise.all([
@@ -63,10 +52,9 @@ export default async function Image({ params }) {
   const icon = iconSvg ? toDataUrl(iconSvg, "image/svg+xml") : null;
   const raw = p ? await loadBuffer(p.coverUrl) : null;
   let cover = null;
-  let bg = null;
   if (raw) {
     try {
-      [cover, bg] = await Promise.all([coverCard(raw), backdrop(raw)]);
+      cover = await coverCard(raw);
     } catch {}
   }
 
@@ -81,27 +69,11 @@ export default async function Image({ params }) {
           height: "100%",
           display: "flex",
           position: "relative",
-          background: "linear-gradient(135deg, #f97316 0%, #db2777 55%, #7c3aed 100%)",
+          background: "#ffffff",
           fontFamily: "Geist",
-          color: "#ffffff",
+          color: "#18181b",
         }}
       >
-        {bg ? <img alt="" src={bg} width={1200} height={630} style={{ position: "absolute", top: 0, left: 0 }} /> : null}
-        {/* Velo de marca para que el texto se lea siempre */}
-        <div
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            width: 1200,
-            height: 630,
-            display: "flex",
-            background: bg
-              ? "linear-gradient(100deg, rgba(0,0,0,0.05) 0%, rgba(124,58,237,0.55) 45%, rgba(219,39,119,0.85) 100%)"
-              : "linear-gradient(135deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.1) 100%)",
-          }}
-        />
-
         <div style={{ display: "flex", alignItems: "center", gap: 48, padding: "45px 56px", width: "100%", position: "relative" }}>
           {/* Tapa en vertical */}
           <div
@@ -114,12 +86,12 @@ export default async function Image({ params }) {
               background: "#ffffff",
               alignItems: "center",
               justifyContent: "center",
-              boxShadow: "0 30px 60px rgba(0,0,0,0.45)",
-              border: "6px solid rgba(255,255,255,0.95)",
+              boxShadow: "0 24px 50px rgba(0,0,0,0.28)",
+              border: "1px solid #e4e4e7",
             }}
           >
             {cover ? (
-              <img alt="" src={cover} width={CW - 12} height={CH - 12} />
+              <img alt="" src={cover} width={CW} height={CH} />
             ) : icon ? (
               <img alt="" src={icon} width={200} height={200} />
             ) : null}
@@ -134,7 +106,8 @@ export default async function Image({ params }) {
                   alignSelf: "flex-start",
                   padding: "8px 20px",
                   borderRadius: 999,
-                  background: "rgba(17,17,17,0.6)",
+                  background: "#ffedd5",
+                  color: "#c2410c",
                   fontSize: 24,
                   fontWeight: 700,
                   letterSpacing: 2,
@@ -142,10 +115,10 @@ export default async function Image({ params }) {
               >
                 {(p?.kind || "Contenido").toUpperCase()}
               </div>
-              <div style={{ display: "flex", fontSize: titleSize, fontWeight: 700, lineHeight: 1.05, textShadow: "0 2px 12px rgba(0,0,0,0.35)" }}>
+              <div style={{ display: "flex", fontSize: titleSize, fontWeight: 700, lineHeight: 1.05 }}>
                 {title}
               </div>
-              {p?.seller ? <div style={{ display: "flex", fontSize: 26, opacity: 0.9 }}>de {p.seller}</div> : null}
+              {p?.seller ? <div style={{ display: "flex", fontSize: 26, color: "#71717a" }}>de {p.seller}</div> : null}
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -165,8 +138,8 @@ export default async function Image({ params }) {
                     {p.price > 0 ? money(p.price) : "GRATIS"}
                   </div>
                   {p.tickets > 0 ? (
-                    <div style={{ display: "flex", flexDirection: "column", fontSize: 22, lineHeight: 1.2 }}>
-                      <span style={{ fontWeight: 700 }}>+ {p.tickets} ticket{p.tickets > 1 ? "s" : ""}</span>
+                    <div style={{ display: "flex", flexDirection: "column", fontSize: 22, lineHeight: 1.2, color: "#71717a" }}>
+                      <span style={{ fontWeight: 700, color: "#7c3aed" }}>+ {p.tickets} ticket{p.tickets > 1 ? "s" : ""}</span>
                       <span>para sorteos</span>
                     </div>
                   ) : null}
@@ -178,8 +151,8 @@ export default async function Image({ params }) {
                     display: "flex",
                     padding: "14px 30px",
                     borderRadius: 999,
-                    background: "#ffffff",
-                    color: "#db2777",
+                    background: "linear-gradient(90deg, #f97316 0%, #db2777 100%)",
+                    color: "#ffffff",
                     fontSize: 30,
                     fontWeight: 700,
                   }}
@@ -188,8 +161,8 @@ export default async function Image({ params }) {
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   {icon ? (
-                    <div style={{ display: "flex", width: 48, height: 48, borderRadius: 14, background: "#ffffff", alignItems: "center", justifyContent: "center" }}>
-                      <img alt="" src={icon} width={34} height={34} />
+                    <div style={{ display: "flex", width: 48, height: 48, alignItems: "center", justifyContent: "center" }}>
+                      <img alt="" src={icon} width={44} height={44} />
                     </div>
                   ) : null}
                   <div style={{ display: "flex", fontSize: 26, fontWeight: 700 }}>riftea.com</div>

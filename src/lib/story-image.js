@@ -105,19 +105,25 @@ export async function buildStoryImage({ url, raffle, product, title, kicker = "V
   c.height = H;
   const ctx = c.getContext("2d");
 
-  // Fondo de marca
-  const g = ctx.createLinearGradient(0, 0, W, H);
-  g.addColorStop(0, "#f97316");
-  g.addColorStop(0.55, "#db2777");
-  g.addColorStop(1, "#7c3aed");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
-  // brillo suave arriba
-  const glow = ctx.createRadialGradient(W * 0.2, 120, 10, W * 0.2, 120, 700);
-  glow.addColorStop(0, "rgba(255,255,255,0.28)");
-  glow.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, H);
+  // Contenido: fondo blanco limpio para que resalte la tapa. Sorteo: fondo de marca
+  const light = !!product;
+  if (light) {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, "#f97316");
+    g.addColorStop(0.55, "#db2777");
+    g.addColorStop(1, "#7c3aed");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    // brillo suave arriba
+    const glow = ctx.createRadialGradient(W * 0.2, 120, 10, W * 0.2, 120, 700);
+    glow.addColorStop(0, "rgba(255,255,255,0.28)");
+    glow.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+  }
 
   // Tarjeta (la "mini captura"): primero medimos el contenido para saber su alto
   const cx = 100, cy = 240, cw = W - 200;
@@ -145,17 +151,23 @@ export async function buildStoryImage({ url, raffle, product, title, kicker = "V
   const iconS = 76;
   const bx = (W - (iconS + 18 + brandW)) / 2;
   if (icon) ctx.drawImage(icon, bx, 170 - iconS / 2, iconS, iconS);
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = light ? "#18181b" : "#ffffff";
   ctx.fillText("Riftea", bx + iconS + 18, 172);
 
   ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,0.25)";
+  ctx.shadowColor = light ? "rgba(0,0,0,0.16)" : "rgba(0,0,0,0.25)";
   ctx.shadowBlur = 50;
   ctx.shadowOffsetY = 20;
   ctx.fillStyle = "#ffffff";
   roundRect(ctx, cx, cy, cw, cardH, 44);
   ctx.fill();
   ctx.restore();
+  if (light) {
+    ctx.strokeStyle = "#e4e4e7";
+    ctx.lineWidth = 3;
+    roundRect(ctx, cx, cy, cw, cardH, 44);
+    ctx.stroke();
+  }
 
   // Foto
   ctx.save();
@@ -286,17 +298,22 @@ export async function buildStoryImage({ url, raffle, product, title, kicker = "V
   ctx.fillStyle = "#ffffff";
   roundRect(ctx, qx, footY, qrS + 24, qrS + 24, 24);
   ctx.fill();
+  if (light) {
+    ctx.strokeStyle = "#e4e4e7";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
   ctx.drawImage(qr, qx + 12, footY + 12, qrS, qrS);
 
   ctx.textAlign = "left";
-  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  ctx.fillStyle = light ? "#52525b" : "rgba(255,255,255,0.85)";
   ctx.font = `600 34px ${FONT}`;
   ctx.fillText("Entrá desde el link 🔗", 100, footY + 46);
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = light ? "#ea580c" : "#ffffff";
   ctx.font = `800 36px ${FONT}`;
   const short = wrapLines(ctx, displayUrl(url).replace(/\//g, "/ ").trim(), qx - 100 - 30, 2).map((l) => l.replace(/\/ /g, "/"));
   short.forEach((l, i) => ctx.fillText(l, 100, footY + 98 + i * 44));
-  ctx.fillStyle = "rgba(255,255,255,0.75)";
+  ctx.fillStyle = light ? "#71717a" : "rgba(255,255,255,0.75)";
   ctx.font = `500 28px ${FONT}`;
   ctx.fillText("o escaneá el QR desde otro celu →", 100, footY + 98 + short.length * 44 + 10);
 
