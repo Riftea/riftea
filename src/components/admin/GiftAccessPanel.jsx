@@ -9,6 +9,32 @@ export default function GiftAccessPanel({ productId }) {
   const [list, setList] = useState(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null); // { ok, text }
+  const [matches, setMatches] = useState([]); // usuarios registrados que coinciden con lo escrito
+  const [showList, setShowList] = useState(false);
+
+  // Buscar usuarios mientras escribe (nombre o mail), igual que en "Generar múltiples"
+  useEffect(() => {
+    const q = email.trim();
+    if (!open || q.length < 2) {
+      setMatches([]);
+      return;
+    }
+    const ctrl = new AbortController();
+    const t = setTimeout(async () => {
+      try {
+        const r = await fetch(`/api/admin/usuarios?lite=1&search=${encodeURIComponent(q)}`, {
+          cache: "no-store",
+          signal: ctrl.signal,
+        });
+        const j = await r.json().catch(() => ({}));
+        setMatches(Array.isArray(j?.users) ? j.users.slice(0, 8) : []);
+      } catch {}
+    }, 250);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
+  }, [email, open]);
 
   const load = useCallback(async () => {
     const r = await fetch(`/api/admin/products/${productId}/gift`, { cache: "no-store" });
@@ -65,15 +91,43 @@ export default function GiftAccessPanel({ productId }) {
           <p className="text-xs text-muted">
             Lo desbloquea gratis para probarlo. No cuenta como venta: no le suma ganancias al creador ni da tickets.
           </p>
-          <form onSubmit={give} className="flex gap-2">
+          <form onSubmit={give} className="relative flex gap-2">
             <input
-              type="email"
+              type="text"
+              inputMode="email"
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="mail del usuario"
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setShowList(true);
+                setMsg(null);
+              }}
+              onFocus={() => setShowList(true)}
+              onBlur={() => setTimeout(() => setShowList(false), 150)}
+              placeholder="Buscá por nombre o mail"
+              autoComplete="off"
               className="min-w-0 flex-1 rounded-lg border border-line bg-card px-3 py-2 text-sm"
             />
+            {showList && matches.length > 0 && (
+              <ul className="absolute left-0 right-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-xl border border-line bg-card shadow-2xl">
+                {matches.map((u) => (
+                  <li key={u.id}>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setEmail(u.email || "");
+                        setShowList(false);
+                      }}
+                      className="block w-full border-b border-line px-3 py-2 text-left last:border-b-0 hover:bg-hover"
+                    >
+                      <span className="block text-sm font-semibold text-fg">{u.name || "(sin nombre)"}</span>
+                      <span className="block truncate text-xs text-muted">{u.email}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             <button
               disabled={busy}
               className="shrink-0 rounded-lg bg-violet-600 px-3 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-60"
