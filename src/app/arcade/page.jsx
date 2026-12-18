@@ -15,12 +15,6 @@ export default async function Arcade() {
     where: { userId, status: { in: ACCESS_STATUSES }, items: { some: { productId: id } } },
     select: { id: true },
   }));
-  const html = owned ? game.replace("LIMIT", "8") : game
-    .replace("LIMIT", "1")
-    .replace("seed=level*713", "seed=713")
-    .replace("total=2+Math.floor(level/3)", "total=2")
-    .replace("30+total-level+(level===3?6:0)", "31")
-    .replaceAll("level<3?3:level<7?4:5", "3")
-    .replace("if(level>1)for(let i=37;i<42;i++)a[i]=rand(level<3?3:4)", "");
+  const html = game(owned);
   return <Player html={html} owned={owned} product={id || ""} />;
 }

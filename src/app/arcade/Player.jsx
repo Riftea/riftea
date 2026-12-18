@@ -4,7 +4,7 @@ import { useRef, useEffect, useState } from "react";
 
 export default function Player({html, owned, product}) {
   const frame = useRef(null);
-  const key = owned ? "pio-v2-8" : "pio-v2-1";
+  const key = owned ? "pio-v3-8" : "pio-v3-1";
   const [source, setSource] = useState("");
   useEffect(() => {
     const valid = z => z && Number.isInteger(z.n) && z.n >= 1 && z.n <= (owned ? 8 : 1)
