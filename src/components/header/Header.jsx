@@ -613,6 +613,7 @@ export default function Header() {
       title: "Comprar y participar",
       items: [
         { href: "/sorteos", label: "Explorar sorteos", icon: "cart" },
+        { href: "/arcade", label: "Riftea Arcade", icon: "book" },
         { href: "/marketplace", label: "Contenido digital", icon: "book" },
         { href: "/mis-tickets", label: "Mis tickets", icon: "ticket" },
         { href: "/mis-compras", label: "Mis compras (descargas)", short: "Mis compras", icon: "download" },

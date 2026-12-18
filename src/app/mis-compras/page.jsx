@@ -115,7 +115,7 @@ export default function MisComprasPage() {
     <div className="min-h-screen bg-app app-glow pt-24 pb-16 text-fg">
       <div className="max-w-3xl mx-auto px-4 space-y-5">
         <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-extrabold">Mis compras</h1>
+          <div><h1 className="text-3xl font-extrabold">Mis compras</h1><Link className="font-bold text-blue-600 dark:text-blue-300" href="/arcade">Mis juegos · Riftea Arcade →</Link></div>
           <Link href="/marketplace" className="text-sm text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 dark:hover:text-emerald-200">Seguir comprando →</Link>
         </div>
 
