@@ -1,7 +1,7 @@
 "use client";
 // Modo "Hacer la actividad": se dibuja/escribe sobre la hoja del PDF.
 // Lo dibujado queda guardado en este dispositivo (IndexedDB), hoja por hoja.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getDraft, saveDraft, deleteDraft } from "@/lib/draft-store";
 
 export const OVERLAY_W = 1240; // resolución fija del dibujo (se adapta a cualquier pantalla)
@@ -38,6 +38,9 @@ function drawShape(ctx, kind, a, b) {
   ctx.stroke();
 }
 
+const ZOOMS = [1, 1.5, 2, 3];
+const ZOOM_MAX = 3;
+
 const SIZES = [
   { v: 6, label: "Fino" },
   { v: 14, label: "Medio" },
@@ -50,14 +53,19 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
   const inkRef = useRef(null);
   const drawing = useRef(null);
   const history = useRef([]);
+  const redoStack = useRef([]);
+  const sheetRef = useRef(null);
+  const focusRef = useRef(null); // punto de la hoja a mantener en pantalla tras cambiar el zoom
+  const pointers = useRef(new Set());
   const saveTimer = useRef(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [aspect, setAspect] = useState(0.707);
   const [tool, setTool] = useState("pen"); // pen | line | rect | ellipse | marker | eraser | hand
-  const [zoom, setZoom] = useState(false); // false = hoja entera; true = a lo ancho (se mueve con ✋)
+  const [zoom, setZoom] = useState(1); // 1 = hoja entera; más = agrandada (se mueve con 2 dedos o ✋)
   const [color, setColor] = useState(COLORS[1]);
   const [size, setSize] = useState(14);
   const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
   const [msg, setMsg] = useState("");
 
   const overlayH = Math.round(OVERLAY_W / aspect);
@@ -69,7 +77,7 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
     const W = st.clientWidth;
     const H = st.clientHeight;
     const fitW = Math.min(W, H * aspect);
-    const w = Math.floor(zoom ? Math.max(W - 4, fitW * 1.8) : fitW);
+    const w = Math.floor(fitW * zoom);
     setBox({ w, h: Math.floor(w / aspect) });
   }, [aspect, zoom]);
 
@@ -78,6 +86,89 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, [fit]);
+
+  // Después de cambiar el zoom: dejar en pantalla el mismo punto de la hoja
+  useLayoutEffect(() => {
+    const f = focusRef.current;
+    const st = stageRef.current;
+    const sh = sheetRef.current;
+    if (!f || !st || !sh || !box.w) return;
+    focusRef.current = null;
+    st.scrollLeft = sh.offsetLeft + f.fx * box.w - f.vx;
+    st.scrollTop = sh.offsetTop + f.fy * box.h - f.vy;
+  }, [box.w, box.h]);
+
+  function zoomTo(next, center) {
+    next = Math.max(1, Math.min(ZOOM_MAX, Math.round(next * 4) / 4));
+    if (next < 1.15) next = 1;
+    const st = stageRef.current;
+    const sh = sheetRef.current;
+    if (st && sh) {
+      const sr = st.getBoundingClientRect();
+      const c = center || { x: sr.left + st.clientWidth / 2, y: sr.top + st.clientHeight / 2 };
+      const r = sh.getBoundingClientRect();
+      focusRef.current = {
+        fx: Math.max(0, Math.min(1, (c.x - r.left) / r.width)),
+        fy: Math.max(0, Math.min(1, (c.y - r.top) / r.height)),
+        vx: c.x - sr.left,
+        vy: c.y - sr.top,
+      };
+    }
+    if (next === 1 && tool === "hand") setTool("pen");
+    setZoom(next);
+  }
+  const zoomToRef = useRef(zoomTo);
+  zoomToRef.current = zoomTo;
+
+  // Pellizcar con 2 dedos: zoom. Arrastrar con 2 dedos: mover la hoja. 1 dedo sigue dibujando.
+  useEffect(() => {
+    const st = stageRef.current;
+    if (!st) return;
+    let pinch = null;
+    const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const mid = (t) => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
+    const onStart = (e) => {
+      if (e.touches.length !== 2) return;
+      cancelStrokeRef.current();
+      const sh = sheetRef.current;
+      const r = sh?.getBoundingClientRect();
+      const c = mid(e.touches);
+      if (sh && r) sh.style.transformOrigin = `${c.x - r.left}px ${c.y - r.top}px`;
+      pinch = { d0: dist(e.touches), ratio: 1, c0: c, c, sl: st.scrollLeft, stp: st.scrollTop, rect: r };
+    };
+    const onMove = (e) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      const z = zoomStateRef.current;
+      pinch.ratio = Math.max(1 / z, Math.min(ZOOM_MAX / z, dist(e.touches) / pinch.d0));
+      pinch.c = mid(e.touches);
+      st.scrollLeft = pinch.sl - (pinch.c.x - pinch.c0.x);
+      st.scrollTop = pinch.stp - (pinch.c.y - pinch.c0.y);
+      if (sheetRef.current) sheetRef.current.style.transform = `scale(${pinch.ratio})`;
+    };
+    const onEnd = (e) => {
+      if (!pinch || e.touches.length >= 2) return;
+      const { ratio, c } = pinch;
+      pinch = null;
+      const sh = sheetRef.current;
+      if (sh) sh.style.transform = "";
+      const z = zoomStateRef.current;
+      if (Math.abs(ratio - 1) > 0.05) zoomToRef.current(z * ratio, c);
+    };
+    st.addEventListener("touchstart", onStart, { passive: true });
+    st.addEventListener("touchmove", onMove, { passive: false });
+    st.addEventListener("touchend", onEnd);
+    st.addEventListener("touchcancel", onEnd);
+    return () => {
+      st.removeEventListener("touchstart", onStart);
+      st.removeEventListener("touchmove", onMove);
+      st.removeEventListener("touchend", onEnd);
+      st.removeEventListener("touchcancel", onEnd);
+    };
+  }, [box.w > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const zoomStateRef = useRef(zoom);
+  zoomStateRef.current = zoom;
 
   // Fondo: la hoja del PDF
   useEffect(() => {
@@ -89,7 +180,9 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
       setAspect(base.width / base.height);
       const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
       const targetW = Math.max(box.w, 300);
-      const vp = page.getViewport({ scale: (targetW * dpr) / base.width });
+      // Tope de píxeles para no agotar la memoria del celular con mucho zoom
+      const pxW = Math.min(targetW * dpr, 4096);
+      const vp = page.getViewport({ scale: pxW / base.width });
       const c = bgRef.current;
       if (!c) return;
       c.width = Math.floor(vp.width);
@@ -110,7 +203,9 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
     const ctx = c.getContext("2d", { willReadFrequently: true });
     ctx.clearRect(0, 0, c.width, c.height);
     history.current = [];
+    redoStack.current = [];
     setCanUndo(false);
+    setCanRedo(false);
     let alive = true;
     getDraft(drawKey(userId, productId, index)).then((d) => {
       if (!alive || !(d?.png instanceof Blob)) return;
@@ -140,7 +235,29 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
 
   // ✋ con mouse: arrastrar mueve la hoja (con el dedo lo hace el navegador)
   const pan = useRef(null);
+  // Si apoya un segundo dedo mientras dibuja, es un pellizco: se descarta el trazo empezado
+  const cancelStroke = () => {
+    const d = drawing.current;
+    if (!d) return;
+    drawing.current = null;
+    const prev = history.current.pop();
+    const ctx = inkRef.current?.getContext("2d");
+    if (prev && ctx) ctx.putImageData(prev, 0, 0);
+    if (ctx) {
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+    }
+    setCanUndo(history.current.length > 0);
+  };
+  const cancelStrokeRef = useRef(cancelStroke);
+  cancelStrokeRef.current = cancelStroke;
+
   const down = (e) => {
+    pointers.current.add(e.pointerId);
+    if (e.pointerType === "touch" && pointers.current.size > 1) {
+      cancelStroke();
+      return;
+    }
     if (tool === "hand") {
       if (e.pointerType === "mouse") {
         const st = stageRef.current;
@@ -156,7 +273,9 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
     const snap = ctx.getImageData(0, 0, c.width, c.height);
     history.current.push(snap);
     if (history.current.length > 25) history.current.shift();
+    redoStack.current = [];
     setCanUndo(true);
+    setCanRedo(false);
     const p = point(e);
     drawing.current = { last: p, id: e.pointerId };
     ctx.lineCap = "round";
@@ -209,7 +328,8 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
     ctx.stroke();
     drawing.current.last = p;
   };
-  const up = () => {
+  const up = (e) => {
+    if (e?.pointerId != null) pointers.current.delete(e.pointerId);
     pan.current = null;
     if (!drawing.current) return;
     const d = drawing.current;
@@ -229,8 +349,24 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
   const undo = () => {
     const prev = history.current.pop();
     if (!prev) return;
-    inkRef.current.getContext("2d").putImageData(prev, 0, 0);
+    const c = inkRef.current;
+    const ctx = c.getContext("2d");
+    redoStack.current.push(ctx.getImageData(0, 0, c.width, c.height));
+    ctx.putImageData(prev, 0, 0);
     setCanUndo(history.current.length > 0);
+    setCanRedo(true);
+    persist();
+  };
+
+  const redo = () => {
+    const next = redoStack.current.pop();
+    if (!next) return;
+    const c = inkRef.current;
+    const ctx = c.getContext("2d");
+    history.current.push(ctx.getImageData(0, 0, c.width, c.height));
+    ctx.putImageData(next, 0, 0);
+    setCanUndo(true);
+    setCanRedo(redoStack.current.length > 0);
     persist();
   };
 
@@ -238,7 +374,9 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
     if (!window.confirm("¿Borrar todo lo dibujado en esta hoja?")) return;
     const c = inkRef.current;
     history.current.push(c.getContext("2d").getImageData(0, 0, c.width, c.height));
+    redoStack.current = [];
     setCanUndo(true);
+    setCanRedo(false);
     c.getContext("2d").clearRect(0, 0, c.width, c.height);
     deleteDraft(drawKey(userId, productId, index));
   };
@@ -312,22 +450,31 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
           </button>
         ))}
         <span className="mx-0.5 h-6 w-px bg-white/20 shrink-0 hidden sm:block" />
-        <button
-          onClick={() => {
-            const z = !zoom;
-            setZoom(z);
-            setTool(z ? "hand" : tool === "hand" ? "pen" : tool);
-          }}
-          className={toolBtn(zoom)}
-          title={zoom ? "Ver la hoja entera" : "Agrandar la hoja"}
-        >
-          {zoom ? "🔍−" : "🔍+"}
-        </button>
-        {zoom && (
+        <div className="flex shrink-0 items-center rounded-xl bg-white/10">
+          <button
+            onClick={() => zoomTo([...ZOOMS].reverse().find((z) => z < zoom - 0.01) ?? 1)}
+            disabled={zoom <= 1}
+            className="h-10 w-9 rounded-l-xl text-lg font-bold hover:bg-white/20 disabled:opacity-30"
+            title="Achicar"
+          >
+            −
+          </button>
+          <span className="w-11 text-center text-xs tabular-nums">{Math.round(zoom * 100)}%</span>
+          <button
+            onClick={() => zoomTo(ZOOMS.find((z) => z > zoom + 0.01) ?? ZOOM_MAX)}
+            disabled={zoom >= ZOOM_MAX}
+            className="h-10 w-9 rounded-r-xl text-lg font-bold hover:bg-white/20 disabled:opacity-30"
+            title="Agrandar"
+          >
+            +
+          </button>
+        </div>
+        {zoom > 1 && (
           <button onClick={() => setTool("hand")} className={toolBtn(tool === "hand")} title="Mover la hoja">✋</button>
         )}
         <span className="mx-0.5 h-6 w-px bg-white/20 shrink-0 hidden sm:block" />
         <button onClick={undo} disabled={!canUndo} className={`${toolBtn(false)} disabled:opacity-30`} title="Deshacer">↶</button>
+        <button onClick={redo} disabled={!canRedo} className={`${toolBtn(false)} disabled:opacity-30`} title="Rehacer">↷</button>
         <button onClick={clearAll} className={toolBtn(false)} title="Borrar la hoja">🗑️</button>
         <button onClick={exportImage} className={`${toolBtn(false)} whitespace-nowrap`} title="Guardar como imagen">💾 Imagen</button>
       </div>
@@ -335,10 +482,10 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
       {/* Hoja */}
       <div
         ref={stageRef}
-        className={`relative flex-1 min-h-0 m-2 flex ${zoom ? "items-start justify-start overflow-auto overscroll-contain" : "items-center justify-center"}`}
+        className={`relative flex-1 min-h-0 m-2 flex ${zoom > 1 ? "items-start justify-start overflow-auto overscroll-contain" : "items-center justify-center"}`}
       >
         {box.w > 0 && (
-          <div className="relative bg-white shadow-2xl shrink-0" style={{ width: box.w, height: box.h }}>
+          <div ref={sheetRef} className="relative bg-white shadow-2xl shrink-0 will-change-transform" style={{ width: box.w, height: box.h }}>
             <canvas ref={bgRef} className="absolute inset-0 h-full w-full" />
             <canvas
               ref={inkRef}
