@@ -9,6 +9,35 @@ export const OVERLAY_W = 1240; // resolución fija del dibujo (se adapta a cualq
 export const drawKey = (userId, productId, i) => `dibujo:${userId || "anon"}:${productId}:${i}`;
 
 const COLORS = ["#111827", "#e11d48", "#f97316", "#facc15", "#16a34a", "#2563eb", "#9333ea", "#a16207"];
+// Figuras: se marca un punto, se arrastra y se suelta donde termina (como en Paint)
+const SHAPES = ["line", "rect", "ellipse"];
+
+function ShapeIcon({ kind }) {
+  const common = { fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round" };
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+      {kind === "line" && <line x1="3" y1="17" x2="17" y2="3" {...common} />}
+      {kind === "rect" && <rect x="3" y="4.5" width="14" height="11" rx="1" {...common} />}
+      {kind === "ellipse" && <ellipse cx="10" cy="10" rx="7.5" ry="5.5" {...common} />}
+    </svg>
+  );
+}
+
+function drawShape(ctx, kind, a, b) {
+  ctx.beginPath();
+  if (kind === "line") {
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+  } else if (kind === "rect") {
+    ctx.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+  } else {
+    const rx = Math.abs(b.x - a.x) / 2;
+    const ry = Math.abs(b.y - a.y) / 2;
+    ctx.ellipse((a.x + b.x) / 2, (a.y + b.y) / 2, Math.max(rx, 0.5), Math.max(ry, 0.5), 0, 0, Math.PI * 2);
+  }
+  ctx.stroke();
+}
+
 const SIZES = [
   { v: 6, label: "Fino" },
   { v: 14, label: "Medio" },
@@ -24,7 +53,7 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
   const saveTimer = useRef(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [aspect, setAspect] = useState(0.707);
-  const [tool, setTool] = useState("pen"); // pen | marker | eraser | hand
+  const [tool, setTool] = useState("pen"); // pen | line | rect | ellipse | marker | eraser | hand
   const [zoom, setZoom] = useState(false); // false = hoja entera; true = a lo ancho (se mueve con ✋)
   const [color, setColor] = useState(COLORS[1]);
   const [size, setSize] = useState(14);
@@ -124,13 +153,23 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
     const c = inkRef.current;
     c.setPointerCapture?.(e.pointerId);
     const ctx = c.getContext("2d");
-    history.current.push(ctx.getImageData(0, 0, c.width, c.height));
+    const snap = ctx.getImageData(0, 0, c.width, c.height);
+    history.current.push(snap);
     if (history.current.length > 25) history.current.shift();
     setCanUndo(true);
     const p = point(e);
     drawing.current = { last: p, id: e.pointerId };
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
+    if (SHAPES.includes(tool)) {
+      // Figura: se guarda el punto de inicio y la hoja como estaba, para redibujar mientras se arrastra
+      drawing.current = { id: e.pointerId, start: p, base: snap, shape: tool };
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = size;
+      return;
+    }
     if (tool === "eraser") {
       ctx.globalCompositeOperation = "destination-out";
       ctx.strokeStyle = "rgba(0,0,0,1)";
@@ -158,6 +197,12 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
     e.preventDefault();
     const ctx = inkRef.current.getContext("2d");
     const p = point(e);
+    if (drawing.current.shape) {
+      ctx.putImageData(drawing.current.base, 0, 0);
+      drawShape(ctx, drawing.current.shape, drawing.current.start, p);
+      drawing.current.end = p;
+      return;
+    }
     ctx.beginPath();
     ctx.moveTo(drawing.current.last.x, drawing.current.last.y);
     ctx.lineTo(p.x, p.y);
@@ -167,7 +212,14 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
   const up = () => {
     pan.current = null;
     if (!drawing.current) return;
+    const d = drawing.current;
     drawing.current = null;
+    // Figura sin arrastrar (un toque): no dejar nada y sacar el paso del historial
+    if (d.shape && !d.end) {
+      history.current.pop();
+      setCanUndo(history.current.length > 0);
+      return;
+    }
     const ctx = inkRef.current.getContext("2d");
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
@@ -229,6 +281,15 @@ export default function DrawPage({ doc, userId, productId, index, numPages, onIn
         <button onClick={onClose} className={toolBtn(false)} title="Volver al libro">📖</button>
         <span className="mx-0.5 h-6 w-px bg-white/20 shrink-0 hidden sm:block" />
         <button onClick={() => setTool("pen")} className={toolBtn(tool === "pen")} title="Lápiz">✏️</button>
+        <button onClick={() => setTool("line")} className={toolBtn(tool === "line")} title="Línea recta">
+          <ShapeIcon kind="line" />
+        </button>
+        <button onClick={() => setTool("rect")} className={toolBtn(tool === "rect")} title="Rectángulo">
+          <ShapeIcon kind="rect" />
+        </button>
+        <button onClick={() => setTool("ellipse")} className={toolBtn(tool === "ellipse")} title="Óvalo">
+          <ShapeIcon kind="ellipse" />
+        </button>
         <button onClick={() => setTool("marker")} className={toolBtn(tool === "marker")} title="Resaltador">🖍️</button>
         <button onClick={() => setTool("eraser")} className={toolBtn(tool === "eraser")} title="Goma">🧽</button>
         <span className="mx-0.5 h-6 w-px bg-white/20 shrink-0 hidden sm:block" />
