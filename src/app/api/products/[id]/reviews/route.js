@@ -67,23 +67,19 @@ export async function POST(req, { params }) {
     return NextResponse.json({ ok: false, error: msg }, { status: 403 });
   }
 
+  // Se bloquea la fila del producto y se recalcula suma y cantidad desde las calificaciones:
+  // así pedidos simultáneos no pueden descuadrar el promedio (y si algo se descuadró, se corrige solo).
   const updated = await prisma.$transaction(async (tx) => {
-    const prev = await tx.productReview.findUnique({
+    await tx.$queryRaw`SELECT id FROM "products" WHERE id = ${id} FOR UPDATE`;
+    await tx.productReview.upsert({
       where: { productId_userId: { productId: id, userId } },
-      select: { rating: true },
+      create: { productId: id, userId, rating },
+      update: { rating },
     });
-    if (prev) {
-      await tx.productReview.update({ where: { productId_userId: { productId: id, userId } }, data: { rating } });
-      return tx.product.update({
-        where: { id },
-        data: { ratingSum: { increment: rating - prev.rating } },
-        select: { ratingSum: true, ratingCount: true },
-      });
-    }
-    await tx.productReview.create({ data: { productId: id, userId, rating } });
+    const agg = await tx.productReview.aggregate({ where: { productId: id }, _sum: { rating: true }, _count: { _all: true } });
     return tx.product.update({
       where: { id },
-      data: { ratingSum: { increment: rating }, ratingCount: { increment: 1 } },
+      data: { ratingSum: agg._sum.rating || 0, ratingCount: agg._count._all },
       select: { ratingSum: true, ratingCount: true },
     });
   });
