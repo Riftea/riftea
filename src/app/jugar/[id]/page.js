@@ -105,6 +105,30 @@ function Jugar() {
     return () => window.removeEventListener("message", onMsg);
   }, [saveKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Sensor de movimiento: además de habilitarlo en el iframe (allow=...), se reenvían los datos al juego
+  // por mensaje, por si el navegador no los entrega adentro del recuadro.
+  // El juego puede escuchar: message → data.riftea === "orientation" {alpha,beta,gamma} | "motion" {x,y,z}
+  useEffect(() => {
+    if (!game) return;
+    const send = (msg) => frameRef.current?.contentWindow?.postMessage(msg, "*");
+    const num = (v) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
+    let last = 0;
+    const onOri = (e) => send({ riftea: "orientation", alpha: num(e.alpha), beta: num(e.beta), gamma: num(e.gamma) });
+    const onMot = (e) => {
+      const now = performance.now();
+      if (now - last < 30) return;
+      last = now;
+      const a = e.accelerationIncludingGravity || {};
+      send({ riftea: "motion", x: num(a.x), y: num(a.y), z: num(a.z) });
+    };
+    window.addEventListener("deviceorientation", onOri);
+    window.addEventListener("devicemotion", onMot);
+    return () => {
+      window.removeEventListener("deviceorientation", onOri);
+      window.removeEventListener("devicemotion", onMot);
+    };
+  }, [game]);
+
   // Código del juego con lo guardado inyectado (solo números, así que es seguro)
   const srcDoc = useMemo(() => {
     if (!game) return "";
@@ -180,7 +204,7 @@ function Jugar() {
           title={game.title || "Juego"}
           srcDoc={srcDoc}
           sandbox="allow-scripts"
-          allow="autoplay; fullscreen"
+          allow="autoplay; fullscreen; accelerometer *; gyroscope *; magnetometer *"
           className="w-full flex-1 border-0"
         />
       ) : (
