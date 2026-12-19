@@ -15,6 +15,7 @@ import { typeInfo, categoryLabel } from "@/lib/product-catalog";
 import { formatARS } from "@/lib/commerce";
 import GiftAccessPanel from "@/components/admin/GiftAccessPanel";
 import ShareButton from "@/components/ui/ShareButton";
+import RateBox from "@/components/products/RateBox";
 
 export default function MarketplaceProductDetailPage() {
   const { id } = useParams();
@@ -163,6 +164,16 @@ export default function MarketplaceProductDetailPage() {
                   {categoryLabel(p.category) ? ` · ${categoryLabel(p.category)}` : ""}
                 </div>
                 <h1 className="text-3xl font-extrabold leading-tight">{p.title}</h1>
+                {p.rating?.avg != null ? (
+                  <div className="flex items-center gap-1.5 text-sm">
+                    <span className="text-amber-400 tracking-tight">
+                      {"★".repeat(Math.round(p.rating.avg))}
+                      <span className="text-zinc-300 dark:text-zinc-600">{"★".repeat(5 - Math.round(p.rating.avg))}</span>
+                    </span>
+                    <span className="font-bold">{p.rating.avg.toFixed(1)}</span>
+                    <span className="text-muted">({p.rating.count} calificaciones)</span>
+                  </div>
+                ) : null}
                 {p.seller && (
                   <div className="flex items-center gap-2 text-sm text-fg/85">
                     {p.seller.image ? (
@@ -222,7 +233,8 @@ export default function MarketplaceProductDetailPage() {
                   </div>
                 ) : isOwned ? (
                   <div className="space-y-2">
-                    <p className="text-sm text-emerald-800 dark:text-emerald-200">✓ Ya lo compraste.</p>
+                    <p className="text-sm text-emerald-800 dark:text-emerald-200">✓ Ya lo tenés.</p>
+                    <RateBox productId={p.id} />
                     {p.fileFormat === "PDF" && (
                       <Link href={`/leer/${p.id}?from=/marketplace/${p.id}`} className="block text-center px-4 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold">
                         📖 Leer acá

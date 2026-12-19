@@ -8,6 +8,7 @@ import { publicProductWhere } from "@/lib/product-rules";
 import { PUBLIC_USER_SELECT, toPublicUser } from "@/lib/public-user";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { publicRating } from "@/lib/reviews.server";
 
 export async function GET(req) {
   try {
@@ -70,6 +71,8 @@ export async function GET(req) {
           ageRange: true,
           sellerId: true,
           isPrivate: true,
+          ratingSum: true,
+          ratingCount: true,
           seller: { select: PUBLIC_USER_SELECT },
         },
       }),
@@ -78,7 +81,11 @@ export async function GET(req) {
 
     const totalPages = Math.max(1, Math.ceil(total / limit));
     return NextResponse.json({
-      items: items.map(({ seller, ...p }) => ({ ...p, seller: seller ? toPublicUser(seller) : null })),
+      items: items.map(({ seller, ratingSum, ratingCount, ...p }) => ({
+        ...p,
+        rating: publicRating({ ratingSum, ratingCount }),
+        seller: seller ? toPublicUser(seller) : null,
+      })),
       pagination: {
         page,
         limit,

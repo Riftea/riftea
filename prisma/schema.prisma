@@ -101,6 +101,8 @@ model User {
   raffles       Raffle[]       @relation("RaffleOwner")
   notifications Notification[]
   following     Follow[]       @relation("UserFollowing")
+  productReviews     ProductReview[]     @relation("UserProductReviews")
+  productEngagements ProductEngagement[] @relation("UserProductEngagements")
   followers     Follow[]       @relation("UserFollowers")
   pushSubscriptions PushSubscription[]
   auditLogs     AuditLog[]
@@ -479,6 +481,12 @@ model Product {
 
   items PurchaseItem[]
 
+  // Calificaciones (1 a 5). Se guardan suma y cantidad para mostrar el promedio sin recalcular.
+  ratingSum   Int @default(0) @map("rating_sum")
+  ratingCount Int @default(0) @map("rating_count")
+  reviews     ProductReview[]
+  engagements ProductEngagement[]
+
   @@index([sellerId])
   @@index([isActive, createdAt])
   @@index([category])
@@ -654,4 +662,35 @@ model Follow {
   @@unique([followerId, organizerId])
   @@index([organizerId])
   @@map("follows")
+}
+
+// Calificación de un contenido: 1 por usuario y contenido (se puede cambiar).
+// Solo quien lo tiene (comprado o regalado) y ya lo vio/jugó/descargó.
+model ProductReview {
+  id        String   @id @default(cuid())
+  productId String   @map("product_id")
+  userId    String   @map("user_id")
+  rating    Int
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User     @relation("UserProductReviews", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([productId, userId])
+  @@index([productId])
+  @@map("product_reviews")
+}
+
+// Constancia de que el usuario usó el contenido (leyó hasta la última hoja, jugó, descargó o abrió el link).
+model ProductEngagement {
+  id        String   @id @default(cuid())
+  productId String   @map("product_id")
+  userId    String   @map("user_id")
+  kind      String // 'READ_COMPLETE' | 'PLAYED' | 'DOWNLOADED'
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User     @relation("UserProductEngagements", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([productId, userId, kind])
+  @@map("product_engagements")
 }

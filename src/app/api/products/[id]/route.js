@@ -15,6 +15,7 @@ import { normalizeExternalUrl, externalLabel, EXTERNAL_HOSTS_TEXT } from "@/lib/
 import { productRuleError } from "@/lib/product-rules";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { publicRating } from "@/lib/reviews.server";
 
 // Helpers
 function str(v, max = 1000) {
@@ -40,6 +41,8 @@ export async function GET(_req, { params }) {
         title: true,
         description: true,
         priceCents: true,
+        ratingSum: true,
+        ratingCount: true,
         currency: true,
         isActive: true,
         filePath: true,
@@ -82,6 +85,8 @@ export async function GET(_req, { params }) {
     // Datos para la ficha: formato del archivo, si trae bonus, vendedor público y ventas
     const ext = (product.filePath || "").split(".").pop()?.toUpperCase() || null;
     product.fileFormat = product.filePath && ext && ext.length <= 5 ? ext : null;
+    product.rating = publicRating(product);
+    delete product.ratingSum;
     product.playable = String(product.type || "").toUpperCase() === "GAME" && /^HTML?$/.test(ext || "");
     // Entrega por link: se muestra el servicio (Mega, Drive…), el link solo lo ve el vendedor/admin
     product.deliveryLink = product.externalUrl ? externalLabel(product.externalUrl) : null;

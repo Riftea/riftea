@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSession, signIn } from "next-auth/react";
 import ProductCover from "@/components/products/ProductCover";
 import { formatARS } from "@/lib/commerce";
+import RateBox from "@/components/products/RateBox";
 
 function fmtDate(d) {
   try {
@@ -28,6 +29,7 @@ export default function MisComprasPage() {
   const [error, setError] = useState("");
   const [banner, setBanner] = useState("");
   const [downloading, setDownloading] = useState({});
+  const [rateKey, setRateKey] = useState(0); // recargar calificaciones después de descargar
   const checkingRef = useRef(false);
 
   const load = useCallback(async () => {
@@ -163,6 +165,9 @@ export default function MisComprasPage() {
                       <div className="flex-1 min-w-0">
                         <div className="font-bold leading-snug">{l.product.title}</div>
                         {l.quantity > 1 && <div className="text-xs text-muted">{l.quantity} unidades</div>}
+                        {p.status === "approved" && l.product.hasFile && (
+                          <RateBox productId={l.product.id} compact refreshKey={rateKey} />
+                        )}
                       </div>
                       {p.status === "approved" && l.product.hasFile ? (
                         <div className="flex flex-col sm:flex-row gap-2 shrink-0">
@@ -183,7 +188,7 @@ export default function MisComprasPage() {
                           </Link>
                         )}
                         <button
-                          onClick={() => download(p, l.product.id)}
+                          onClick={() => download(p, l.product.id).finally(() => setRateKey((k) => k + 1))}
                           disabled={!!downloading[key]}
                           className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-semibold text-sm disabled:opacity-50"
                         >

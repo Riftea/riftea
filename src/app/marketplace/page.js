@@ -410,6 +410,11 @@ function MarketplaceContent() {
                       </Link>
                     )}
 
+                    {p.rating?.avg != null && (
+                      <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-300">
+                        ★ {p.rating.avg.toFixed(1)} <span className="font-normal text-muted">({p.rating.count})</span>
+                      </div>
+                    )}
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <span className="text-lg font-bold tabular-nums">{formatARS(p.priceCents)}</span>
                       {tk > 0 && (

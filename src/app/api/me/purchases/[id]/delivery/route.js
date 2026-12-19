@@ -8,6 +8,7 @@ import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { signedUrl, downloadName } from "@/lib/private-storage";
 import { ACCESS_STATUSES } from "@/lib/purchase-access";
+import { recordEngagement } from "@/lib/reviews.server";
 
 const EXPIRES = Math.max(60, parseInt(process.env.DELIVERY_URL_EXPIRES || "3600", 10)); // >= 60s
 
@@ -92,6 +93,9 @@ export async function GET(req, { params }) {
       ? firstWithFile.product.externalUrl
       : await signIfPath(firstWithFile.product.filePath, firstWithFile.product.title);
     const bonusSignedUrl = firstWithBonus ? await signIfPath(firstWithBonus.product.bonusFilePath, `${firstWithBonus.product.title} - Bonus`) : null;
+
+    // Constancia de uso para poder calificar (los PDF cuentan recién al leerlos hasta el final)
+    await recordEngagement(session.user.id, firstWithFile.product.id, "DOWNLOADED");
 
     // Actualizamos delivery (guardamos la última generación)
     const updated = await prisma.deliveryDigital.update({

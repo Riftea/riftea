@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import DrawPage, { drawKey } from "@/components/reader/DrawPage";
 import { getDraft } from "@/lib/draft-store";
+import RateBox from "@/components/products/RateBox";
 
 const WORKER = "/vendor/pdf.worker-4.10.38.min.mjs";
 
@@ -219,6 +220,29 @@ export default function LeerPage() {
       window.removeEventListener("orientationchange", onResize);
     };
   }, [numPages, build]);
+
+  // Llegó a la última hoja: cuenta como leído (habilita calificar) y se ofrece calificar
+  const doneRef = useRef(false);
+  const [askRate, setAskRate] = useState(false);
+  const [rateKey, setRateKey] = useState(0);
+  useEffect(() => {
+    if (!numPages || doneRef.current) return;
+    const atEnd = zoom > 1 ? zoomIndex >= numPages - 1 : current + (spread ? 1 : 0) >= numPages - 1;
+    if (!atEnd) return;
+    doneRef.current = true;
+    fetch(`/api/products/${id}/engagement`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "READ_COMPLETE" }),
+    })
+      .then((r) => {
+        if (r.ok) {
+          setRateKey((k) => k + 1);
+          setAskRate(true);
+        }
+      })
+      .catch(() => {});
+  }, [current, zoomIndex, zoom, numPages, spread, id]);
 
   // Deslizar para pasar la hoja en modo una hoja
   useEffect(() => {
@@ -561,6 +585,22 @@ export default function LeerPage() {
           >
             ›
           </button>
+        </div>
+      )}
+
+      {askRate && drawIndex === null && (
+        <div className="fixed inset-x-0 bottom-3 z-[70] flex justify-center px-3">
+          <div className="relative w-full max-w-sm rounded-2xl bg-card text-fg shadow-2xl ring-1 ring-line p-4">
+            <button
+              onClick={() => setAskRate(false)}
+              className="absolute right-2 top-2 h-8 w-8 rounded-full hover:bg-hover"
+              aria-label="Cerrar"
+            >
+              ✕
+            </button>
+            <div className="font-bold">📖 ¡Llegaste al final!</div>
+            <RateBox productId={id} compact refreshKey={rateKey} onRated={() => setTimeout(() => setAskRate(false), 1200)} />
+          </div>
         </div>
       )}
 
