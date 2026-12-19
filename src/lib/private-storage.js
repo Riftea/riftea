@@ -224,3 +224,28 @@ export async function checkPrivateFile(relPath) {
   if (!contentMatchesExtension(rel, head)) return "El archivo no es lo que dice su nombre (por ejemplo, un programa renombrado). Subí el archivo original.";
   return null;
 }
+
+/** Lee un archivo privado entero (para juegos .html chicos). null si no existe o supera maxBytes. */
+export async function readPrivateFile(relPath, maxBytes = 5_000_000) {
+  const rel = safeRelPath(relPath);
+  if (!rel) return null;
+  if (storageMode() === "disk") {
+    try {
+      const full = path.join(DISK_ROOT, rel);
+      if (!full.startsWith(DISK_ROOT + path.sep)) return null;
+      const st = await stat(full);
+      if (st.size > maxBytes) return null;
+      return await readFile(full);
+    } catch {
+      return null;
+    }
+  }
+  const url = await signedUrl(rel, 60);
+  if (!url) return null;
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) return null;
+  const len = Number(res.headers.get("content-length") || 0);
+  if (len > maxBytes) return null;
+  const buf = Buffer.from(await res.arrayBuffer());
+  return buf.length > maxBytes ? null : buf;
+}

@@ -10,7 +10,7 @@ import prisma from '@/lib/prisma';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { productRuleError } from '@/lib/product-rules';
-import { isValidType, isValidCategory, AGE_RANGES, sanitizePreviews } from '@/lib/product-catalog';
+import { isValidType, isValidCategory, AGE_RANGES, sanitizePreviews, ADMIN_ONLY_TYPES, isGamePath } from '@/lib/product-catalog';
 
 function toInt(v, def = 0) {
   const n = parseInt(String(v ?? ''), 10);
@@ -70,6 +70,16 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Datos inválidos' }, { status: 400 });
     }
     if (!isValidType(type)) return NextResponse.json({ error: 'Elegí qué tipo de contenido es.' }, { status: 400 });
+    {
+      const role = String(session.user.role || '').toUpperCase();
+      const t = String(type).toUpperCase();
+      if (ADMIN_ONLY_TYPES.includes(t) && role !== 'ADMIN' && role !== 'SUPERADMIN') {
+        return NextResponse.json({ error: 'Los juegos por ahora los publica solo el equipo de Riftea.' }, { status: 403 });
+      }
+      if (t === 'GAME' && !isGamePath(filePath)) {
+        return NextResponse.json({ error: 'El juego tiene que ser un archivo .html.' }, { status: 400 });
+      }
+    }
     if (category && !isValidCategory(category)) return NextResponse.json({ error: 'Categoría inválida.' }, { status: 400 });
     if (ageRange && !AGE_RANGES.includes(ageRange)) return NextResponse.json({ error: 'Edad inválida.' }, { status: 400 });
     if (!filePath && !external) return NextResponse.json({ error: 'Subí el archivo o pegá el link que va a recibir el comprador.' }, { status: 400 });

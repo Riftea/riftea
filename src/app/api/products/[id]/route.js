@@ -8,7 +8,7 @@ import { titleCase } from "@/lib/title-case";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { PUBLIC_USER_SELECT, toPublicUser } from "@/lib/public-user";
-import { isValidType, isValidCategory, AGE_RANGES, sanitizePreviews } from "@/lib/product-catalog";
+import { isValidType, isValidCategory, AGE_RANGES, sanitizePreviews, ADMIN_ONLY_TYPES } from "@/lib/product-catalog";
 import { Prisma } from "@prisma/client";
 import { isOwnPrivatePath, checkPrivateFile } from "@/lib/private-storage";
 import { normalizeExternalUrl, externalLabel, EXTERNAL_HOSTS_TEXT } from "@/lib/external-link";
@@ -82,6 +82,7 @@ export async function GET(_req, { params }) {
     // Datos para la ficha: formato del archivo, si trae bonus, vendedor público y ventas
     const ext = (product.filePath || "").split(".").pop()?.toUpperCase() || null;
     product.fileFormat = product.filePath && ext && ext.length <= 5 ? ext : null;
+    product.playable = String(product.type || "").toUpperCase() === "GAME" && /^HTML?$/.test(ext || "");
     // Entrega por link: se muestra el servicio (Mega, Drive…), el link solo lo ve el vendedor/admin
     product.deliveryLink = product.externalUrl ? externalLabel(product.externalUrl) : null;
     product.hasBonus = !!product.bonusFilePath;
@@ -151,6 +152,13 @@ export async function PATCH(req, { params }) {
     }
     if (body.type != null && !isValidType(body.type)) {
       return NextResponse.json({ error: "Tipo de contenido inválido." }, { status: 400 });
+    }
+    {
+      const role = String(session.user.role || "").toUpperCase();
+      const nextType = String(body.type ?? existing.type ?? "").toUpperCase();
+      if (ADMIN_ONLY_TYPES.includes(nextType) && role !== "ADMIN" && role !== "SUPERADMIN") {
+        return NextResponse.json({ error: "Los juegos por ahora los publica solo el equipo de Riftea." }, { status: 403 });
+      }
     }
     if (typeof body.isActive === "boolean") data.isActive = body.isActive;
     if (typeof body.isPrivate === "boolean") {

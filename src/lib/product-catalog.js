@@ -9,8 +9,14 @@ export const PRODUCT_TYPES = [
   { value: "TEMPLATE", short: "Plantillas", label: "Plantillas", icon: "🧩", shape: "poster" },
   { value: "PHOTO", short: "Imágenes", label: "Fondos e imágenes", icon: "🖼️", shape: "poster" },
   { value: "AUDIO", short: "Audio", label: "Audio / música", icon: "🎧", shape: "poster" },
+  { value: "GAME", short: "Juego", label: "Juego para jugar en Riftea", icon: "🎮", shape: "poster", adminOnly: true },
   { value: "FILE", short: "Archivo", label: "Otro archivo", icon: "📦", shape: "poster" },
 ];
+
+// Juegos: un archivo .html que corre dentro de Riftea en un recuadro aislado.
+// Por ahora solo los publica el equipo de Riftea (es código que se ejecuta en el navegador).
+export const ADMIN_ONLY_TYPES = ["GAME"];
+export const isGamePath = (p) => /\.html?$/i.test(String(p || ""));
 
 export const CATEGORIES = [
   { value: "infantil", label: "Infantil y actividades" },

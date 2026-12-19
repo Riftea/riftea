@@ -54,6 +54,7 @@ export async function GET() {
             hasFile: !!(it.product.filePath || it.product.externalUrl),
             isLink: !it.product.filePath && !!it.product.externalUrl,
             readable: /\.pdf$/i.test(it.product.filePath || ""), // se puede leer en el lector tipo libro
+            playable: String(it.product.type || "").toUpperCase() === "GAME" && /\.html?$/i.test(it.product.filePath || ""),
             hasBonus: !!it.product.bonusFilePath,
           },
         })),

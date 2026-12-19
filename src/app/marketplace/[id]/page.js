@@ -213,6 +213,11 @@ export default function MarketplaceProductDetailPage() {
                           📖 Ver como lo lee el comprador
                         </Link>
                       )}
+                      {p.playable && (
+                        <Link href={`/jugar/${p.id}?from=/marketplace/${p.id}`} className="text-center px-4 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold">
+                          🎮 Probar el juego
+                        </Link>
+                      )}
                     </div>
                   </div>
                 ) : isOwned ? (
@@ -221,6 +226,11 @@ export default function MarketplaceProductDetailPage() {
                     {p.fileFormat === "PDF" && (
                       <Link href={`/leer/${p.id}?from=/marketplace/${p.id}`} className="block text-center px-4 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold">
                         📖 Leer acá
+                      </Link>
+                    )}
+                    {p.playable && (
+                      <Link href={`/jugar/${p.id}?from=/marketplace/${p.id}`} className="block text-center px-4 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold">
+                        🎮 Jugar
                       </Link>
                     )}
                     <div className="grid sm:grid-cols-2 gap-2">
@@ -268,6 +278,11 @@ export default function MarketplaceProductDetailPage() {
                       </button>
                     ) : (
                       <div className="grid sm:grid-cols-2 gap-2 text-sm font-semibold">
+                        {access.playable && (
+                          <Link href={`/jugar/${p.id}?from=/marketplace/${p.id}`} className="rounded-xl bg-orange-500 px-3 py-2.5 text-center text-white hover:bg-orange-600">
+                            🎮 Jugar como el comprador
+                          </Link>
+                        )}
                         {access.readable && (
                           <Link href={`/leer/${p.id}?from=/marketplace/${p.id}`} className="rounded-xl bg-violet-600 px-3 py-2.5 text-center text-white hover:bg-violet-700">
                             📖 Leer como el comprador

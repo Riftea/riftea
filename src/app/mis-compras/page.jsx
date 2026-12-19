@@ -166,6 +166,14 @@ export default function MisComprasPage() {
                       </div>
                       {p.status === "approved" && l.product.hasFile ? (
                         <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+                        {l.product.playable && (
+                          <Link
+                            href={`/jugar/${l.product.id}?from=/mis-compras`}
+                            className="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm text-center"
+                          >
+                            🎮 Jugar
+                          </Link>
+                        )}
                         {l.product.readable && (
                           <Link
                             href={`/leer/${l.product.id}?from=/mis-compras`}

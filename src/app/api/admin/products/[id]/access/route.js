@@ -18,7 +18,7 @@ export async function GET(_req, { params }) {
   const id = String((await params)?.id || "");
   const p = await prisma.product.findUnique({
     where: { id },
-    select: { id: true, title: true, filePath: true, bonusFilePath: true, externalUrl: true },
+    select: { id: true, title: true, type: true, filePath: true, bonusFilePath: true, externalUrl: true },
   });
   if (!p) return NextResponse.json({ error: "No encontrado" }, { status: 404 });
 
@@ -39,5 +39,6 @@ export async function GET(_req, { params }) {
     bonusUrl,
     externalUrl: p.externalUrl || null,
     readable: /\.pdf$/i.test(p.filePath || ""),
+    playable: String(p.type || "").toUpperCase() === "GAME" && /\.html?$/i.test(p.filePath || ""),
   });
 }

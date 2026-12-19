@@ -521,6 +521,7 @@ function PublicarProductoForm() {
 
         {!typeChosen ? (
           <TypeChooser
+            isAdmin={isAdmin}
             onPick={(v) => {
               setType(v);
               if (v === "VIDEO_COURSE") setDeliveryMode("link");
@@ -614,7 +615,7 @@ function PublicarProductoForm() {
                 <>
                 <span className="block text-sm font-semibold mb-1">Archivo que recibe el comprador *</span>
                 <span className="block text-xs text-muted mb-2">PDF, ePub, ZIP, HTML interactivo, audio o video. Hasta {MAX_FILE_MB} MB. Se guarda privado.</span>
-                <input type="file" accept={FILE_ACCEPT} onChange={(e) => selectPrivate(e, "file")} disabled={busy.save} className="block w-full text-sm file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-black/10 dark:file:bg-white/15 file:text-fg" />
+                <input type="file" accept={type === "GAME" ? ".html,text/html" : FILE_ACCEPT} onChange={(e) => selectPrivate(e, "file")} disabled={busy.save} className="block w-full text-sm file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-black/10 dark:file:bg-white/15 file:text-fg" />
                 {(pendingFile || filePath) && (
                   <span className="text-xs text-emerald-700 dark:text-emerald-300">
                     ✓ {fileName || "Archivo listo"}{pendingFile ? " · se sube al publicar" : ""}
@@ -770,16 +771,17 @@ const TYPE_HINTS = {
   TEMPLATE: "Canva, Notion, planillas, diseños",
   PHOTO: "Soltás las imágenes y listo",
   AUDIO: "Música, pistas, audiolibros",
+  GAME: "Un archivo .html que se juega en la página",
   FILE: "Cualquier otro archivo",
 };
 
-function TypeChooser({ onPick }) {
+function TypeChooser({ onPick, isAdmin = false }) {
   return (
     <div>
       <h2 className="text-lg font-bold">📚 Vender contenido digital</h2>
       <p className="mb-3 text-sm text-muted">Cada compra le regala tickets al comprador para participar en los sorteos.</p>
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
-        {PRODUCT_TYPES.map((t) => (
+        {PRODUCT_TYPES.filter((t) => !t.adminOnly || isAdmin).map((t) => (
           <button
             key={t.value}
             type="button"
