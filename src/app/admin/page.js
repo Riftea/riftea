@@ -292,6 +292,7 @@ export default function AdminPage() {
               />
               <ActionCard href="/admin/codigos" tone="violet" icon="tag" title="Códigos amigo" desc="Promociones para organizadores" />
               <ActionCard href="/estadisticas" tone="cyan" icon="chart" title="Estadísticas" desc="Números de la plataforma" />
+              <ActionCard href="/admin/pagos" tone="orange" icon="swap" title="Pagos por confirmar" desc="Transferencias de compras" />
               <ActionCard href="/admin/actividad" tone="teal" icon="users" title="Actividad" desc="Quiénes están entrando a Riftea" />
               <ActionCard
                 onClick={generateDirectTicket}

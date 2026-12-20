@@ -161,7 +161,8 @@ export async function reconcilePurchase(purchaseId) {
 export async function reconcileUserPending(userId, { days = 7, max = 10 } = {}) {
   const since = new Date(Date.now() - days * 24 * 3600 * 1000);
   const pending = await prisma.purchase.findMany({
-    where: { userId, status: "pending", createdAt: { gte: since } },
+    // Las de transferencia las confirma el superadmin, no Mercado Pago
+    where: { userId, status: "pending", createdAt: { gte: since }, OR: [{ paymentMethod: null }, { paymentMethod: { notIn: ["transfer", "transfer_sent"] } }] },
     select: { id: true },
     orderBy: { createdAt: "desc" },
     take: max,

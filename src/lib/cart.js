@@ -69,6 +69,19 @@ export function useCart() {
  * Riftea queda en esta pestaña esperando el pago (ver CartBar).
  */
 export async function startCheckout(items, { email } = {}) {
+  // Si el cobro está por transferencia: se crea el pedido y se va a la página con los datos para transferir
+  const cfg = await fetch("/api/config/payments", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
+  if (cfg?.method === "transfer") {
+    const r = await fetch("/api/checkout/transfer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items: items.map((x) => ({ productId: x.id, quantity: x.quantity })) }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.purchaseId) throw new Error(d?.error || "No se pudo crear el pedido");
+    window.location.href = `/pagar/${d.purchaseId}`;
+    return { transfer: true };
+  }
   const res = await fetch("/api/checkout/preference", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

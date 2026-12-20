@@ -152,9 +152,13 @@ export default function MisComprasPage() {
                     </span>
                   )}
                 </div>
-                {p.status === "pending" && (
+                {p.status === "pending" && p.payUrl ? (
+                  <Link href={p.payUrl} className="block rounded-xl bg-orange-500 px-4 py-2.5 text-center text-sm font-bold text-white hover:bg-orange-600">
+                    💸 Ver datos para transferir
+                  </Link>
+                ) : p.status === "pending" ? (
                   <p className="text-xs text-muted">Si ya pagaste, en unos segundos se actualiza solo.</p>
-                )}
+                ) : null}
                 {p.lines.map((l) => {
                   const key = `${p.id}:${l.product.id}`;
                   return (

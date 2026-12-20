@@ -19,6 +19,7 @@ export async function GET() {
       id: true,
       amount: true,
       status: true,
+      paymentMethod: true,
       createdAt: true,
       _count: { select: { tickets: true } },
       items: {
@@ -39,6 +40,7 @@ export async function GET() {
       amountCents: p.amount,
       status: p.status === "paid" || p.status === "gift" ? "approved" : p.status,
       gift: p.status === "gift",
+      payUrl: p.status === "pending" && ["transfer", "transfer_sent"].includes(p.paymentMethod) ? `/pagar/${p.id}` : null,
       createdAt: p.createdAt,
       tickets: p._count.tickets,
       lines: p.items
