@@ -4,8 +4,7 @@ export const runtime = "nodejs";
 import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { settlePurchase } from "@/services/payment-settle.service";
-import { isTransfer } from "@/services/transfer.service";
+import { isTransfer, approveTransfer } from "@/services/transfer.service";
 
 export async function POST(req, { params }) {
   const session = await getServerSession(authOptions);
@@ -17,35 +16,8 @@ export async function POST(req, { params }) {
   if (!p || !isTransfer(p)) return Response.json({ ok: false, error: "No encontrado" }, { status: 404 });
 
   if (action === "approve") {
-    // Reserva atómica: si a la vez alguien la rechaza, solo una de las dos acciones gana
-    const claim = await prisma.purchase.updateMany({
-      where: { id, status: { in: ["pending", "expired"] } },
-      data: { status: "approving" },
-    });
-    if (claim.count !== 1) return Response.json({ ok: false, error: "Ya no está pendiente" }, { status: 409 });
-    let r;
-    try {
-      r = await settlePurchase({ purchaseId: id, statusMapped: "approved", meta: { paymentMethod: "transfer", paymentId: p.paymentId } });
-    } catch (e) {
-      await prisma.purchase.updateMany({ where: { id, status: "approving" }, data: { status: "pending" } }).catch(() => {});
-      throw e;
-    }
-    if (r.justApproved) {
-      await prisma.notification.create({
-        data: {
-          userId: p.userId,
-          type: "PURCHASE_CONFIRMATION",
-          subtype: "TRANSFER_APPROVED",
-          title: "✅ Tu pago se confirmó",
-          message: "Ya podés ver y descargar tu compra en Mis compras.",
-          actionUrl: "/mis-compras",
-        },
-      }).catch(() => {});
-    }
-    await prisma.auditLog.create({
-      data: { action: "transfer_approved", userId: session.user.id, targetType: "purchase", targetId: id },
-    }).catch(() => {});
-    return Response.json({ ok: true });
+    const r = await approveTransfer(id, { actorId: session.user.id });
+    return Response.json(r, { status: r.ok ? 200 : r.status || 400 });
   }
 
   if (action === "reject") {
