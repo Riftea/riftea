@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Riftea · Mis juegos sin conexión</title>
+<link rel="icon" href="/icon-192.png">
+<meta name="theme-color" content="#141739">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#141739;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:.6em;padding:14px 16px;background:#0e1030}
+header img{width:34px;height:34px;border-radius:9px}
+h1{font-size:1.15em;margin:0}
+main{padding:16px;max-width:640px;margin:0 auto}
+.note{background:#ffffff12;border-radius:14px;padding:12px 14px;font-size:.92em;color:#d6dcff;line-height:1.4}
+.list{display:grid;gap:12px;margin-top:16px}
+.card{display:flex;align-items:center;gap:12px;background:#232a6b;border-radius:16px;padding:12px}
+.card .t{flex:1;min-width:0;font-weight:700}
+.card .t small{display:block;font-weight:400;color:#aab3ff;margin-top:2px}
+button{font:inherit;border:0;border-radius:12px;padding:.7em 1em;font-weight:800;cursor:pointer}
+.play{background:#f97316;color:#fff}
+.del{background:transparent;color:#aab3ff;padding:.7em .5em}
+.empty{text-align:center;color:#aab3ff;margin-top:40px}
+#game{position:fixed;inset:0;display:none;flex-direction:column;background:#141739;z-index:5}
+#game.on{display:flex}
+#bar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#0000004d}
+#bar button{background:#ffffff1a;color:#fff;padding:.5em .9em}
+#bar span{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+iframe{flex:1;border:0;width:100%}
+.online{display:none;margin-top:16px;text-align:center}
+.online a{color:#ffd23f;font-weight:700}
+</style>
+</head>
+<body>
+<header><img src="/icon-192.png" alt=""><h1>Mis juegos sin conexión</h1></header>
+<main>
+  <div class="note">Estos juegos quedaron guardados en este celular. Funcionan sin internet y tu progreso se guarda acá.</div>
+  <div class="list" id="list"></div>
+  <p class="online" id="online">Tenés internet: <a href="/mis-compras">ir a Mis compras</a></p>
+</main>
+<div id="game"><div id="bar"><button id="back">‹ Volver</button><span id="gt"></span><button id="fs">⛶</button></div></div>
+<script>
+// Solo números (nada de texto ni código), máximo 20 datos: igual que en /jugar
+function cleanSave(o){if(!o||typeof o!=="object"||Array.isArray(o))return null;const out={};let n=0;for(const[k,v]of Object.entries(o)){if(k==="game")continue;if(!/^[A-Za-z_][A-Za-z0-9_]{0,30}$/.test(k)||typeof v!=="number"||!isFinite(v))continue;out[k]=v;if(++n>=20)break}return n?out:null}
+function db(){return new Promise((res,rej)=>{const r=indexedDB.open("riftea-offline",1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("games"))d.createObjectStore("games",{keyPath:"key"})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function all(){const d=await db();return new Promise((res,rej)=>{const q=d.transaction("games").objectStore("games").getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error)})}
+async function del(key){const d=await db();return new Promise(res=>{const tx=d.transaction("games","readwrite");tx.objectStore("games").delete(key);tx.oncomplete=res})}
+let frame=null,cur=null
+function play(g){
+  cur=g;const box=document.getElementById("game");document.getElementById("gt").textContent="🎮 "+(g.title||"Juego")
+  let html=g.html;const sk="juego:"+g.userId+":"+g.productId
+  if(html.includes("/*RESTORE*/")){let s=null;try{s=cleanSave(JSON.parse(localStorage.getItem(sk)||"null"))}catch(e){}if(s)html=html.replace("/*RESTORE*/","try{restore("+JSON.stringify(s)+")}catch(e){}")}
+  frame=document.createElement("iframe");frame.setAttribute("sandbox","allow-scripts");frame.setAttribute("allow","autoplay; fullscreen; accelerometer *; gyroscope *; magnetometer *");frame.srcdoc=html
+  box.appendChild(frame);box.classList.add("on")
+}
+function close(){const box=document.getElementById("game");if(frame){frame.remove();frame=null}box.classList.remove("on");cur=null}
+document.getElementById("back").onclick=close
+document.getElementById("fs").onclick=()=>{const el=document.getElementById("game");if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else(el.requestFullscreen||el.webkitRequestFullscreen)?.call(el)}
+addEventListener("message",e=>{if(!frame||e.source!==frame.contentWindow||!cur)return;const d=cleanSave(e.data);if(!d)return;try{localStorage.setItem("juego:"+cur.userId+":"+cur.productId,JSON.stringify(d))}catch(x){}})
+const num=v=>isFinite(v)?Math.round(v*100)/100:null;let last=0
+addEventListener("deviceorientation",e=>frame?.contentWindow?.postMessage({riftea:"orientation",alpha:num(e.alpha),beta:num(e.beta),gamma:num(e.gamma)},"*"))
+addEventListener("devicemotion",e=>{const n=performance.now();if(n-last<30)return;last=n;const a=e.accelerationIncludingGravity||{};frame?.contentWindow?.postMessage({riftea:"motion",x:num(a.x),y:num(a.y),z:num(a.z)},"*")})
+async function render(){
+  const list=document.getElementById("list");list.innerHTML=""
+  let games=[];try{games=await all()}catch(e){}
+  games.sort((a,b)=>(b.savedAt||0)-(a.savedAt||0))
+  if(!games.length){list.innerHTML='<p class="empty">Todavía no guardaste juegos en este celular.<br>Abrí un juego comprado con internet y tocá <b>📲 Sin conexión</b>.</p>';return}
+  for(const g of games){
+    const c=document.createElement("div");c.className="card"
+    const t=document.createElement("div");t.className="t";t.textContent=g.title||"Juego"
+    const s=document.createElement("small");s.textContent="Guardado el "+new Date(g.savedAt).toLocaleDateString("es-AR");t.appendChild(s)
+    const p=document.createElement("button");p.className="play";p.textContent="▶ Jugar";p.onclick=()=>play(g)
+    const d=document.createElement("button");d.className="del";d.textContent="🗑";d.title="Borrar de este celular";d.onclick=async()=>{if(confirm("¿Borrar "+(g.title||"el juego")+" de este celular? Lo podés volver a guardar con internet.")){await del(g.key);render()}}
+    c.append(t,p,d);list.appendChild(c)
+  }
+}
+render()
+if(navigator.onLine)document.getElementById("online").style.display="block"
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{})
+</script>
+</body>
+</html>
