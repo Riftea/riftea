@@ -76,14 +76,17 @@ export default function ActividadPage() {
               <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-sm bg-violet-500" /> Nuevos</span>
             </div>
           </div>
-          <div className="flex h-40 items-end gap-1.5">
+          <div className="flex h-40 items-end gap-0.5 sm:gap-1.5">
             {(data?.series || []).map((d) => (
-              <div key={d.day} className="flex flex-1 flex-col items-center gap-1" title={`${dayLabel(d.day)}: ${d.active} entraron, ${d.new} nuevos`}>
+              <div key={d.day} className="flex min-w-0 flex-1 flex-col items-center gap-1" title={`${dayLabel(d.day)}: ${d.active} entraron, ${d.new} nuevos`}>
                 <div className="flex h-32 w-full items-end justify-center gap-0.5">
                   <div className="w-1/2 rounded-t bg-orange-500" style={{ height: `${(d.active / max) * 100}%` }} />
                   <div className="w-1/2 rounded-t bg-violet-500" style={{ height: `${(d.new / max) * 100}%` }} />
                 </div>
-                <div className="text-[10px] text-muted whitespace-nowrap">{dayLabel(d.day)}</div>
+                <div className="text-[10px] text-muted whitespace-nowrap">
+                  <span className="sm:hidden">{Number(d.day.slice(8, 10))}</span>
+                  <span className="hidden sm:inline">{dayLabel(d.day)}</span>
+                </div>
               </div>
             ))}
           </div>
