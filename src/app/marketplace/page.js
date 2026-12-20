@@ -226,13 +226,9 @@ function MarketplaceContent() {
         {/* Encabezado */}
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-orange-500/10 px-3 py-1 text-xs font-semibold text-orange-600 dark:text-orange-400">
-              <Icon name="ticket" className="w-3.5 h-3.5" />
-              {ticketPrice ? `1 ticket de regalo cada ${formatARS(ticketPrice * 100)}` : "Tickets de regalo con cada compra"}
-            </div>
             <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight">Contenido digital</h1>
             <p className="mt-1.5 text-muted max-w-xl">
-              Cursos, libros, actividades y más. Lo comprás una vez, es tuyo para siempre, y suma tickets para los sorteos.
+              Cursos, libros, juegos, actividades y más. Lo comprás una vez y es tuyo para siempre.
             </p>
           </div>
 
@@ -417,11 +413,7 @@ function MarketplaceContent() {
                     )}
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <span className="text-lg font-bold tabular-nums">{formatARS(p.priceCents)}</span>
-                      {tk > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                          <Icon name="ticket" className="w-3 h-3" /> {tk}
-                        </span>
-                      )}
+
                     </div>
 
                     <div className="mt-3 flex items-center gap-2">
@@ -440,14 +432,6 @@ function MarketplaceContent() {
                           >
                             <Icon name="download" className="w-4 h-4" /> Descargar
                           </Link>
-                          <button
-                            onClick={() => addToCart(p)}
-                            title="Comprar otra vez (más tickets)"
-                            className="rounded-xl bg-hover hover:bg-black/10 dark:hover:bg-white/10 px-2.5 py-2"
-                            aria-label="Comprar otra vez"
-                          >
-                            <Icon name="plus" className="w-4 h-4" />
-                          </button>
                         </>
                       ) : (
                         <button

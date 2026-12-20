@@ -200,11 +200,6 @@ export default function MarketplaceProductDetailPage() {
               <div className="rounded-2xl border border-line bg-card p-5 space-y-4">
                 <div className="flex items-end justify-between gap-3">
                   <div className="text-3xl font-extrabold tabular-nums">{formatARS(p.priceCents)}</div>
-                  {tickets > 0 && (
-                    <div className="rounded-full bg-amber-400/20 text-amber-800 dark:text-amber-200 text-sm font-semibold px-3 py-1">
-                      🎟 {tickets} {tickets === 1 ? "ticket" : "tickets"} de regalo
-                    </div>
-                  )}
                 </div>
 
                 {isMine ? (
@@ -245,14 +240,9 @@ export default function MarketplaceProductDetailPage() {
                         🎮 Jugar
                       </Link>
                     )}
-                    <div className="grid sm:grid-cols-2 gap-2">
-                      <Link href="/mis-compras" className="text-center px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-bold">
-                        ⬇ Descargar
-                      </Link>
-                      <button onClick={onAdd} className="px-4 py-3 rounded-xl bg-hover hover:bg-hover font-semibold">
-                        Comprar otra vez (+🎟)
-                      </button>
-                    </div>
+                    <Link href="/mis-compras" className="block text-center px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-bold">
+                      ⬇ Descargar
+                    </Link>
                   </div>
                 ) : p.isActive === false ? (
                   <p className="rounded-xl bg-hover px-4 py-3 text-sm text-muted">
@@ -398,11 +388,6 @@ export default function MarketplaceProductDetailPage() {
                 </dl>
               </div>
 
-              {tickets > 0 && (
-                <p className="text-sm text-muted">
-                  Los tickets de regalo te llegan al acreditarse el pago y sirven para cualquier sorteo de Riftea.
-                </p>
-              )}
             </div>
           </div>
         )}
