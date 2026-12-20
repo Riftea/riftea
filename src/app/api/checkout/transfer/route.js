@@ -5,7 +5,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { resolveReferrerId } from "@/services/referral.service";
 import { productRuleError, productBuyableError } from "@/lib/product-rules";
-import { checkoutMethod, pickUniqueCents } from "@/services/transfer.service";
+import { checkoutMethod, pickUniqueCents, lockTransferAmount } from "@/services/transfer.service";
 
 export async function POST(req) {
   const session = await getServerSession(authOptions);
@@ -37,9 +37,10 @@ export async function POST(req) {
   const lines = products.map((product) => ({ product, qty: wanted.get(product.id) }));
   const amountCents = lines.reduce((s, l) => s + l.product.priceCents * l.qty, 0);
   const referrerId = await resolveReferrerId(req, userId).catch(() => null);
-  const cents = await pickUniqueCents(amountCents);
-
-  const purchase = await prisma.purchase.create({
+  const purchase = await prisma.$transaction(async (tx) => {
+    await lockTransferAmount(tx, amountCents);
+    const cents = await pickUniqueCents(amountCents, tx);
+    return tx.purchase.create({
     data: {
       userId,
       referrerId,
@@ -53,6 +54,7 @@ export async function POST(req) {
       },
     },
     select: { id: true },
+    });
   });
   return Response.json({ ok: true, purchaseId: purchase.id });
 }

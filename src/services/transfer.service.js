@@ -29,10 +29,16 @@ export const transferAmountCents = (p) => (Number(p.amount) || 0) + transferCent
 export const transferExpiresAt = (p) => new Date(new Date(p.createdAt).getTime() + TRANSFER_HOURS * 3600 * 1000);
 
 /** Centavos (1-99) que no use otro pedido pendiente del mismo monto. */
-export async function pickUniqueCents(amountCents) {
+// Usar dentro de una transacción con lockTransferAmount para que dos compras no tomen los mismos centavos.
+// Los avisados ("Ya transferí") siguen reservados aunque pasen las 48 h, hasta que se aprueben o rechacen.
+export async function pickUniqueCents(amountCents, db = prisma) {
   const since = new Date(Date.now() - TRANSFER_HOURS * 3600 * 1000);
-  const rows = await prisma.purchase.findMany({
-    where: { status: "pending", amount: amountCents, paymentMethod: { in: ["transfer", "transfer_sent"] }, createdAt: { gte: since } },
+  const rows = await db.purchase.findMany({
+    where: {
+      status: "pending",
+      amount: amountCents,
+      OR: [{ paymentMethod: "transfer_sent" }, { paymentMethod: "transfer", createdAt: { gte: since } }],
+    },
     select: { paymentId: true },
   });
   const used = new Set(rows.map((r) => transferCents(r.paymentId)));
@@ -40,6 +46,11 @@ export async function pickUniqueCents(amountCents) {
   for (let c = 1; c <= 99; c++) if (!used.has(c)) free.push(c);
   if (!free.length) return Math.floor(Math.random() * 99) + 1;
   return free[Math.floor(Math.random() * free.length)];
+}
+
+/** Bloqueo por monto (dentro de una transacción) mientras se eligen los centavos. */
+export async function lockTransferAmount(tx, amountCents) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"transfer:" + amountCents}))`;
 }
 
 /** Vence los pedidos por transferencia que no avisaron el pago en 48 h. */

@@ -409,9 +409,9 @@ export async function PUT(request) {
             { status: 400 }
           );
         }
-        if (!isRaffleOwner && role !== 'ADMIN' && role !== 'SUPERADMIN') {
+        if (role !== 'SUPERADMIN') {
           return NextResponse.json(
-            { error: 'Solo el dueño de la rifa o administradores pueden procesar reembolsos', code: 'FORBIDDEN' },
+            { error: 'Solo el superadmin puede procesar reembolsos', code: 'FORBIDDEN' },
             { status: 403 }
           );
         }
@@ -419,6 +419,11 @@ export async function PUT(request) {
         break;
 
       case 'complete':
+        // Completar una compra entrega acceso y cuenta como venta: solo el superadmin, y nunca las de transferencia
+        // (esas se aprueban desde Pagos por confirmar).
+        if (role !== 'SUPERADMIN' || ['transfer', 'transfer_sent'].includes(existingPurchase.paymentMethod)) {
+          return NextResponse.json({ error: 'No tienes permisos para completar esta compra', code: 'FORBIDDEN' }, { status: 403 });
+        }
         if (existingPurchase.status !== 'pending') {
           return NextResponse.json(
             { error: 'Solo se pueden completar compras pendientes', code: 'INVALID_STATUS' },

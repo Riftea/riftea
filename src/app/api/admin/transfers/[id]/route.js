@@ -17,9 +17,19 @@ export async function POST(req, { params }) {
   if (!p || !isTransfer(p)) return Response.json({ ok: false, error: "No encontrado" }, { status: 404 });
 
   if (action === "approve") {
-    if (!["pending", "expired"].includes(p.status)) return Response.json({ ok: false, error: "Ya no está pendiente" }, { status: 409 });
-    if (p.status === "expired") await prisma.purchase.update({ where: { id }, data: { status: "pending" } });
-    const r = await settlePurchase({ purchaseId: id, statusMapped: "approved", meta: { paymentMethod: "transfer", paymentId: p.paymentId } });
+    // Reserva atómica: si a la vez alguien la rechaza, solo una de las dos acciones gana
+    const claim = await prisma.purchase.updateMany({
+      where: { id, status: { in: ["pending", "expired"] } },
+      data: { status: "approving" },
+    });
+    if (claim.count !== 1) return Response.json({ ok: false, error: "Ya no está pendiente" }, { status: 409 });
+    let r;
+    try {
+      r = await settlePurchase({ purchaseId: id, statusMapped: "approved", meta: { paymentMethod: "transfer", paymentId: p.paymentId } });
+    } catch (e) {
+      await prisma.purchase.updateMany({ where: { id, status: "approving" }, data: { status: "pending" } }).catch(() => {});
+      throw e;
+    }
     if (r.justApproved) {
       await prisma.notification.create({
         data: {
@@ -39,8 +49,11 @@ export async function POST(req, { params }) {
   }
 
   if (action === "reject") {
-    if (p.status !== "pending" && p.status !== "expired") return Response.json({ ok: false, error: "Ya no está pendiente" }, { status: 409 });
-    await prisma.purchase.update({ where: { id }, data: { status: "rejected" } });
+    const done = await prisma.purchase.updateMany({
+      where: { id, status: { in: ["pending", "expired"] } },
+      data: { status: "rejected" },
+    });
+    if (done.count !== 1) return Response.json({ ok: false, error: "Ya no está pendiente" }, { status: 409 });
     await prisma.notification.create({
       data: {
         userId: p.userId,

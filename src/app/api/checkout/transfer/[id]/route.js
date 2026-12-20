@@ -49,8 +49,12 @@ export async function POST(_req, { params }) {
   const p = await load(String((await params)?.id || ""), session.user.id);
   if (!p) return Response.json({ ok: false, error: "No encontrado" }, { status: 404 });
   if (p.status !== "pending") return Response.json({ ok: false, error: "Este pedido ya no está pendiente" }, { status: 409 });
-  if (p.paymentMethod === "transfer_sent") return Response.json({ ok: true });
-  await prisma.purchase.update({ where: { id: p.id }, data: { paymentMethod: "transfer_sent" } });
+  // Solo el pedido que realmente lo cambia avisa (toques repetidos o simultáneos no duplican el aviso)
+  const changed = await prisma.purchase.updateMany({
+    where: { id: p.id, status: "pending", paymentMethod: "transfer" },
+    data: { paymentMethod: "transfer_sent" },
+  });
+  if (changed.count !== 1) return Response.json({ ok: true });
   const amount = (transferAmountCents(p) / 100).toLocaleString("es-AR", { minimumFractionDigits: 2 });
   await notifySuperadmins({
     title: "💸 Transferencia para confirmar",
