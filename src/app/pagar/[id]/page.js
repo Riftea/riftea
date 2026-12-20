@@ -103,7 +103,7 @@ export default function PagarPage() {
                 Transferí <b>exactamente</b> este monto (con los centavos): así reconocemos tu pago.
               </p>
               <CopyRow label="Monto exacto" value={fmt(d.amountCents)} big />
-              <CopyRow label="Alias" value={d.alias} />
+              <CopyRow label={/^\d{22}$/.test(d.alias || "") ? "CVU / CBU" : "Alias"} value={d.alias} />
               {d.holder && <div className="px-1 text-sm text-muted">A nombre de <b className="text-fg">{d.holder}</b>{d.bank ? ` · ${d.bank}` : ""}</div>}
               <div className="px-1 text-sm text-muted">Pedido <b className="text-fg">{d.code}</b> (si podés, ponelo en el concepto)</div>
             </div>
