@@ -91,7 +91,7 @@ export default function GiftAccessPanel({ productId }) {
           <p className="text-xs text-muted">
             Lo desbloquea gratis para probarlo. No cuenta como venta: no le suma ganancias al creador ni da tickets.
           </p>
-          <form onSubmit={give} className="relative flex gap-2">
+          <form onSubmit={give} className="flex gap-2">
             <input
               type="text"
               inputMode="email"
@@ -108,8 +108,16 @@ export default function GiftAccessPanel({ productId }) {
               autoComplete="off"
               className="min-w-0 flex-1 rounded-lg border border-line bg-card px-3 py-2 text-sm"
             />
+
+            <button
+              disabled={busy}
+              className="shrink-0 rounded-lg bg-violet-600 px-3 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-60"
+            >
+              {busy ? "…" : "Desbloquear"}
+            </button>
+          </form>
             {showList && matches.length > 0 && (
-              <ul className="absolute left-0 right-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-xl border border-line bg-card shadow-2xl">
+              <ul className="max-h-64 overflow-y-auto rounded-xl border border-line bg-white text-zinc-900 shadow-lg dark:bg-zinc-900 dark:text-white">
                 {matches.map((u) => (
                   <li key={u.id}>
                     <button
@@ -119,26 +127,19 @@ export default function GiftAccessPanel({ productId }) {
                         setEmail(u.email || "");
                         setShowList(false);
                       }}
-                      className="block w-full border-b border-line px-3 py-2 text-left last:border-b-0 hover:bg-hover"
+                      className="block w-full border-b border-line px-3 py-2 text-left last:border-b-0 hover:bg-violet-500/15"
                     >
-                      <span className="block text-sm font-semibold text-fg">{u.name || "(sin nombre)"}</span>
+                      <span className="block text-sm font-semibold ">{u.name || "(sin nombre)"}</span>
                       <span className="block truncate text-xs text-muted">{u.email}</span>
                     </button>
                   </li>
                 ))}
               </ul>
             )}
-            <button
-              disabled={busy}
-              className="shrink-0 rounded-lg bg-violet-600 px-3 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-60"
-            >
-              {busy ? "…" : "Desbloquear"}
-            </button>
-          </form>
           {msg && (
             <p className={`text-xs ${msg.ok ? "text-emerald-800 dark:text-emerald-200" : "text-red-700 dark:text-red-300"}`}>{msg.text}</p>
           )}
-          {list && list.length > 0 && (
+          {list && list.length > 0 && !(showList && matches.length > 0) && (
             <ul className="space-y-1 text-xs">
               {list.map((it) => (
                 <li key={it.purchaseId} className="flex items-center justify-between gap-2 rounded-lg bg-card px-2 py-1.5">
