@@ -268,7 +268,7 @@ export async function buildStoryImage({ url, raffle, product, title, kicker = "V
     ctx.fill();
     ctx.fillStyle = "#1c1917";
     ctx.fillText(priceTxt, tx + 28, y + 2);
-    if (product.tickets > 0) {
+    if (false && product.tickets > 0) { // los tickets de regalo son sorpresa
       ctx.fillStyle = "#7c3aed";
       ctx.font = `800 34px ${FONT}`;
       ctx.fillText(`+ ${product.tickets} ticket${product.tickets > 1 ? "s" : ""}`, tx + pw + 24, y - 16);

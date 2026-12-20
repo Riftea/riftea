@@ -44,7 +44,7 @@ export default function ShareButton({ raffle, product, title: titleProp, text: t
   const text = useMemo(() => {
     if (textProp) return textProp;
     if (product) {
-      const extra = product.tickets > 0 ? ` y trae ${product.tickets} ticket${product.tickets > 1 ? "s" : ""} para sorteos` : "";
+      const extra = ""; // los tickets de regalo son sorpresa
       return `Mirá "${title}" en Riftea: se descarga al instante${extra}.`;
     }
     const progreso = max ? ` (quedan ${Math.max(0, max - applied)} lugares)` : "";

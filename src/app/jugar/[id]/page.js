@@ -6,7 +6,7 @@
 // al abrir, si el juego trae el marcador /*RESTORE*/, se le pasa lo guardado con restore({...}).
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import RateBox from "@/components/products/RateBox";
 import { saveOfflineGame } from "@/lib/offline-games";
@@ -38,6 +38,11 @@ function Jugar() {
   const back = useSearchParams().get("from") || "/mis-compras";
   const safeBack = back.startsWith("/") && !back.startsWith("//") ? back : "/mis-compras";
   const { data: session, status } = useSession();
+  const router = useRouter();
+  // Sin sesión: a la ficha del juego (ahí puede comprarlo o iniciar sesión)
+  useEffect(() => {
+    if (status === "unauthenticated") router.replace(`/marketplace/${id}`);
+  }, [status, id, router]);
   const userId = session?.user?.id || null;
   const frameRef = useRef(null);
   const wrapRef = useRef(null);
@@ -87,6 +92,10 @@ function Jugar() {
       try {
         const r = await fetch(`/api/play/${id}`, { cache: "no-store" });
         const j = await r.json().catch(() => ({}));
+        if (r.status === 401 || r.status === 403) {
+          router.replace(`/marketplace/${id}`); // no lo tiene: a la ficha para comprarlo
+          return;
+        }
         if (!r.ok || !j.ok) throw new Error(j.error || "No se pudo abrir el juego");
         if (alive) setGame({ title: j.title, html: j.html });
       } catch (e) {
@@ -96,7 +105,7 @@ function Jugar() {
     return () => {
       alive = false;
     };
-  }, [id, status]);
+  }, [id, status, router]);
 
   // Guardar lo que manda el juego
   useEffect(() => {

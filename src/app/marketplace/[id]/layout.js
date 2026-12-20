@@ -7,7 +7,7 @@ export async function generateMetadata({ params }) {
   const p = await getProductShareData(id);
   if (!p) return {};
   const title = `${p.kind}: ${p.title}`;
-  const extra = p.tickets > 0 ? ` · trae ${p.tickets} ticket${p.tickets > 1 ? "s" : ""} para sorteos` : "";
+  const extra = ""; // los tickets de regalo son sorpresa: no se anuncian al compartir
   const base = p.description ? p.description.slice(0, 120) + (p.description.length > 120 ? "…" : "") : "Descargalo al instante en Riftea.";
   const description = `${money(p.price)}${extra}. ${base}`;
   return {

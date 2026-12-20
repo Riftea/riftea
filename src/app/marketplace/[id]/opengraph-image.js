@@ -137,7 +137,7 @@ export default async function Image({ params }) {
                   >
                     {p.price > 0 ? money(p.price) : "GRATIS"}
                   </div>
-                  {p.tickets > 0 ? (
+                  {false && p.tickets > 0 ? (
                     <div style={{ display: "flex", flexDirection: "column", fontSize: 22, lineHeight: 1.2, color: "#71717a" }}>
                       <span style={{ fontWeight: 700, color: "#7c3aed" }}>+ {p.tickets} ticket{p.tickets > 1 ? "s" : ""}</span>
                       <span>para sorteos</span>
