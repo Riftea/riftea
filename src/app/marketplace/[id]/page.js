@@ -46,7 +46,7 @@ export default function MarketplaceProductDetailPage() {
     }, 5000);
     return () => clearInterval(t);
   }, [waiting]);
-  const { ticketPrice } = useRaffleConfig();
+  const { boughtTicketPrice: ticketPrice } = useRaffleConfig(); // 1 ticket = 5 chances
   const owned = useOwnedProducts();
   const { lines } = useCart();
 

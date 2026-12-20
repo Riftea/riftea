@@ -40,7 +40,7 @@ function PublicarProductoForm() {
   const editId = sp.get("id");
   const tipoParam = String(sp.get("tipo") || "").toUpperCase();
   const { data: session, status } = useSession();
-  const { ticketPrice } = useRaffleConfig();
+  const { boughtTicketPrice: ticketPrice } = useRaffleConfig(); // 1 ticket = 5 chances
 
   const [type, setType] = useState(() => (PRODUCT_TYPES.some((t) => t.value === tipoParam) ? tipoParam : "PDF_COURSE"));
   // Paso 1: elegir qué vas a publicar (salvo que ya venga elegido, se esté editando o haya borrador)

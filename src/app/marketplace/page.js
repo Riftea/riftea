@@ -54,7 +54,7 @@ function MarketplaceContent() {
   });
 
   const isSuper = String(session?.user?.role || "").toUpperCase() === "SUPERADMIN";
-  const { ticketPrice } = useRaffleConfig();
+  const { boughtTicketPrice: ticketPrice } = useRaffleConfig(); // 1 ticket = 5 chances
   const owned = useOwnedProducts();
   const ticketCents = ticketPrice ? ticketPrice * 100 : null;
   const ticketsFor = (cents) => (ticketCents ? Math.floor(cents / ticketCents) : null);
