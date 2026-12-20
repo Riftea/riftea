@@ -44,7 +44,7 @@ export async function pickUniqueCents(amountCents, db = prisma) {
   const used = new Set(rows.map((r) => transferCents(r.paymentId)));
   const free = [];
   for (let c = 1; c <= 99; c++) if (!used.has(c)) free.push(c);
-  if (!free.length) return Math.floor(Math.random() * 99) + 1;
+  if (!free.length) return null; // los 99 centavos ocupados: hay que esperar
   return free[Math.floor(Math.random() * free.length)];
 }
 

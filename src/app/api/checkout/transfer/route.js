@@ -40,6 +40,7 @@ export async function POST(req) {
   const purchase = await prisma.$transaction(async (tx) => {
     await lockTransferAmount(tx, amountCents);
     const cents = await pickUniqueCents(amountCents, tx);
+    if (cents == null) return null;
     return tx.purchase.create({
     data: {
       userId,
@@ -56,5 +57,8 @@ export async function POST(req) {
     select: { id: true },
     });
   });
+  if (!purchase) {
+    return Response.json({ error: "Hay muchos pedidos pendientes de ese monto. Probá de nuevo en un rato." }, { status: 409 });
+  }
   return Response.json({ ok: true, purchaseId: purchase.id });
 }
