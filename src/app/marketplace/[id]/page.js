@@ -2,7 +2,7 @@
 // Ficha del producto digital: tapa, detalles, vendedor, comprar ahora / agregar al carrito y compartir.
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { useSession, signIn } from "next-auth/react";
@@ -119,7 +119,7 @@ export default function MarketplaceProductDetailPage() {
   return (
     <div className="min-h-screen bg-app app-glow text-fg">
       <div className="max-w-5xl mx-auto px-4 pt-6 pb-32 space-y-6">
-        <Link href="/marketplace" className="inline-block text-sm text-muted hover:text-fg">← Volver al marketplace</Link>
+        <BackButton type={p?.type} />
 
         {loading && <div className="rounded-xl border border-line bg-card p-6">Cargando…</div>}
         {err && <div className="rounded-xl bg-red-500/15 border border-red-400/30 p-4 text-red-900 dark:text-red-100">{err}</div>}
@@ -395,6 +395,35 @@ export default function MarketplaceProductDetailPage() {
       </div>
 
       <CartBar />
+    </div>
+  );
+}
+
+// Botón para volver a elegir: fijo arriba al bajar, bien visible. Si vino del marketplace, vuelve atrás
+// (mantiene filtros y donde estaba); si entró por un link compartido, va al marketplace de ese tipo.
+function BackButton({ type }) {
+  const router = useRouter();
+  const label = type === "GAME" ? "Ver más juegos" : ["EBOOK", "KIDS_BOOK", "PDF_COURSE"].includes(type) ? "Ver más libros" : "Ver más contenido";
+  const href = type && type !== "TICKET" ? `/marketplace?type=${type}` : "/marketplace";
+  function go(e) {
+    try {
+      const ref = document.referrer ? new URL(document.referrer) : null;
+      if (ref && ref.origin === window.location.origin && ref.pathname === "/marketplace" && window.history.length > 1) {
+        e.preventDefault();
+        router.back();
+      }
+    } catch {}
+  }
+  return (
+    <div className="sticky top-[84px] z-30 -mt-2">
+      <Link
+        href={href}
+        onClick={go}
+        className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-4 py-2.5 text-sm font-extrabold text-white shadow-lg shadow-orange-500/30 ring-2 ring-white/70 hover:bg-orange-600 dark:ring-black/30"
+      >
+        <span className="text-lg leading-none">←</span>
+        {label}
+      </Link>
     </div>
   );
 }
