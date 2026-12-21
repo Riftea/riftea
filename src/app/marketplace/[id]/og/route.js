@@ -45,6 +45,9 @@ export async function GET(req, ctx) {
   try {
     return await render(req, ctx);
   } catch (e) {
+    if (new URL(req.url).searchParams.get("debug") === "1") {
+      return new Response(`OG error: ${String(e?.stack || e?.message || e).slice(0, 1500)}`, { status: 500, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+    }
     // Que nunca quede sin imagen: si algo falla, la tapa sola (o el logo)
     console.error("[og] fallo:", e?.message || e);
     try {
@@ -67,13 +70,25 @@ export async function GET(req, ctx) {
   }
 }
 
-async function render(_req, { params }) {
+// Archivos del sitio: primero del disco; si el deploy no los incluyó, desde la web pública del propio sitio
+async function asset(req, diskPath, publicPath) {
+  try {
+    return await readFile(diskPath);
+  } catch {}
+  try {
+    const r = await fetch(new URL(publicPath, req.url), { cache: "force-cache" });
+    if (r.ok) return Buffer.from(await r.arrayBuffer());
+  } catch {}
+  return null;
+}
+
+async function render(req, { params }) {
   const { id } = await params;
   const [p, bold, regular, iconSvg] = await Promise.all([
     getProductShareData(id),
-    readFile(join(FONTS, "Geist-Bold.ttf")).catch(() => null),
-    readFile(join(FONTS, "Geist-Regular.ttf")).catch(() => null),
-    readFile(join(process.cwd(), "public/brand/riftea-icon.svg")).catch(() => null),
+    asset(req, join(FONTS, "Geist-Bold.ttf"), "/fonts/Geist-Bold.ttf"),
+    asset(req, join(FONTS, "Geist-Regular.ttf"), "/fonts/Geist-Regular.ttf"),
+    asset(req, join(process.cwd(), "public/brand/riftea-icon.svg"), "/brand/riftea-icon.svg"),
   ]);
   const icon = iconSvg ? toDataUrl(iconSvg, "image/svg+xml") : null;
   const raw = p ? await loadBuffer(p.coverUrl) : null;
@@ -201,10 +216,15 @@ async function render(_req, { params }) {
     ),
     {
       ...size,
-      fonts: [
-        bold && { name: "Geist", data: bold, weight: 700, style: "normal" },
-        regular && { name: "Geist", data: regular, weight: 400, style: "normal" },
-      ].filter(Boolean),
+      // Sin fuentes propias, next/og usa la suya (pasar una lista vacía rompe la imagen)
+      ...(bold || regular
+        ? {
+            fonts: [
+              bold && { name: "Geist", data: bold, weight: 700, style: "normal" },
+              regular && { name: "Geist", data: regular, weight: 400, style: "normal" },
+            ].filter(Boolean),
+          }
+        : {}),
     }
   );
   const jpg = await sharp(Buffer.from(await img.arrayBuffer())).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
