@@ -4,6 +4,8 @@ const nextConfig = {
   outputFileTracingIncludes: {
     '/sorteo/[id]/opengraph-image': ['./src/assets/fonts/**', './public/brand/riftea-icon.svg'],
     '/marketplace/[id]/og': ['./src/assets/fonts/**', './public/brand/riftea-icon.svg'],
+    '/marketplace/[id]/og/route': ['./src/assets/fonts/**', './public/brand/riftea-icon.svg'],
+    '/marketplace/**': ['./src/assets/fonts/**', './public/brand/riftea-icon.svg'],
   },
   // La dirección oficial es www.riftea.com: quien entre por riftea.vercel.app va ahí
   // (si no, el inicio de sesión con Google falla porque vuelve a otra dirección).

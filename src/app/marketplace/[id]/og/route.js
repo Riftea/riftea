@@ -41,12 +41,31 @@ async function coverCard(buf) {
   return toDataUrl(png);
 }
 
-export async function GET(_req, { params }) {
+export async function GET(req, ctx) {
+  try {
+    return await render(req, ctx);
+  } catch (e) {
+    // Que nunca quede sin imagen: si algo falla, la tapa sola (o el logo)
+    console.error("[og] fallo:", e?.message || e);
+    try {
+      const { id } = await ctx.params;
+      const p = await getProductShareData(id);
+      const raw = p ? await loadBuffer(p.coverUrl) : null;
+      if (raw) {
+        const jpg = await sharp(raw).resize(1200, 630, { fit: "contain", background: "#ffffff" }).jpeg({ quality: 84 }).toBuffer();
+        return new Response(jpg, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=300, s-maxage=600" } });
+      }
+    } catch {}
+    return Response.redirect(new URL("/icon-512.png", req.url), 302);
+  }
+}
+
+async function render(_req, { params }) {
   const { id } = await params;
   const [p, bold, regular, iconSvg] = await Promise.all([
     getProductShareData(id),
-    readFile(join(FONTS, "Geist-Bold.ttf")),
-    readFile(join(FONTS, "Geist-Regular.ttf")),
+    readFile(join(FONTS, "Geist-Bold.ttf")).catch(() => null),
+    readFile(join(FONTS, "Geist-Regular.ttf")).catch(() => null),
     readFile(join(process.cwd(), "public/brand/riftea-icon.svg")).catch(() => null),
   ]);
   const icon = iconSvg ? toDataUrl(iconSvg, "image/svg+xml") : null;
@@ -176,9 +195,9 @@ export async function GET(_req, { params }) {
     {
       ...size,
       fonts: [
-        { name: "Geist", data: bold, weight: 700, style: "normal" },
-        { name: "Geist", data: regular, weight: 400, style: "normal" },
-      ],
+        bold && { name: "Geist", data: bold, weight: 700, style: "normal" },
+        regular && { name: "Geist", data: regular, weight: 400, style: "normal" },
+      ].filter(Boolean),
     }
   );
   const jpg = await sharp(Buffer.from(await img.arrayBuffer())).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
