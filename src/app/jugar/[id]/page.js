@@ -25,6 +25,25 @@ function cleanSave(obj) {
   return n ? out : null;
 }
 
+// Se agrega al principio de cada juego: cuando la persona cambia de app o bloquea el celu, el juego
+// queda en silencio (pausa todos los AudioContext y los <audio>/<video>) y al volver sigue sonando.
+// Funciona con cualquier juego, sin que el creador tenga que programarlo.
+const AUDIO_GUARD = `<script>(function(){
+var ctxs=[],paused=[],AC=window.AudioContext||window.webkitAudioContext;
+if(AC){var W=function(){var c=new (Function.prototype.bind.apply(AC,[null].concat([].slice.call(arguments))))();ctxs.push(c);return c};
+W.prototype=AC.prototype;try{Object.setPrototypeOf(W,AC)}catch(e){}
+window.AudioContext=W;if(window.webkitAudioContext)window.webkitAudioContext=W;}
+var media=[],play=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){if(media.indexOf(this)<0)media.push(this);if(document.hidden)return Promise.resolve();return play.apply(this,arguments)};
+function hide(){ctxs.forEach(function(c){if(c.state==="running"){c.__rf=1;c.suspend()}});
+paused=media.concat([].slice.call(document.querySelectorAll("audio,video"))).filter(function(m){return !m.paused});
+paused.forEach(function(m){m.pause()})}
+function show(){ctxs.forEach(function(c){if(c.__rf){c.__rf=0;c.resume()}});paused.forEach(function(m){play.call(m).catch(function(){})});paused=[]}
+document.addEventListener("visibilitychange",function(){document.hidden?hide():show()});
+window.addEventListener("pagehide",hide);
+window.addEventListener("message",function(e){var d=e.data;if(d&&d.riftea==="pause")hide();if(d&&d.riftea==="resume")show()});
+})();<\/script>`;
+
 export default function JugarPage() {
   return (
     <Suspense fallback={null}>
@@ -41,7 +60,7 @@ function Jugar() {
   const router = useRouter();
   // Sin sesión: a la ficha del juego (ahí puede comprarlo o iniciar sesión)
   useEffect(() => {
-    if (status === "unauthenticated") router.replace(`/marketplace/${id}`);
+    if (status === "unauthenticated") router.replace(`/marketplace/${id}?login=1`); // muestra "Iniciá sesión para jugar"
   }, [status, id, router]);
   const userId = session?.user?.id || null;
   const frameRef = useRef(null);
@@ -150,7 +169,11 @@ function Jugar() {
   // Código del juego con lo guardado inyectado (solo números, así que es seguro)
   const srcDoc = useMemo(() => {
     if (!game) return "";
+    // El guardián va dentro del <head> (antes del DOCTYPE pondría la página en "modo raro" y cambia el diseño)
     let html = game.html;
+    if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, (m) => m + AUDIO_GUARD);
+    else if (/<!doctype[^>]*>/i.test(html)) html = html.replace(/<!doctype[^>]*>/i, (m) => m + AUDIO_GUARD);
+    else html = AUDIO_GUARD + html;
     if (saveKey && html.includes("/*RESTORE*/")) {
       let saved = null;
       try {
@@ -160,6 +183,13 @@ function Jugar() {
     }
     return html;
   }, [game, saveKey]);
+
+  // Respaldo: también le avisamos al juego cuando la app pasa a segundo plano
+  useEffect(() => {
+    const send = () => frameRef.current?.contentWindow?.postMessage({ riftea: document.hidden ? "pause" : "resume" }, "*");
+    document.addEventListener("visibilitychange", send);
+    return () => document.removeEventListener("visibilitychange", send);
+  }, []);
 
   const fullscreen = () => {
     const el = wrapRef.current;

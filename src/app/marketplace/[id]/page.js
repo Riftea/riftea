@@ -75,6 +75,25 @@ export default function MarketplaceProductDetailPage() {
   const isOwned = p && owned.has(p.id);
   const isMine = p && session?.user?.id && p.sellerId === session.user.id;
   const isSuper = String(session?.user?.role || "").toUpperCase() === "SUPERADMIN";
+  const [loginAsk, setLoginAsk] = useState(null); // "jugar" | "comprar" | "ver": aviso para iniciar sesión
+  const [buyHint, setBuyHint] = useState(false);
+  useEffect(() => {
+    if (status === "unauthenticated" && new URLSearchParams(window.location.search).get("login") === "1") {
+      setLoginAsk(p?.type === "GAME" ? "jugar" : "ver");
+    }
+  }, [status, p?.type]);
+  // Tocar la tapa: si lo tiene, lo abre; si no inició sesión, se lo pide; si no lo tiene, lo lleva a comprar
+  function onCoverTap() {
+    if (!p) return;
+    if (isOwned || isMine) {
+      window.location.href = p.playable ? `/jugar/${p.id}?from=/marketplace/${p.id}` : "/mis-compras";
+      return;
+    }
+    if (status !== "authenticated") return setLoginAsk(p.type === "GAME" ? "jugar" : "ver");
+    setBuyHint(true);
+    document.getElementById("buy-box")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => setBuyHint(false), 4000);
+  }
   const [access, setAccess] = useState(null); // links del superadmin para revisar el contenido
   const [accessBusy, setAccessBusy] = useState(false);
   async function openAccess() {
@@ -100,7 +119,7 @@ export default function MarketplaceProductDetailPage() {
 
   async function buyNow() {
     if (status !== "authenticated") {
-      signIn("google", { callbackUrl: window.location.href });
+      setLoginAsk("comprar");
       return;
     }
     setBusy(true);
@@ -118,6 +137,7 @@ export default function MarketplaceProductDetailPage() {
 
   return (
     <div className="min-h-screen bg-app app-glow text-fg">
+      {loginAsk && <LoginPrompt reason={loginAsk} type={p?.type} onClose={() => setLoginAsk(null)} />}
       <div className="max-w-5xl mx-auto px-4 pt-6 pb-32 space-y-6">
         <BackButton type={p?.type} />
 
@@ -155,7 +175,12 @@ export default function MarketplaceProductDetailPage() {
 
         {p && (
           <div className="grid md:grid-cols-[280px_1fr] gap-8 items-start">
-            <ProductCover product={p} className="w-56 md:w-full mx-auto" />
+            <button type="button" onClick={onCoverTap} className="relative w-56 md:w-full mx-auto block text-left" aria-label={p.type === "GAME" ? "Jugar" : "Ver contenido"}>
+              <ProductCover product={p} className="w-full" />
+              <span className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full bg-black/70 px-4 py-2 text-sm font-extrabold text-white shadow-lg backdrop-blur">
+                {p.type === "GAME" ? "▶ Tocá para jugar" : isOwned || isMine ? "📖 Abrir" : "👀 Ver contenido"}
+              </span>
+            </button>
 
             <div className="space-y-5">
               <div className="space-y-2">
@@ -249,7 +274,12 @@ export default function MarketplaceProductDetailPage() {
                     Este contenido ya no está a la venta. Quienes lo compraron lo siguen teniendo en “Mis compras”.
                   </p>
                 ) : (
-                  <div className="grid sm:grid-cols-2 gap-2">
+                  <div id="buy-box" className={`grid sm:grid-cols-2 gap-2 rounded-2xl transition ${buyHint ? "ring-4 ring-orange-400 ring-offset-4 ring-offset-transparent" : ""}`}>
+                    {buyHint && (
+                      <p className="sm:col-span-2 text-center text-sm font-bold text-orange-700 dark:text-orange-300">
+                        {p.type === "GAME" ? "🎮 Compralo y lo jugás al toque" : "Compralo y lo tenés al toque"}
+                      </p>
+                    )}
                     <button
                       onClick={buyNow}
                       disabled={busy}
@@ -396,6 +426,37 @@ export default function MarketplaceProductDetailPage() {
       </div>
 
       <CartBar />
+    </div>
+  );
+}
+
+// Aviso para iniciar sesión: claro y con un solo botón grande
+function LoginPrompt({ reason, type, onClose }) {
+  const title = reason === "jugar" ? "Iniciá sesión para jugar" : reason === "comprar" ? "Iniciá sesión para comprar" : "Iniciá sesión para verlo";
+  return (
+    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/60 p-4 sm:items-center" onClick={onClose}>
+      <div className="w-full max-w-sm rounded-3xl bg-card p-6 text-center shadow-2xl ring-1 ring-line" onClick={(e) => e.stopPropagation()}>
+        <div className="text-5xl">{type === "GAME" ? "🎮" : "✨"}</div>
+        <h2 className="mt-3 text-2xl font-extrabold">{title}</h2>
+        <p className="mt-2 text-sm text-muted">Entrás con tu cuenta de Google en un toque. Después volvés acá mismo.</p>
+        <button
+          onClick={() => {
+            const u = new URL(window.location.href);
+            u.searchParams.delete("login");
+            signIn("google", { callbackUrl: u.toString() });
+          }}
+          className="mt-5 flex w-full items-center justify-center gap-3 rounded-2xl bg-white px-4 py-3.5 text-base font-bold text-zinc-900 shadow ring-1 ring-zinc-300 hover:bg-zinc-50"
+        >
+          <svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+            <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+            <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+            <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+          </svg>
+          Continuar con Google
+        </button>
+        <button onClick={onClose} className="mt-3 text-sm text-muted hover:text-fg">Ahora no</button>
+      </div>
     </div>
   );
 }
