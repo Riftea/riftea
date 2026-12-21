@@ -53,7 +53,14 @@ export async function GET(req, ctx) {
       const raw = p ? await loadBuffer(p.coverUrl) : null;
       if (raw) {
         const jpg = await sharp(raw).resize(1200, 630, { fit: "contain", background: "#ffffff" }).jpeg({ quality: 84 }).toBuffer();
-        return new Response(jpg, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=300, s-maxage=600" } });
+        return new Response(jpg, {
+          headers: {
+            "Content-Type": "image/jpeg",
+            "Cache-Control": "public, max-age=300, s-maxage=600",
+            // Diagnóstico: el motivo del fallo (sin datos sensibles) para poder arreglarlo
+            "X-OG-Fallback": String(e?.message || e).replace(/[^\x20-\x7e]/g, "?").slice(0, 200),
+          },
+        });
       }
     } catch {}
     return Response.redirect(new URL("/icon-512.png", req.url), 302);
