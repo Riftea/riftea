@@ -293,6 +293,7 @@ export default function AdminPage() {
               <ActionCard href="/admin/codigos" tone="violet" icon="tag" title="Códigos amigo" desc="Promociones para organizadores" />
               <ActionCard href="/estadisticas" tone="cyan" icon="chart" title="Estadísticas" desc="Números de la plataforma" />
               <ActionCard href="/admin/pagos" tone="orange" icon="swap" title="Pagos por confirmar" desc="Transferencias de compras" />
+              <ActionCard href="/admin/ventas" tone="emerald" icon="chart" title="Ventas" desc="Cada venta repartida: vendedor, referido, pozo y Riftea" />
               <ActionCard href="/admin/actividad" tone="teal" icon="users" title="Actividad" desc="Quiénes están entrando a Riftea" />
               <ActionCard href="/admin/orden-marketplace" tone="amber" icon="list" title="Orden del marketplace" desc="Fijar contenidos arriba y ordenar el resto" />
               <ActionCard
