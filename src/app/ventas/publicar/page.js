@@ -699,6 +699,10 @@ function PublicarProductoForm() {
                   Calculamos el precio solo. Cada {money.format(ticketPrice || 10000)} del precio le regala 1 ticket al comprador,
                   y una parte de esa plata va al pozo de los premios: por eso el precio es más alto que lo que recibís.
                 </span>
+                <span className="mt-2 block rounded-lg bg-amber-400/15 px-2.5 py-2 text-xs text-amber-900 dark:text-amber-100">
+                  🎁 <b>Por qué te conviene:</b> quien compra tu contenido no solo se lleva lo tuyo, también participa por premios
+                  valiosos en los sorteos de Riftea. Eso hace que tu contenido sea más fácil de vender y que te compren más.
+                </span>
                 {precio > 0 && netFromPrice > 0 && !belowMin && (
                   <div className="mt-2 rounded-lg bg-card p-2.5 text-xs space-y-1 ring-1 ring-line">
                     <div className="flex justify-between font-bold text-sm">
