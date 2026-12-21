@@ -4,7 +4,7 @@
 //
 // - El link guarda el código en una cookie por 30 días (último link gana).
 // - Al crear la compra se anota quién la trajo (nunca uno mismo).
-// - Al aprobarse el pago se calcula la comisión (REFERRAL_PERCENT, por defecto 10%)
+// - Al aprobarse el pago se calcula la comisión (REFERRAL_PERCENT, por defecto 5%)
 //   y se avisa al referidor. La transferencia de esa plata hoy es manual.
 
 import { credit } from "@/services/wallet.service";
@@ -15,7 +15,7 @@ export const REFERRAL_COOKIE = "riftea_ref";
 
 export function referralPercent() {
   const n = Number(process.env.REFERRAL_PERCENT);
-  return Number.isFinite(n) && n >= 0 && n <= 50 ? n : 10;
+  return Number.isFinite(n) && n >= 0 && n <= 50 ? n : 5;
 }
 
 export function normalizeCode(code) {

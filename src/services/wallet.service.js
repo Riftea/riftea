@@ -28,7 +28,7 @@ const LIVE = { notIn: ["REJECTED", "REVERSED"] };
 
 export const walletConfig = () => ({
   holdDays: envInt("WALLET_HOLD_DAYS", 15),
-  sellerSharePercent: envInt("SELLER_SHARE_PERCENT", 30), // $3.000 de cada $10.000
+  sellerSharePercent: envInt("SELLER_SHARE_PERCENT", 35), // $3.500 de cada $10.000
   minWithdrawCents: ticketPriceCents(), // $10.000
   dailyWithdrawLimitCents: envInt("WALLET_DAILY_WITHDRAW_LIMIT", 300000) * 100,
   dualApprovalFromCents: envInt("WALLET_DUAL_APPROVAL_FROM", 100000) * 100,
