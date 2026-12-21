@@ -5,6 +5,7 @@ import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { transferAmountCents, transferExpiresAt, expireOldTransfers } from "@/services/transfer.service";
+import { receiptCounts } from "@/services/transfer-receipt.service";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -20,9 +21,11 @@ export async function GET() {
       items: { select: { quantity: true, product: { select: { title: true } } } },
     },
   });
+  const receipts = await receiptCounts(rows.map((p) => p.id)).catch(() => new Map());
   return Response.json({
     ok: true,
     items: rows.map((p) => ({
+      receipts: receipts.get(p.id) || 0,
       id: p.id,
       code: p.id.slice(-6).toUpperCase(),
       amountCents: transferAmountCents(p),

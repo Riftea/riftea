@@ -86,6 +86,22 @@ export default function PagosPage() {
                   <div key={k}>{it.quantity > 1 ? `${it.quantity} × ` : ""}{it.title}</div>
                 ))}
               </div>
+              {p.receipts > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {Array.from({ length: p.receipts }, (_, n) => (
+                    <a
+                      key={n}
+                      href={`/api/admin/transfers/${p.id}/receipt?n=${n}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-lg bg-sky-500/15 px-3 py-1.5 text-sm font-semibold text-sky-800 dark:text-sky-200 hover:bg-sky-500/25"
+                    >
+                      📎 Ver comprobante{p.receipts > 1 ? ` ${n + 1}` : ""}
+                    </a>
+                  ))}
+                  <span className="self-center text-xs text-muted">Una captura se puede falsificar: aprobá solo si la plata entró.</span>
+                </div>
+              )}
               <div className="flex gap-2 pt-1">
                 <button disabled={busy === p.id} onClick={() => act(p, "approve")} className="flex-1 rounded-xl bg-emerald-600 px-4 py-2.5 font-bold text-white hover:bg-emerald-700 disabled:opacity-50">
                   ✓ Entró, aprobar

@@ -68,6 +68,49 @@ function AmountBox({ cents }) {
   );
 }
 
+// Achica la foto en el celu antes de subirla (las capturas pesan mucho y el servidor acepta hasta 4 MB)
+async function shrink(file) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k);
+    c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
+    return blob || file;
+  } catch {
+    return file;
+  }
+}
+
+// Comprobante opcional: ayuda a encontrar el pago si algo no coincide
+function ReceiptUpload({ id }) {
+  const [state, setState] = useState({ busy: false, count: 0, err: "" });
+  async function pick(e) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    if (!/^image\//.test(f.type)) return setState((s) => ({ ...s, err: "Tiene que ser una imagen (captura o foto)." }));
+    setState((s) => ({ ...s, busy: true, err: "" }));
+    const fd = new FormData();
+    fd.append("file", await shrink(f), "comprobante.jpg");
+    const r = await fetch(`/api/checkout/transfer/${id}/receipt`, { method: "POST", body: fd });
+    const j = await r.json().catch(() => ({}));
+    setState((s) => (r.ok ? { busy: false, count: j.count || s.count + 1, err: "" } : { ...s, busy: false, err: j.error || "No se pudo subir" }));
+  }
+  return (
+    <div className="rounded-2xl border border-dashed border-line bg-card p-3 text-sm">
+      <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2.5 font-semibold ${state.count ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200" : "bg-hover"}`}>
+        <input type="file" accept="image/*" className="hidden" onChange={pick} disabled={state.busy} />
+        {state.busy ? "Subiendo…" : state.count ? `✓ Comprobante adjuntado${state.count > 1 ? ` (${state.count})` : ""} · subir otro` : "📎 Adjuntar comprobante (opcional)"}
+      </label>
+      {state.err && <p className="mt-1 text-center text-xs text-red-700 dark:text-red-300">{state.err}</p>}
+      {!state.count && !state.err && <p className="mt-1 text-center text-xs text-muted">Una captura de la transferencia nos ayuda si algo no coincide.</p>}
+    </div>
+  );
+}
+
 export default function PagarPage() {
   const { id } = useParams();
   const { status } = useSession();
@@ -153,6 +196,8 @@ export default function PagarPage() {
                 <div key={k} className="text-muted">{it.quantity > 1 ? `${it.quantity} × ` : ""}{it.title}</div>
               ))}
             </div>
+
+            <ReceiptUpload id={d.id} />
 
             {d.sent ? (
               <div className="rounded-2xl border border-amber-400/50 bg-amber-400/10 p-4 text-sm space-y-1">
