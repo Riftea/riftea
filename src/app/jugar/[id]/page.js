@@ -153,6 +153,19 @@ function Jugar() {
       if (!d || d.riftea !== "duel" || typeof d.op !== "string") return;
       const reply = (j) => frameRef.current?.contentWindow?.postMessage({ riftea: "duelr", rid: d.rid, ...j }, "*");
       const mid = String(d.id || "").replace(/[^a-z0-9]/gi, "");
+      if (d.op === "ping") return reply({ ok: true });
+      if (d.op === "share") {
+        const text = String(d.text || "").slice(0, 300);
+        const link = `${window.location.origin}/jugar/${id}`;
+        try {
+          if (navigator.share) await navigator.share({ text, url: link });
+          else window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + link)}`, "_blank", "noopener");
+          return reply({ ok: true });
+        } catch {
+          try { await navigator.clipboard.writeText(text + " " + link); return reply({ ok: true, copied: true }); } catch {}
+          return reply({ ok: false });
+        }
+      }
       let url = "/api/duel";
       let init = { method: "POST", headers: { "Content-Type": "application/json" } };
       if (d.op === "create") init.body = JSON.stringify({ action: "create", productId: id });
