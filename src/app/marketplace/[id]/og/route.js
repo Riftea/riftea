@@ -14,6 +14,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const FONTS = join(process.cwd(), "src/assets/fonts");
+const size = { width: 1200, height: 630 }; // tarjeta horizontal que muestran las redes
 const CW = 405; // tapa vertical 3:4
 const CH = 540;
 
