@@ -54,14 +54,21 @@ export default function JugarPage() {
 
 function Jugar() {
   const { id } = useParams();
-  const back = useSearchParams().get("from") || "/mis-compras";
+  const sp = useSearchParams();
+  const back = sp.get("from") || "/mis-compras";
+  // Invitación a un duelo online: ?duel=ABC123 (deja abrir el juego aunque no lo hayas comprado)
+  const duelCode = String(sp.get("duel") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
   const safeBack = back.startsWith("/") && !back.startsWith("//") ? back : "/mis-compras";
   const { data: session, status } = useSession();
   const router = useRouter();
   // Sin sesión: a la ficha del juego (ahí puede comprarlo o iniciar sesión)
   useEffect(() => {
-    if (status === "unauthenticated") router.replace(`/marketplace/${id}?login=1`); // muestra "Iniciá sesión para jugar"
-  }, [status, id, router]);
+    // Muestra "Iniciá sesión para jugar"; si venía con un duelo, después de entrar vuelve a la partida
+    if (status === "unauthenticated") {
+      const next = duelCode.length === 6 ? `&next=${encodeURIComponent(`/jugar/${id}?duel=${duelCode}`)}` : "";
+      router.replace(`/marketplace/${id}?login=1${next}`);
+    }
+  }, [status, id, router, duelCode]);
   const userId = session?.user?.id || null;
   const frameRef = useRef(null);
   const wrapRef = useRef(null);
@@ -109,7 +116,7 @@ function Jugar() {
     let alive = true;
     (async () => {
       try {
-        const r = await fetch(`/api/play/${id}`, { cache: "no-store" });
+        const r = await fetch(`/api/play/${id}${duelCode.length === 6 ? `?duel=${duelCode}` : ""}`, { cache: "no-store" });
         const j = await r.json().catch(() => ({}));
         if (r.status === 401 || r.status === 403) {
           router.replace(`/marketplace/${id}`); // no lo tiene: a la ficha para comprarlo
@@ -124,7 +131,7 @@ function Jugar() {
     return () => {
       alive = false;
     };
-  }, [id, status, router]);
+  }, [id, status, router, duelCode]);
 
   // Guardar lo que manda el juego
   useEffect(() => {
@@ -153,10 +160,13 @@ function Jugar() {
       if (!d || d.riftea !== "duel" || typeof d.op !== "string") return;
       const reply = (j) => frameRef.current?.contentWindow?.postMessage({ riftea: "duelr", rid: d.rid, ...j }, "*");
       const mid = String(d.id || "").replace(/[^a-z0-9]/gi, "");
-      if (d.op === "ping") return reply({ ok: true });
+      if (d.op === "ping") return reply({ ok: true, invite: duelCode.length === 6 ? duelCode : null });
+      if (d.op === "invite") return reply({ ok: true, code: duelCode.length === 6 ? duelCode : null });
       if (d.op === "share") {
         const text = String(d.text || "").slice(0, 300);
-        const link = `${window.location.origin}/jugar/${id}`;
+        // Con el código en el link, el amigo entra directo a la partida (aunque no tenga el juego)
+        const sc = String(d.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+        const link = `${window.location.origin}/jugar/${id}${sc.length === 6 ? `?duel=${sc}` : ""}`;
         try {
           if (navigator.share) await navigator.share({ text, url: link });
           else window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + link)}`, "_blank", "noopener");
@@ -185,7 +195,7 @@ function Jugar() {
     };
     window.addEventListener("message", onDuel);
     return () => window.removeEventListener("message", onDuel);
-  }, [game, id]);
+  }, [game, id, duelCode]);
 
   // Sensor de movimiento: además de habilitarlo en el iframe (allow=...), se reenvían los datos al juego
   // por mensaje, por si el navegador no los entrega adentro del recuadro.
@@ -216,9 +226,11 @@ function Jugar() {
     if (!game) return "";
     // El guardián va dentro del <head> (antes del DOCTYPE pondría la página en "modo raro" y cambia el diseño)
     let html = game.html;
-    if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, (m) => m + AUDIO_GUARD);
-    else if (/<!doctype[^>]*>/i.test(html)) html = html.replace(/<!doctype[^>]*>/i, (m) => m + AUDIO_GUARD);
-    else html = AUDIO_GUARD + html;
+    // El juego puede leer window.RIFTEA_DUEL_CODE para unirse solo a la partida a la que lo invitaron
+    const inject = AUDIO_GUARD + (duelCode.length === 6 ? `<script>window.RIFTEA_DUEL_CODE=${JSON.stringify(duelCode)};<\/script>` : "");
+    if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, (m) => m + inject);
+    else if (/<!doctype[^>]*>/i.test(html)) html = html.replace(/<!doctype[^>]*>/i, (m) => m + inject);
+    else html = inject + html;
     if (saveKey && html.includes("/*RESTORE*/")) {
       let saved = null;
       try {
@@ -227,7 +239,7 @@ function Jugar() {
       if (saved) html = html.replace("/*RESTORE*/", `try{restore(${JSON.stringify(saved)})}catch(e){}`);
     }
     return html;
-  }, [game, saveKey]);
+  }, [game, saveKey, duelCode]);
 
   // Respaldo: también le avisamos al juego cuando la app pasa a segundo plano
   useEffect(() => {

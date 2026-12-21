@@ -9,7 +9,6 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { notifySuperadmins } from "@/services/transfer.service";
 import { advance, view, cleanShot, finalPoint, resolvePenalty, PICK_MS, PICK_GRACE_MS } from "@/lib/duel";
 
 const bad = (error, status = 400) => NextResponse.json({ ok: false, error }, { status });
@@ -38,24 +37,29 @@ async function names(m) {
   return { h: by[m.hostId] || "Rival", g: by[m.guestId] || "Rival" };
 }
 
-async function finish(m, winner) {
+// Avisa el resultado a los dos. Sin premio: los premios por duelos se definen más adelante
+// (cada partida con premio se podría ganar a propósito con dos cuentas).
+async function finish(m, winner, forfeit = false) {
   const winnerId = winner === "h" ? m.hostId : m.guestId;
   const loserId = winner === "h" ? m.guestId : m.hostId;
+  if (!winnerId || !loserId) return;
   const nm = await names(m);
+  const wName = winner === "h" ? nm.h : nm.g;
+  const lName = winner === "h" ? nm.g : nm.h;
   const sc = m.state?.rounds ? m.state.rounds : [];
   const goals = (side) => sc.filter((r) => r.s === side && r.res === "goal").length;
-  const res = `${goals("h")} a ${goals("g")}`;
+  const res = winner === "h" ? `${goals("h")} a ${goals("g")}` : `${goals("g")} a ${goals("h")}`;
   try {
     await prisma.notification.createMany({
-      data: [
-        { userId: winnerId, type: "SYSTEM_ALERT", subtype: "DUEL_WON", title: "¡Ganaste el duelo de penales!", message: `Le ganaste ${res} a ${winner === "h" ? nm.g : nm.h} en Pateador de Barrio. Riftea te va a entregar tu premio.` },
-        { userId: loserId, type: "SYSTEM_ALERT", subtype: "DUEL_LOST", title: "Perdiste el duelo de penales", message: `${winner === "h" ? nm.h : nm.g} te ganó ${res} en Pateador de Barrio. ¡Pedile la revancha!` },
-      ],
-    });
-    await notifySuperadmins({
-      title: "Duelo de penales: premio a entregar",
-      message: `${winner === "h" ? nm.h : nm.g} ganó ${res} un duelo online de Pateador de Barrio (partida ${m.code}).`,
-      actionUrl: null,
+      data: forfeit
+        ? [
+            { userId: winnerId, type: "SYSTEM_ALERT", subtype: "DUEL_WON", title: "Ganaste el duelo por abandono", message: `${lName} dejó la partida de Pateador de Barrio. Armá otra y pasale el código a quien quieras.` },
+            { userId: loserId, type: "SYSTEM_ALERT", subtype: "DUEL_LOST", title: "Dejaste el duelo de penales", message: `Saliste de la partida y ganó ${wName}. ¡Pedile la revancha!` },
+          ]
+        : [
+            { userId: winnerId, type: "SYSTEM_ALERT", subtype: "DUEL_WON", title: "¡Ganaste el duelo de penales!", message: `Le ganaste ${res} a ${lName} en Pateador de Barrio.` },
+            { userId: loserId, type: "SYSTEM_ALERT", subtype: "DUEL_LOST", title: "Perdiste el duelo de penales", message: `${wName} te ganó ${res} en Pateador de Barrio. ¡Pedile la revancha!` },
+          ],
     });
   } catch {}
 }
@@ -101,7 +105,7 @@ export async function POST(req, { params }) {
       // Se fue en el medio: gana el otro
       const winner = me === "h" ? "g" : "h";
       const saved = await save(m0, { ...m0.state, phase: "done", left: me }, { status: "done", winnerId: winner === "h" ? m0.hostId : m0.guestId });
-      if (saved) await finish(saved, winner);
+      if (saved) await finish(saved, winner, true);
     }
     return NextResponse.json({ ok: true });
   }

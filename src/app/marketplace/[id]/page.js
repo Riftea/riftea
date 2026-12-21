@@ -79,7 +79,7 @@ export default function MarketplaceProductDetailPage() {
   const [buyHint, setBuyHint] = useState(false);
   useEffect(() => {
     if (status === "unauthenticated" && new URLSearchParams(window.location.search).get("login") === "1") {
-      setLoginAsk(p?.type === "GAME" ? "jugar" : "ver");
+      setLoginAsk(new URLSearchParams(window.location.search).get("next") ? "duelo" : p?.type === "GAME" ? "jugar" : "ver");
     }
   }, [status, p?.type]);
   // Tocar la tapa: si lo tiene, lo abre; si no inició sesión, se lo pide; si no lo tiene, lo lleva a comprar
@@ -432,18 +432,25 @@ export default function MarketplaceProductDetailPage() {
 
 // Aviso para iniciar sesión: claro y con un solo botón grande
 function LoginPrompt({ reason, type, onClose }) {
-  const title = reason === "jugar" ? "Iniciá sesión para jugar" : reason === "comprar" ? "Iniciá sesión para comprar" : "Iniciá sesión para verlo";
+  const title = reason === "duelo" ? "Te invitaron a un duelo" : reason === "jugar" ? "Iniciá sesión para jugar" : reason === "comprar" ? "Iniciá sesión para comprar" : "Iniciá sesión para verlo";
   return (
     <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/60 p-4 sm:items-center" onClick={onClose}>
       <div className="w-full max-w-sm rounded-3xl bg-card p-6 text-center shadow-2xl ring-1 ring-line" onClick={(e) => e.stopPropagation()}>
         <div className="text-5xl">{type === "GAME" ? "🎮" : "✨"}</div>
         <h2 className="mt-3 text-2xl font-extrabold">{title}</h2>
-        <p className="mt-2 text-sm text-muted">Entrás con tu cuenta de Google en un toque. Después volvés acá mismo.</p>
+        <p className="mt-2 text-sm text-muted">
+          {reason === "duelo"
+            ? "Entrá con tu cuenta de Google y vas directo a la partida. No hace falta comprar el juego."
+            : "Entrás con tu cuenta de Google en un toque. Después volvés acá mismo."}
+        </p>
         <button
           onClick={() => {
             const u = new URL(window.location.href);
+            // Si venía de una invitación a un duelo, vuelve directo a la partida
+            const next = u.searchParams.get("next") || "";
             u.searchParams.delete("login");
-            signIn("google", { callbackUrl: u.toString() });
+            u.searchParams.delete("next");
+            signIn("google", { callbackUrl: /^\/jugar\/[A-Za-z0-9]+\?duel=[A-Z0-9]{6}$/.test(next) ? next : u.toString() });
           }}
           className="mt-5 flex w-full items-center justify-center gap-3 rounded-2xl bg-white px-4 py-3.5 text-base font-bold text-zinc-900 shadow ring-1 ring-zinc-300 hover:bg-zinc-50"
         >

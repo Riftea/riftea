@@ -168,5 +168,6 @@ export function view(match, me, names, now = Date.now()) {
     rounds: st.rounds,
     score: score(st.rounds),
     winner,
+    forfeit: st.left ? (st.left === me ? "me" : "rival") : null, // si terminó porque alguien salió
   };
 }
