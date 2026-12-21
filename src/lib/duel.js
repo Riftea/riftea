@@ -4,11 +4,11 @@
 //
 // Tanda real: patean alternado (anfitrión primero), 5 cada uno, y si empatan sigue la muerte súbita.
 // Cada penal pasa por estas fases:
-//   pick  → el arquero elige una de las 6 zonas (3 s + margen de red)
+//   pick  → el arquero elige una de las 6 zonas (5 s + margen de red)
 //   shoot → suena el silbato en el celu del que patea; tiene 12 s para patear
 //   show  → los dos celus muestran la jugada (4,5 s) y arranca el penal siguiente
 
-export const PICK_MS = 3000;
+export const PICK_MS = 5000;
 export const PICK_GRACE_MS = 1500; // lo que tarda en llegar la elección por internet
 export const SHOOT_MS = 12000;
 export const SHOW_MS = 4500;
