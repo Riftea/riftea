@@ -1,7 +1,7 @@
 // Pago por transferencia con aprobación manual del superadmin.
 // Cada pedido tiene un monto único (precio + centavos) para reconocer la transferencia en el banco.
 import prisma from "@/lib/prisma";
-import { isMpTestMode, settlePurchase } from "@/services/payment-settle.service";
+import { settlePurchase } from "@/services/payment-settle.service";
 
 export const TRANSFER_HOURS = 48;
 
@@ -12,10 +12,10 @@ export function transferConfig() {
   return { alias, holder, bank, enabled: !!alias };
 }
 
-/** Qué método usa el checkout: transferencia si hay alias y (MP está en prueba o se forzó con PAY_METHOD=transfer). */
+/** Qué método usa el checkout: con el alias/CVU cargado, transferencia (salvo PAY_METHOD=mercadopago). */
 export function checkoutMethod() {
   const t = transferConfig();
-  if (t.enabled && (isMpTestMode() || String(process.env.PAY_METHOD || "") === "transfer")) return "transfer";
+  if (t.enabled && String(process.env.PAY_METHOD || "") !== "mercadopago") return "transfer";
   return "mercadopago";
 }
 
