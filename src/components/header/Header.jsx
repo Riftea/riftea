@@ -713,7 +713,7 @@ export default function Header() {
     { href: "/marketplace", label: "Marketplace" },
     { href: "/sorteos", label: "Sorteos" },
     ...(session ? [{ href: "/mis-tickets", label: "Mis Tickets" }] : []),
-    ...(isAdmin || isSuper ? [{ href: "/admin", label: "Panel Admin" }] : []),
+    ...(isAdmin || isSuper ? [{ href: "/admin", label: "Panel Admin", short: "Admin" }] : []),
   ];
 
   const Badge = ({ n }) =>
@@ -795,32 +795,34 @@ export default function Header() {
       >
         <div className="max-w-7xl mx-auto h-[76px] flex justify-between items-center px-4 sm:px-6">
           {/* Logo + navegación */}
-          <div className="flex items-center gap-6 h-full min-w-0">
+          <div className="flex items-center gap-3 lg:gap-6 h-full min-w-0">
             <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="Riftea, inicio">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/riftea-icon.svg" alt="" width={36} height={36} className="w-9 h-9" />
-              <span className="text-[22px] font-bold tracking-tight text-fg">Riftea</span>
+              <span className="text-[22px] font-bold tracking-tight text-fg md:max-lg:hidden">Riftea</span>
             </Link>
-            <nav className="hidden md:flex items-stretch h-full gap-1 border-l border-line pl-5">
+            <nav className="hidden md:flex items-stretch h-full min-w-0 gap-0 lg:gap-1 border-l border-line pl-2 lg:pl-5 overflow-x-auto no-scrollbar">
               {navLinks.map((l) => {
                 const active = isSectionActive(l.href);
                 return (
                   <Link
                     key={l.href}
                     href={l.href}
-                    className={`relative flex items-center px-3 text-[15px] transition-colors ${
+                    className={`relative flex shrink-0 items-center whitespace-nowrap px-1 lg:px-3 text-sm lg:text-[15px] transition-colors ${
                       active ? "text-orange-500 font-semibold" : "text-muted hover:text-fg"
                     }`}
                   >
-                    <span className={`px-2.5 py-1.5 rounded-lg ${active ? "bg-orange-500/10" : ""}`}>{l.label}</span>
-                    {active && <span className="absolute left-3 right-3 bottom-0 h-0.5 rounded-full bg-orange-500" />}
+                    <span className={`px-2 lg:px-2.5 py-1.5 rounded-lg ${active ? "bg-orange-500/10" : ""}`}>
+                      {l.short ? (<><span className="xl:hidden">{l.short}</span><span className="hidden xl:inline">{l.label}</span></>) : l.label}
+                    </span>
+                    {active && <span className="absolute left-1 right-1 lg:left-3 lg:right-3 bottom-0 h-0.5 rounded-full bg-orange-500" />}
                   </Link>
                 );
               })}
             </nav>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {/* ＋ Crear: contenido o sorteo */}
             {session && (
               <Link
@@ -829,7 +831,7 @@ export default function Header() {
                 aria-label="Crear contenido o sorteo"
               >
                 <span className="text-lg leading-none">＋</span>
-                <span className="hidden sm:inline">Crear</span>
+                <span className="hidden sm:inline md:max-lg:hidden">Crear</span>
               </Link>
             )}
             {/* Campana de notificaciones */}
@@ -974,7 +976,7 @@ export default function Header() {
                     height={36}
                     className="w-9 h-9 rounded-full ring-1 ring-line object-cover"
                   />
-                  <span className="hidden sm:inline-block text-sm font-medium text-fg max-w-[10rem] truncate">{session.user?.name}</span>
+                  <span className="hidden sm:inline-block md:max-xl:hidden text-sm font-medium text-fg max-w-[10rem] truncate">{session.user?.name}</span>
                   <Icon name="chevronDown" className={`h-4 w-4 text-muted transition-transform ${menuOpen ? "rotate-180" : ""}`} />
                 </button>
 

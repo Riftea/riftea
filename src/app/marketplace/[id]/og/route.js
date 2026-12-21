@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- es JSX para next/og, no una página */
 // Imagen de 1200x630 que muestran WhatsApp, Facebook, X... al compartir un contenido:
 // la tapa grande en vertical, el título, el precio y un "tocá para verlo".
 // (Las redes muestran esta tarjeta en horizontal: si fuera vertical la recortan.)
@@ -7,11 +8,10 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { getProductShareData, money } from "@/lib/product-share";
 
+// Es una ruta común (no opengraph-image) para que la URL sea fija: el botón Compartir la "precalienta"
+// y WhatsApp la encuentra ya generada en la caché (si tarda, WhatsApp manda el link sin imagen).
 export const runtime = "nodejs";
-export const revalidate = 300;
-export const alt = "Contenido en Riftea";
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/jpeg";
+export const dynamic = "force-dynamic";
 
 const FONTS = join(process.cwd(), "src/assets/fonts");
 const CW = 405; // tapa vertical 3:4
@@ -41,7 +41,7 @@ async function coverCard(buf) {
   return toDataUrl(png);
 }
 
-export default async function Image({ params }) {
+export async function GET(_req, { params }) {
   const { id } = await params;
   const [p, bold, regular, iconSvg] = await Promise.all([
     getProductShareData(id),
@@ -183,6 +183,6 @@ export default async function Image({ params }) {
   );
   const jpg = await sharp(Buffer.from(await img.arrayBuffer())).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
   return new Response(jpg, {
-    headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=300, s-maxage=300" },
+    headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800" },
   });
 }

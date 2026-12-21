@@ -1,5 +1,6 @@
 // Si alguien comparte el link de /jugar, la vista previa muestra la misma tarjeta del juego (portada, precio).
 import { getProductShareData, money } from "@/lib/product-share";
+import { productOgPath } from "@/lib/og-version";
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
@@ -7,7 +8,7 @@ export async function generateMetadata({ params }) {
   if (!p) return {};
   const title = `${p.kind}: ${p.title}`;
   const description = `${money(p.price)}. ${p.description ? p.description.slice(0, 120) : "Jugalo en Riftea."}`;
-  const image = { url: `/marketplace/${id}/opengraph-image`, width: 1200, height: 630, type: "image/jpeg" };
+  const image = { url: productOgPath(id, p.coverUrl), width: 1200, height: 630, type: "image/jpeg" };
   return {
     title,
     description,

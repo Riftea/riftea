@@ -317,6 +317,23 @@ function MediaCarousel({ imageUrl, video, title = "Sorteo" }) {
 
   const [idx, setIdx] = useState(0);
   const total = slides.length;
+  // Instagram no es solo el video: trae encabezado y pie. Su iframe avisa el alto que necesita (MEASURE)
+  // y lo mostramos completo en vez de meterlo en el recuadro 4:3, donde quedaba cortado.
+  const isIg = video?.provider === "instagram";
+  const [igH, setIgH] = useState(0);
+  useEffect(() => {
+    if (!isIg) return;
+    const onMsg = (e) => {
+      if (!/^https:\/\/(www\.)?instagram\.com$/.test(e.origin)) return;
+      try {
+        const d = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
+        const h = Number(d?.details?.height);
+        if (d?.type === "MEASURE" && h > 100 && h < 3000) setIgH(Math.round(h));
+      } catch {}
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, [isIg]);
 
   useEffect(() => {
     if (idx >= total) setIdx(0);
@@ -340,7 +357,9 @@ function MediaCarousel({ imageUrl, video, title = "Sorteo" }) {
   return (
     <div className="relative flex flex-col h-full">
       {/* Misma forma (4:3) que el encuadre al crear el sorteo, la portada y las tarjetas */}
-      <div className="relative w-full aspect-[4/3] overflow-hidden bg-black/20">
+      <div
+        className={`relative w-full overflow-hidden bg-black/20 ${current.type === "video" && isIg ? "flex justify-center bg-white" : "aspect-[4/3]"}`}
+      >
         {current.type === "image" ? (
           <>
             <FitImage src={current.src} alt={title || "Sorteo"} eager />
@@ -369,7 +388,14 @@ function MediaCarousel({ imageUrl, video, title = "Sorteo" }) {
             key={current.src}
             src={autoplaySrc(current.src)}
             title={title || "Video del sorteo"}
-            className={video?.vertical ? "absolute inset-y-0 left-1/2 h-full -translate-x-1/2 aspect-[9/16] bg-black" : "w-full h-full"}
+            className={
+              isIg
+                ? "block w-full max-w-[400px] bg-white"
+                : video?.vertical
+                  ? "absolute inset-y-0 left-1/2 h-full -translate-x-1/2 aspect-[9/16] bg-black"
+                  : "w-full h-full"
+            }
+            style={isIg ? { height: igH || 640 } : undefined}
             scrolling="no"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             referrerPolicy="strict-origin-when-cross-origin"

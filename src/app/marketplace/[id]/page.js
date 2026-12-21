@@ -320,6 +320,7 @@ export default function MarketplaceProductDetailPage() {
                 <div className="flex items-center justify-between gap-3">
                   <ShareButton
                     product={{
+                      id: p.id,
                       title: p.title,
                       coverUrl: p.coverUrl,
                       price: Math.round((p.priceCents || 0) / 100),

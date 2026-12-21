@@ -294,6 +294,7 @@ export default function AdminPage() {
               <ActionCard href="/estadisticas" tone="cyan" icon="chart" title="Estadísticas" desc="Números de la plataforma" />
               <ActionCard href="/admin/pagos" tone="orange" icon="swap" title="Pagos por confirmar" desc="Transferencias de compras" />
               <ActionCard href="/admin/actividad" tone="teal" icon="users" title="Actividad" desc="Quiénes están entrando a Riftea" />
+              <ActionCard href="/admin/orden-marketplace" tone="amber" icon="list" title="Orden del marketplace" desc="Fijar contenidos arriba y ordenar el resto" />
               <ActionCard
                 onClick={generateDirectTicket}
                 loading={generating}

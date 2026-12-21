@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSession } from "next-auth/react";
 import { buildStoryImage, displayUrl } from "@/lib/story-image";
+import { productOgPath } from "@/lib/og-version";
 import { FaWhatsapp, FaFacebookF, FaXTwitter, FaTelegram, FaInstagram, FaLink, FaShareNodes, FaQrcode } from "react-icons/fa6";
 
 let cachedRefCode = null;
@@ -51,6 +52,12 @@ export default function ShareButton({ raffle, product, title: titleProp, text: t
     return `Participá por "${title}" en Riftea${progreso}. El ganador sale con azar público verificable.`;
   }, [title, applied, max, textProp, product]);
 
+  // Apenas se ve el botón, dejamos lista la imagen de vista previa en la caché
+  useEffect(() => {
+    warmPreview();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id, product?.coverUrl]);
+
   // Precargamos el código de referido para que el menú abra al toque
   useEffect(() => {
     if (session?.user) getMyRefCode();
@@ -74,8 +81,15 @@ export default function ShareButton({ raffle, product, title: titleProp, text: t
     return u.toString();
   }
 
+  // Genera la imagen de vista previa antes de que WhatsApp/Facebook la pidan (si tarda, mandan el link sin foto)
+  function warmPreview() {
+    if (!product?.id) return;
+    fetch(productOgPath(product.id, product.coverUrl), { cache: "no-store" }).catch(() => {});
+  }
+
   async function handleClick(e) {
     e.stopPropagation();
+    if (!open) warmPreview();
     if (!open) setShareUrl(await buildUrl());
     setOpen((o) => !o);
   }

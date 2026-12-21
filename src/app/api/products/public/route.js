@@ -9,6 +9,7 @@ import { PUBLIC_USER_SELECT, toPublicUser } from "@/lib/public-user";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { publicRating } from "@/lib/reviews.server";
+import { getMarketplaceOrder, arrange } from "@/lib/marketplace-order.server";
 
 export async function GET(req) {
   try {
@@ -19,12 +20,12 @@ export async function GET(req) {
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
     const limit = Math.min(50, Math.max(1, parseInt(searchParams.get("limit") || "12", 10)));
     const skip = (page - 1) * limit;
-    // Orden: nuevos (por defecto) | precio_asc | precio_desc
+    // Orden: destacados (por defecto: lo fijado y el orden del superadmin) | nuevos | precio_asc | precio_desc
     const sort = (searchParams.get("sort") || "").trim();
     const orderBy =
       sort === "precio_asc" ? [{ priceCents: "asc" }, { createdAt: "desc" }]
       : sort === "precio_desc" ? [{ priceCents: "desc" }, { createdAt: "desc" }]
-      : [{ createdAt: "desc" }];
+      : [{ createdAt: "desc" }]; // "nuevos"
 
     // Superadmin con "ver ocultos" activado: ve también los ocultos (solo por link para el resto)
     let withHidden = false;
@@ -52,13 +53,7 @@ export async function GET(req) {
         : {}),
     };
 
-    const [items, total] = await Promise.all([
-      prisma.product.findMany({
-        where,
-        orderBy,
-        skip,
-        take: limit,
-        select: {
+    const select = {
           id: true,
           type: true,
           title: true,
@@ -74,10 +69,26 @@ export async function GET(req) {
           ratingSum: true,
           ratingCount: true,
           seller: { select: PUBLIC_USER_SELECT },
-        },
-      }),
-      prisma.product.count({ where }),
-    ]);
+    };
+
+    let items, total;
+    if (!sort) {
+      // Destacados: se ordena la lista completa (son pocos) y después se trae solo la página
+      const [rows, cfg] = await Promise.all([
+        prisma.product.findMany({ where, select: { id: true, createdAt: true }, take: 2000 }),
+        getMarketplaceOrder(),
+      ]);
+      total = rows.length;
+      const pageIds = arrange(rows, cfg).slice(skip, skip + limit);
+      const found = await prisma.product.findMany({ where: { id: { in: pageIds } }, select });
+      const byId = new Map(found.map((p) => [p.id, p]));
+      items = pageIds.map((id) => byId.get(id)).filter(Boolean);
+    } else {
+      [items, total] = await Promise.all([
+        prisma.product.findMany({ where, orderBy, skip, take: limit, select }),
+        prisma.product.count({ where }),
+      ]);
+    }
 
     const totalPages = Math.max(1, Math.ceil(total / limit));
     return NextResponse.json({

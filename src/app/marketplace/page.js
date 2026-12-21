@@ -329,8 +329,13 @@ function MarketplaceContent() {
             </button>
           )}
 
+          {isSuper && (
+            <Link href="/admin/orden-marketplace" className="ml-auto rounded-full border border-line bg-card px-3 py-1.5 text-sm font-semibold hover:bg-hover">
+              📌 Ordenar
+            </Link>
+          )}
           {!loading && !error && (
-            <span className="ml-auto text-sm text-subtle">
+            <span className={`${isSuper ? "" : "ml-auto "}text-sm text-subtle`}>
               {pagination?.total ?? items.length} {(pagination?.total ?? items.length) === 1 ? "producto" : "productos"}
             </span>
           )}
@@ -519,7 +524,8 @@ function MarketplaceContent() {
 /* ====================== Menú desplegable de filtros ====================== */
 
 const SORTS = [
-  { value: "", label: "Más nuevos", icon: "🆕" },
+  { value: "", label: "Destacados", icon: "⭐" },
+  { value: "nuevos", label: "Más nuevos", icon: "🆕" },
   { value: "precio_asc", label: "Menor precio", icon: "⬇️" },
   { value: "precio_desc", label: "Mayor precio", icon: "⬆️" },
 ];

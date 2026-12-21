@@ -263,8 +263,8 @@ export default function TiendaPage() {
                 <span className="rounded-full bg-violet-500/15 px-2.5 py-0.5 text-sm font-semibold text-violet-800 dark:text-violet-200">{mainCat}</span>
               )}
               <ShareButton
-                title={`Tienda de ${s.name}`}
-                text={`Mirá la tienda de ${s.name} en Riftea: contenido digital que suma tickets para los sorteos.`}
+                title={`${s.name} en Riftea`}
+                text={`Mirá el perfil de ${s.name} en Riftea y explorá todo el contenido que ofrece 👀`}
                 variant="ghost"
                 size="sm"
                 className="text-muted hover:text-fg"
