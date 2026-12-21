@@ -12,6 +12,8 @@ import prisma from "@/lib/prisma";
 import { advance, view, cleanShot, finalPoint, resolvePenalty, PICK_MS, PICK_GRACE_MS } from "@/lib/duel";
 
 const bad = (error, status = 400) => NextResponse.json({ ok: false, error }, { status });
+const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const makeCode = () => Array.from({ length: 4 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join("");
 const first = (n) => String(n || "Jugador").trim().split(/\s+/)[0].slice(0, 14);
 
 async function load(id, userId) {
@@ -97,6 +99,40 @@ export async function POST(req, { params }) {
   const { m: m0, me, error } = await load(String((await params)?.id || ""), userId);
   if (error) return error;
   const body = await req.json().catch(() => ({}));
+
+  if (body.action === "rematch") {
+    // Revancha: cada uno la pide; cuando la pidieron los dos se arma una partida nueva con los mismos jugadores
+    if (m0.status !== "done" || m0.state?.left || !m0.guestId) return bad("No se puede pedir revancha de esta partida", 409);
+    let m = m0;
+    for (let i = 0; i < 4; i++) {
+      const rem = { h: false, g: false, id: null, ...(m.state?.rem || {}) };
+      if (rem.id) break;
+      rem[me] = true;
+      if (rem.h && rem.g) {
+        let created = null;
+        for (let k = 0; k < 10 && !created; k++) {
+          try {
+            created = await prisma.duelMatch.create({
+              data: { code: makeCode(), productId: m.productId, hostId: m.hostId, guestId: m.guestId, status: "playing", state: { phase: "ready", phaseAt: Date.now(), round: 0, zone: null, rounds: [] } },
+              select: { id: true },
+            });
+          } catch (e) {
+            if (e?.code !== "P2002") throw e;
+          }
+        }
+        if (!created) return bad("No se pudo armar la revancha", 500);
+        rem.id = created.id;
+        const saved = await save(m, { ...m.state, rem });
+        if (saved) { m = saved; break; }
+        await prisma.duelMatch.delete({ where: { id: created.id } }).catch(() => {}); // el otro la armó a la vez
+      } else {
+        const saved = await save(m, { ...m.state, rem });
+        if (saved) { m = saved; break; }
+      }
+      m = await prisma.duelMatch.findUnique({ where: { id: m0.id } });
+    }
+    return NextResponse.json(view(m, me, await names(m)));
+  }
 
   if (body.action === "cancel") {
     if (m0.status === "waiting") {

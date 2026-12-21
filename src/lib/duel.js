@@ -169,5 +169,7 @@ export function view(match, me, names, now = Date.now()) {
     score: score(st.rounds),
     winner,
     forfeit: st.left ? (st.left === me ? "me" : "rival") : null, // si terminó porque alguien salió
+    // Revancha: quién la pidió y, cuando la piden los dos, el id de la partida nueva
+    rematch: st.rem ? { me: !!st.rem[me], rival: !!st.rem[me === "h" ? "g" : "h"], id: st.rem.id || null } : null,
   };
 }

@@ -39,8 +39,8 @@ export async function GET(req, { params }) {
   }
   let duelGuest = false;
   if (!allowed) {
-    const code = String(new URL(req.url).searchParams.get("duel") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
-    if (code.length === 6) {
+    const code = String(new URL(req.url).searchParams.get("duel") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+    if (code.length === 4) {
       const m = await prisma.duelMatch.findUnique({
         where: { code },
         select: { productId: true, hostId: true, guestId: true, status: true, createdAt: true },
