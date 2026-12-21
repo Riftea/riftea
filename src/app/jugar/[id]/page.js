@@ -142,6 +142,38 @@ function Jugar() {
     return () => window.removeEventListener("message", onMsg);
   }, [saveKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Duelo online: el juego no puede usar la sesión (está aislado), así que le pide a esta página
+  // que hable con Riftea. Mensajes: { riftea: "duel", rid, op: create|join|get|pick|shot|cancel, ... }
+  // Respuesta: { riftea: "duelr", rid, ...json }
+  useEffect(() => {
+    if (!game) return;
+    const onDuel = async (e) => {
+      if (e.source !== frameRef.current?.contentWindow) return;
+      const d = e.data;
+      if (!d || d.riftea !== "duel" || typeof d.op !== "string") return;
+      const reply = (j) => frameRef.current?.contentWindow?.postMessage({ riftea: "duelr", rid: d.rid, ...j }, "*");
+      const mid = String(d.id || "").replace(/[^a-z0-9]/gi, "");
+      let url = "/api/duel";
+      let init = { method: "POST", headers: { "Content-Type": "application/json" } };
+      if (d.op === "create") init.body = JSON.stringify({ action: "create", productId: id });
+      else if (d.op === "join") init.body = JSON.stringify({ action: "join", code: String(d.code || "") });
+      else if (!mid) return reply({ ok: false, error: "Falta la partida" });
+      else if (d.op === "get") { url = `/api/duel/${mid}`; init = { cache: "no-store" }; }
+      else if (d.op === "pick") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "pick", zone: Number(d.zone) }); }
+      else if (d.op === "shot") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "shot", x: +d.x, y: +d.y, c: +d.c, b: +d.b, v: +d.v }); }
+      else if (d.op === "cancel") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "cancel" }); }
+      else return reply({ ok: false, error: "Acción desconocida" });
+      try {
+        const r = await fetch(url, init);
+        reply(await r.json().catch(() => ({ ok: false, error: "Sin respuesta" })));
+      } catch {
+        reply({ ok: false, error: "Sin conexión" });
+      }
+    };
+    window.addEventListener("message", onDuel);
+    return () => window.removeEventListener("message", onDuel);
+  }, [game, id]);
+
   // Sensor de movimiento: además de habilitarlo en el iframe (allow=...), se reenvían los datos al juego
   // por mensaje, por si el navegador no los entrega adentro del recuadro.
   // El juego puede escuchar: message → data.riftea === "orientation" {alpha,beta,gamma} | "motion" {x,y,z}

@@ -711,3 +711,23 @@ model UserActivity {
   @@index([day])
   @@map("user_activity")
 }
+
+// Duelo online de penales (Pateador de Barrio): el dueño del juego crea la partida con un código
+// y un amigo registrado se une. El servidor resuelve cada penal (los celus solo mandan la elección/tiro).
+model DuelMatch {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  productId String   @map("product_id")
+  hostId    String   @map("host_id")
+  guestId   String?  @map("guest_id")
+  status    String   @default("waiting") // waiting | playing | done | cancelled
+  state     Json
+  version   Int      @default(0)
+  winnerId  String?  @map("winner_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@index([hostId, status])
+  @@index([guestId, status])
+  @@map("duel_matches")
+}

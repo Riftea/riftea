@@ -1,0 +1,139 @@
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+// GET  /api/duel/:id → cómo está la partida (el juego lo pregunta cada medio segundo)
+// POST /api/duel/:id
+//   { action: "pick", zone: 0..5 }          → el arquero elige dónde tirarse
+//   { action: "shot", x, y, c, b, v }       → el que patea manda su tiro; el servidor decide el resultado
+//   { action: "cancel" }                    → salir de la partida (si ya empezó, pierde el que se va)
+import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
+import prisma from "@/lib/prisma";
+import { notifySuperadmins } from "@/services/transfer.service";
+import { advance, view, cleanShot, finalPoint, resolvePenalty, PICK_MS, PICK_GRACE_MS } from "@/lib/duel";
+
+const bad = (error, status = 400) => NextResponse.json({ ok: false, error }, { status });
+const first = (n) => String(n || "Jugador").trim().split(/\s+/)[0].slice(0, 14);
+
+async function load(id, userId) {
+  const m = await prisma.duelMatch.findUnique({ where: { id } });
+  if (!m) return { error: bad("No encontramos la partida", 404) };
+  const me = m.hostId === userId ? "h" : m.guestId === userId ? "g" : null;
+  if (!me) return { error: bad("No sos parte de esta partida", 403) };
+  return { m, me };
+}
+
+// Guarda un cambio solo si nadie lo cambió en el medio (si dos celus llegan a la vez, gana uno)
+async function save(m, state, extra = {}) {
+  const r = await prisma.duelMatch.updateMany({
+    where: { id: m.id, version: m.version },
+    data: { state, version: m.version + 1, ...extra },
+  });
+  return r.count ? { ...m, ...extra, state, version: m.version + 1 } : null;
+}
+
+async function names(m) {
+  const us = await prisma.user.findMany({ where: { id: { in: [m.hostId, m.guestId].filter(Boolean) } }, select: { id: true, name: true } });
+  const by = Object.fromEntries(us.map((u) => [u.id, first(u.name)]));
+  return { h: by[m.hostId] || "Rival", g: by[m.guestId] || "Rival" };
+}
+
+async function finish(m, winner) {
+  const winnerId = winner === "h" ? m.hostId : m.guestId;
+  const loserId = winner === "h" ? m.guestId : m.hostId;
+  const nm = await names(m);
+  const sc = m.state?.rounds ? m.state.rounds : [];
+  const goals = (side) => sc.filter((r) => r.s === side && r.res === "goal").length;
+  const res = `${goals("h")} a ${goals("g")}`;
+  try {
+    await prisma.notification.createMany({
+      data: [
+        { userId: winnerId, type: "SYSTEM_ALERT", subtype: "DUEL_WON", title: "¡Ganaste el duelo de penales!", message: `Le ganaste ${res} a ${winner === "h" ? nm.g : nm.h} en Pateador de Barrio. Riftea te va a entregar tu premio.` },
+        { userId: loserId, type: "SYSTEM_ALERT", subtype: "DUEL_LOST", title: "Perdiste el duelo de penales", message: `${winner === "h" ? nm.h : nm.g} te ganó ${res} en Pateador de Barrio. ¡Pedile la revancha!` },
+      ],
+    });
+    await notifySuperadmins({
+      title: "Duelo de penales: premio a entregar",
+      message: `${winner === "h" ? nm.h : nm.g} ganó ${res} un duelo online de Pateador de Barrio (partida ${m.code}).`,
+      actionUrl: null,
+    });
+  } catch {}
+}
+
+// Aplica los vencimientos pendientes y devuelve la partida al día
+async function catchUp(m) {
+  for (let i = 0; i < 3; i++) {
+    const a = advance(m);
+    if (!a) return m;
+    const extra = a.done ? { status: "done", winnerId: a.winner === "h" ? m.hostId : m.guestId } : {};
+    const saved = await save(m, a.state, extra);
+    if (saved) {
+      if (a.done) await finish(saved, a.winner);
+      return saved;
+    }
+    m = await prisma.duelMatch.findUnique({ where: { id: m.id } }); // otro lo actualizó: releer
+  }
+  return m;
+}
+
+export async function GET(_req, { params }) {
+  const session = await getServerSession(authOptions);
+  const userId = session?.user?.id;
+  if (!userId) return bad("Iniciá sesión", 401);
+  const { m: m0, me, error } = await load(String((await params)?.id || ""), userId);
+  if (error) return error;
+  const m = await catchUp(m0);
+  return NextResponse.json(view(m, me, await names(m)), { headers: { "Cache-Control": "no-store" } });
+}
+
+export async function POST(req, { params }) {
+  const session = await getServerSession(authOptions);
+  const userId = session?.user?.id;
+  if (!userId) return bad("Iniciá sesión", 401);
+  const { m: m0, me, error } = await load(String((await params)?.id || ""), userId);
+  if (error) return error;
+  const body = await req.json().catch(() => ({}));
+
+  if (body.action === "cancel") {
+    if (m0.status === "waiting") {
+      await prisma.duelMatch.update({ where: { id: m0.id }, data: { status: "cancelled" } });
+    } else if (m0.status === "playing") {
+      // Se fue en el medio: gana el otro
+      const winner = me === "h" ? "g" : "h";
+      const saved = await save(m0, { ...m0.state, phase: "done", left: me }, { status: "done", winnerId: winner === "h" ? m0.hostId : m0.guestId });
+      if (saved) await finish(saved, winner);
+    }
+    return NextResponse.json({ ok: true });
+  }
+
+  let m = await catchUp(m0);
+  if (m.status !== "playing") return NextResponse.json(view(m, me, await names(m)));
+  const st = m.state;
+  const shooter = st.round % 2 === 0 ? "h" : "g";
+  const now = Date.now();
+
+  if (body.action === "pick") {
+    const zone = Math.floor(Number(body.zone));
+    if (st.phase !== "pick" || me === shooter || !(zone >= 0 && zone <= 5)) return bad("Ahora no se puede elegir", 409);
+    // Eligió: pasa directo al tiro (no hace falta esperar los 3 segundos)
+    const next = { ...st, zone, phase: "shoot", phaseAt: Math.min(now, st.phaseAt + PICK_MS + PICK_GRACE_MS) };
+    const saved = await save(m, next);
+    if (!saved) return bad("Probá de nuevo", 409);
+    return NextResponse.json(view(saved, me, await names(saved)));
+  }
+
+  if (body.action === "shot") {
+    if (st.phase !== "shoot" || me !== shooter) return bad("Todavía no pitó el árbitro", 409);
+    const shot = cleanShot(body);
+    const { fx, fy } = finalPoint(m.id, st.round, shot);
+    const res = resolvePenalty(fx, fy, st.zone ?? 4, shot.c);
+    const round = { s: shooter, zone: st.zone ?? 4, shot, fx, fy, res, noPick: !!st.noPick };
+    const next = { ...st, rounds: [...st.rounds, round], phase: "show", phaseAt: now };
+    const saved = await save(m, next);
+    if (!saved) return bad("Probá de nuevo", 409);
+    return NextResponse.json(view(saved, me, await names(saved)));
+  }
+
+  return bad("Acción desconocida");
+}
+
