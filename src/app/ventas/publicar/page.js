@@ -40,7 +40,7 @@ function PublicarProductoForm() {
   const editId = sp.get("id");
   const tipoParam = String(sp.get("tipo") || "").toUpperCase();
   const { data: session, status } = useSession();
-  const { boughtTicketPrice: ticketPrice, sellerSharePercent } = useRaffleConfig(); // 1 ticket = 5 chances
+  const { boughtTicketPrice: ticketPrice, boughtTicketPot, sellerSharePercent } = useRaffleConfig(); // 1 ticket = 5 chances
 
   const [type, setType] = useState(() => (PRODUCT_TYPES.some((t) => t.value === tipoParam) ? tipoParam : "PDF_COURSE"));
   // Paso 1: elegir qué vas a publicar (salvo que ya venga elegido, se esté editando o haya borrador)
@@ -696,13 +696,29 @@ function PublicarProductoForm() {
                   className={inputCls}
                 />
                 <span className="block text-xs mt-1 text-muted">
-                  Calculamos el precio solo. Vos recibís el {sharePct}% de cada venta en tu billetera; el resto paga los tickets de regalo para los sorteos y el funcionamiento de Riftea.
-                  {precio > 0 && netFromPrice > 0 && (
-                    <>
-                      {" "}Con un precio de <b className="text-fg">{money.format(precio)}</b>, recibís <b className="text-emerald-700 dark:text-emerald-300">{money.format(netFromPrice)}</b> por venta.
-                    </>
-                  )}
+                  Calculamos el precio solo. Cada {money.format(ticketPrice || 10000)} del precio le regala 1 ticket al comprador,
+                  y una parte de esa plata va al pozo de los premios: por eso el precio es más alto que lo que recibís.
                 </span>
+                {precio > 0 && netFromPrice > 0 && !belowMin && (
+                  <div className="mt-2 rounded-lg bg-card p-2.5 text-xs space-y-1 ring-1 ring-line">
+                    <div className="flex justify-between font-bold text-sm">
+                      <span>Precio de venta</span>
+                      <span>{money.format(precio)}</span>
+                    </div>
+                    <div className="flex justify-between text-emerald-700 dark:text-emerald-300 font-semibold">
+                      <span>Para vos ({sharePct}%)</span>
+                      <span>{money.format(netFromPrice)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Pozo de premios ({tickets} {tickets === 1 ? "ticket" : "tickets"} de regalo)</span>
+                      <span>{money.format(tickets * (boughtTicketPot || 0))}</span>
+                    </div>
+                    <div className="flex justify-between text-muted">
+                      <span>Riftea</span>
+                      <span>{money.format(Math.max(0, precio - netFromPrice - tickets * (boughtTicketPot || 0)))}</span>
+                    </div>
+                  </div>
+                )}
               </label>
             )}
 

@@ -27,6 +27,7 @@ export default function useRaffleConfig() {
     ticketPrice: config?.ticketPrice ?? null,
     potContributionPerTicket: config?.potContributionPerTicket ?? null,
     boughtTicketPrice: config?.boughtTicketPrice ?? null, // precio de 1 ticket (5 chances) al comprar contenido
+    boughtTicketPot: config?.boughtTicketPot ?? null, // de cada ticket regalado, cuánto va al pozo
     sellerSharePercent: config?.sellerSharePercent ?? null, // % de cada venta de contenido para el vendedor
     loaded: !!config,
   };
