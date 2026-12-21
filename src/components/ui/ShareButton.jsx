@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSession } from "next-auth/react";
-import { buildStoryImage, displayUrl } from "@/lib/story-image";
+import { buildStoryImage, buildProductStory, displayUrl } from "@/lib/story-image";
 import { productOgPath } from "@/lib/og-version";
 import { FaWhatsapp, FaFacebookF, FaXTwitter, FaTelegram, FaInstagram, FaLink, FaShareNodes, FaQrcode } from "react-icons/fa6";
 
@@ -114,7 +114,7 @@ export default function ShareButton({ raffle, product, title: titleProp, text: t
     setBusy(true);
     try {
       const url = shareUrl || (await buildUrl());
-      const blob = await buildStoryImage({
+      const blob = !raffle && product ? await buildProductStory({ product, title }) : await buildStoryImage({
         url,
         raffle: raffle ? { title, imageUrl: raffle.imageUrl, prizeValue: raffle.prizeValue, applied, max } : null,
         product: !raffle && product ? { ...product, title } : null,
@@ -146,7 +146,14 @@ export default function ShareButton({ raffle, product, title: titleProp, text: t
 
   async function shareStory() {
     try {
-      await navigator.share({ files: [storyFile()] });
+      // En el estado de WhatsApp el texto queda como pie de la foto y el link se puede tocar.
+      // Instagram ignora el texto: ahí va el sticker "Enlace" (el link ya está copiado).
+      try {
+        await navigator.share({ files: [storyFile()], text: `${title} 👉 ${story.url}` });
+      } catch (e) {
+        if (e?.name === "AbortError") return;
+        await navigator.share({ files: [storyFile()] });
+      }
     } catch {}
   }
 
@@ -282,7 +289,7 @@ export default function ShareButton({ raffle, product, title: titleProp, text: t
                 <ol className="space-y-2 text-sm">
                   <li className="flex gap-2">
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-orange-500 text-xs font-bold text-white">1</span>
-                    <span>{canShareFiles ? "Tocá “Compartir imagen” y elegí Instagram → Historia." : "Descargá la imagen y subila como historia."}</span>
+                    <span>{canShareFiles ? "Tocá “Compartir imagen” y elegí Estado de WhatsApp o Instagram → Historia. En Instagram agregá el sticker “Enlace” y pegá el link (ya está copiado)." : "Descargá la imagen y subila como historia o estado, con el link."}</span>
                   </li>
                   <li className="flex gap-2">
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-orange-500 text-xs font-bold text-white">2</span>

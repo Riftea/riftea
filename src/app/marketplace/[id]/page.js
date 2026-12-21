@@ -327,6 +327,7 @@ export default function MarketplaceProductDetailPage() {
                       tickets,
                       kind: typeInfo(p.type).short || "Contenido",
                       icon: typeInfo(p.type).icon,
+                      seller: p.seller?.name || "",
                     }}
                     variant="soft"
                     size="md"
