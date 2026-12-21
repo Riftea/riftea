@@ -15,15 +15,19 @@ export const SHOW_MS = 4500;
 export const READY_MS = 3500;
 export const WAIT_MS = 15 * 60 * 1000; // la invitación vence a los 15 minutos
 
-const ZONE_NAMES = ["ángulo izquierdo", "arriba al medio", "ángulo derecho", "abajo a la izquierda", "abajo al medio", "abajo a la derecha"];
+// Zonas del arquero (5): a los costados arriba y abajo, y el medio entero
+const ZONE_NAMES = ["arriba a la izquierda", "abajo a la izquierda", "al medio", "arriba a la derecha", "abajo a la derecha"];
+export const MID_ZONE = 2;
 export const zoneName = (z) => ZONE_NAMES[z] || "el medio";
 
 // Arco en coordenadas del juego (450 × 800): palos en x 68 y 382, travesaño en y 277, línea en y 400.
 export function zoneOf(x, y) {
   const c = x < 173 ? 0 : x < 277 ? 1 : 2;
-  const r = y < 338 ? 0 : 1;
-  return r * 3 + c;
+  if (c === 1) return MID_ZONE;
+  const low = y >= 338 ? 1 : 0;
+  return c === 0 ? low : 3 + low;
 }
+const sideOf = (z) => (z <= 1 ? 0 : z === MID_ZONE ? 1 : 2);
 
 // Número "al azar" pero fijo para cada penal (así el resultado no depende de quién lo pide)
 function seeded(str) {
@@ -63,13 +67,9 @@ export function resolvePenalty(fx, fy, zone, c) {
   if ((Math.abs(dx - 157) < 9 && fy >= 270 && fy < 401) || (Math.abs(fy - 277) < 8 && dx < 163)) return "post";
   if (dx > 150 || fy < 284) return "out";
   const shotZone = zoneOf(fx, Math.min(fy, 398));
-  if (fy > 393) {
-    // Pelota floja que llega rodando: la ataja si se tiró abajo de ese lado
-    return zone === shotZone || (zone >= 3 && Math.abs((zone % 3) - (shotZone % 3)) === 0) ? "save" : "goal";
-  }
   if (zone === shotZone) return "save";
-  // Tiro flojo al costado de donde se tiró: llega a manotearla
-  if (c < 0.45 && Math.floor(zone / 3) === Math.floor(shotZone / 3) && Math.abs((zone % 3) - (shotZone % 3)) === 1) return "save";
+  // Pelota floja que llega rodando, o tiro flojo: la ataja si se tiró para ese lado (arriba o abajo)
+  if ((fy > 393 || c < 0.45) && sideOf(zone) === sideOf(shotZone)) return "save";
   return "goal";
 }
 
@@ -116,13 +116,13 @@ export function advance(match, now = Date.now()) {
     }
     if (st.phase === "pick" && now - st.phaseAt >= PICK_MS + PICK_GRACE_MS) {
       // No eligió a tiempo: se queda parado en el medio, abajo
-      st = { ...st, phase: "shoot", phaseAt: st.phaseAt + PICK_MS + PICK_GRACE_MS, zone: st.zone ?? 4, noPick: st.zone == null };
+      st = { ...st, phase: "shoot", phaseAt: st.phaseAt + PICK_MS + PICK_GRACE_MS, zone: st.zone ?? MID_ZONE, noPick: st.zone == null };
       changed = true;
       continue;
     }
     if (st.phase === "shoot" && now - st.phaseAt >= SHOOT_MS) {
       // No pateó a tiempo: cuenta como errado
-      st.rounds = [...st.rounds, { s: shooterOf(st.round), zone: st.zone, res: "out", late: true }];
+      st.rounds = [...st.rounds, { s: shooterOf(st.round), zone: st.zone ?? MID_ZONE, res: "out", late: true }];
       st = { ...st, phase: "show", phaseAt: st.phaseAt + SHOOT_MS };
       changed = true;
       continue;

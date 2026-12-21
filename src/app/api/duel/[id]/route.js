@@ -154,7 +154,7 @@ export async function POST(req, { params }) {
 
   if (body.action === "pick") {
     const zone = Math.floor(Number(body.zone));
-    if (st.phase !== "pick" || me === shooter || !(zone >= 0 && zone <= 5)) return bad("Ahora no se puede elegir", 409);
+    if (st.phase !== "pick" || me === shooter || !(zone >= 0 && zone <= 4)) return bad("Ahora no se puede elegir", 409);
     // Eligió: pasa directo al tiro (no hace falta esperar los 3 segundos)
     const next = { ...st, zone, phase: "shoot", phaseAt: Math.min(now, st.phaseAt + PICK_MS + PICK_GRACE_MS) };
     const saved = await save(m, next);
@@ -166,8 +166,8 @@ export async function POST(req, { params }) {
     if (st.phase !== "shoot" || me !== shooter) return bad("Todavía no pitó el árbitro", 409);
     const shot = cleanShot(body);
     const { fx, fy } = finalPoint(m.id, st.round, shot);
-    const res = resolvePenalty(fx, fy, st.zone ?? 4, shot.c);
-    const round = { s: shooter, zone: st.zone ?? 4, shot, fx, fy, res, noPick: !!st.noPick };
+    const res = resolvePenalty(fx, fy, st.zone ?? 2, shot.c);
+    const round = { s: shooter, zone: st.zone ?? 2, shot, fx, fy, res, noPick: !!st.noPick };
     const next = { ...st, rounds: [...st.rounds, round], phase: "show", phaseAt: now };
     const saved = await save(m, next);
     if (!saved) return bad("Probá de nuevo", 409);
