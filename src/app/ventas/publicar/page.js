@@ -40,7 +40,7 @@ function PublicarProductoForm() {
   const editId = sp.get("id");
   const tipoParam = String(sp.get("tipo") || "").toUpperCase();
   const { data: session, status } = useSession();
-  const { boughtTicketPrice: ticketPrice } = useRaffleConfig(); // 1 ticket = 5 chances
+  const { boughtTicketPrice: ticketPrice, sellerSharePercent } = useRaffleConfig(); // 1 ticket = 5 chances
 
   const [type, setType] = useState(() => (PRODUCT_TYPES.some((t) => t.value === tipoParam) ? tipoParam : "PDF_COURSE"));
   // Paso 1: elegir qué vas a publicar (salvo que ya venga elegido, se esté editando o haya borrador)
@@ -273,6 +273,20 @@ function PublicarProductoForm() {
   const precio = useMemo(() => parseInt(onlyDigits(priceARS) || "0", 10) || 0, [priceARS]);
   const tickets = ticketPrice ? Math.floor(precio / ticketPrice) : 0;
   const belowMin = ticketPrice && precio > 0 && precio < ticketPrice;
+  // "¿Cuánto querés recibir por venta?": el precio sale de eso (como el premio en los sorteos).
+  // El contenido del superadmin es de Riftea: no tiene parte de vendedor.
+  const sharePct = role === "SUPERADMIN" ? 0 : Number(sellerSharePercent) || 0;
+  const [netInput, setNetInput] = useState(null); // lo que está escribiendo (null = se calcula del precio)
+  const netFromPrice = sharePct ? Math.floor((precio * sharePct) / 100) : 0;
+  function onNetChange(v) {
+    const d = onlyDigits(v);
+    setNetInput(d);
+    const net = parseInt(d || "0", 10) || 0;
+    if (!net || !sharePct) return setPriceARS("");
+    // Precio redondeado para arriba a $1.000 y nunca menos que el mínimo
+    const raw = Math.ceil((net * 100) / sharePct / 1000) * 1000;
+    setPriceARS(String(Math.max(raw, ticketPrice || 0)));
+  }
 
 
 
@@ -670,8 +684,30 @@ function PublicarProductoForm() {
               <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={5} maxLength={4000} placeholder="Qué incluye, cuántas páginas, para quién es…" className={inputCls} />
             </label>
 
+            {sharePct > 0 && (
+              <label className="block rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
+                <span className="block text-sm font-semibold mb-2">💰 ¿Cuánto querés recibir por cada venta?</span>
+                <input
+                  inputMode="numeric"
+                  value={netInput ?? (netFromPrice ? String(netFromPrice) : "")}
+                  onChange={(e) => onNetChange(e.target.value)}
+                  onBlur={() => setNetInput(null)}
+                  placeholder={ticketPrice ? String(Math.floor((ticketPrice * sharePct) / 100)) : "3000"}
+                  className={inputCls}
+                />
+                <span className="block text-xs mt-1 text-muted">
+                  Calculamos el precio solo. Vos recibís el {sharePct}% de cada venta en tu billetera; el resto paga los tickets de regalo para los sorteos y el funcionamiento de Riftea.
+                  {precio > 0 && netFromPrice > 0 && (
+                    <>
+                      {" "}Con un precio de <b className="text-fg">{money.format(precio)}</b>, recibís <b className="text-emerald-700 dark:text-emerald-300">{money.format(netFromPrice)}</b> por venta.
+                    </>
+                  )}
+                </span>
+              </label>
+            )}
+
             <label className="block">
-              <span className="block text-sm font-semibold mb-2">Precio (ARS)<Tip expr="festejo">Cada {ticketPrice ? money.format(ticketPrice) : "$10.000"} del precio le regala 1 ticket al comprador para los sorteos. Por eso hay un precio mínimo.</Tip></span>
+              <span className="block text-sm font-semibold mb-2">{sharePct > 0 ? "Precio de venta (ARS)" : "Precio (ARS)"}<Tip expr="festejo">Cada {ticketPrice ? money.format(ticketPrice) : "$10.000"} del precio le regala 1 ticket al comprador para los sorteos. Por eso hay un precio mínimo.</Tip></span>
               <input inputMode="numeric" value={priceARS} onChange={(e) => setPriceARS(onlyDigits(e.target.value))} placeholder={ticketPrice ? String(ticketPrice) : "10000"} className={inputCls} />
               <span className={`block text-xs mt-1 ${belowMin ? "text-red-700 dark:text-red-300" : "text-muted"}`}>
                 {belowMin
