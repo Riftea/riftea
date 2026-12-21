@@ -57,7 +57,7 @@ function Jugar() {
   const sp = useSearchParams();
   const back = sp.get("from") || "/mis-compras";
   // Invitación a un duelo online: ?duel=ABC123 (deja abrir el juego aunque no lo hayas comprado)
-  const duelCode = String(sp.get("duel") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+  const duelCode = String(sp.get("duel") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
   const safeBack = back.startsWith("/") && !back.startsWith("//") ? back : "/mis-compras";
   const { data: session, status } = useSession();
   const router = useRouter();
@@ -165,7 +165,7 @@ function Jugar() {
       if (d.op === "share") {
         const text = String(d.text || "").slice(0, 300);
         // Con el código en el link, el amigo entra directo a la partida (aunque no tenga el juego)
-        const sc = String(d.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+        const sc = String(d.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
         const link = `${window.location.origin}/jugar/${id}${sc.length === 6 ? `?duel=${sc}` : ""}`;
         try {
           if (navigator.share) await navigator.share({ text, url: link });
