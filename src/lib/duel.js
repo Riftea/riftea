@@ -19,19 +19,15 @@ export const SEEN_EVERY_MS = 2000; // cada cuánto se anota que sigue conectado
 export const AWAY_MS = 5000; // desde acá se le avisa al otro que se desconectó
 export const ABANDON_MS = 20000; // desde acá pierde por abandono
 
-// Zonas del arquero (5): a los costados arriba y abajo, y el medio entero
-const ZONE_NAMES = ["arriba a la izquierda", "abajo a la izquierda", "al medio", "arriba a la derecha", "abajo a la derecha"];
-export const MID_ZONE = 2;
+// Zonas del arquero (3): izquierda, centro y derecha (de arriba a abajo)
+const ZONE_NAMES = ["a la izquierda", "al centro", "a la derecha"];
+export const MID_ZONE = 1;
 export const zoneName = (z) => ZONE_NAMES[z] || "el medio";
 
 // Arco en coordenadas del juego (450 × 800): palos en x 68 y 382, travesaño en y 277, línea en y 400.
-export function zoneOf(x, y) {
-  const c = x < 173 ? 0 : x < 277 ? 1 : 2;
-  if (c === 1) return MID_ZONE;
-  const low = y >= 338 ? 1 : 0;
-  return c === 0 ? low : 3 + low;
+export function zoneOf(x) {
+  return x < 173 ? 0 : x < 277 ? 1 : 2;
 }
-const sideOf = (z) => (z <= 1 ? 0 : z === MID_ZONE ? 1 : 2);
 
 // Número "al azar" pero fijo para cada penal (así el resultado no depende de quién lo pide)
 function seeded(str) {
@@ -65,18 +61,15 @@ export function finalPoint(matchId, round, shot) {
   return { fx: Math.round(fx * 10) / 10, fy: Math.round(fy * 10) / 10 };
 }
 
-// Resultado del penal: goal | save | post | out
+// Resultado del penal: goal | save | post | out | short
 export function resolvePenalty(fx, fy, zone, c) {
   const dx = Math.abs(fx - 225);
   if ((Math.abs(dx - 157) < 9 && fy >= 270 && fy < 401) || (Math.abs(fy - 277) < 8 && dx < 163)) return "post";
   if (dx > 150 || fy < 284) return "out";
-  const shotZone = zoneOf(fx, Math.min(fy, 398));
-  // Tiro muy flojo (llega frenado al arco): el arquero tiene tiempo de levantarse e ir a buscarla
-  if (c < 0.3 || (fy > 398 && c < 0.45)) return "save";
-  if (zone === shotZone) return "save";
-  // Pelota floja que llega rodando, o tiro flojo: la ataja si se tiró para ese lado (arriba o abajo)
-  if ((fy > 393 || c < 0.45) && sideOf(zone) === sideOf(shotZone)) return "save";
-  return "goal";
+  // Tiro muy flojo o que pica antes de la línea: no llega al arco (cuenta como errado)
+  if (c < 0.3 || fy > 398) return "short";
+  // Ataja solo si se tiró a la zona por donde entra la pelota (así lo que se ve coincide con lo que eligió)
+  return zone === zoneOf(fx, fy) ? "save" : "goal";
 }
 
 const shooterOf = (round) => (round % 2 === 0 ? "h" : "g");

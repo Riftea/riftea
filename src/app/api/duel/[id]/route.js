@@ -2,7 +2,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // GET  /api/duel/:id → cómo está la partida (el juego lo pregunta cada medio segundo)
 // POST /api/duel/:id
-//   { action: "pick", zone: 0..4 }          → el arquero elige dónde tirarse
+//   { action: "pick", zone: 0..2 }          → el arquero elige dónde tirarse
 //   { action: "shot", x, y, c, b, v }       → el que patea manda su tiro; el servidor decide el resultado
 //   { action: "cancel" }                    → salir de la partida (si ya empezó, pierde el que se va)
 import { NextResponse } from "next/server";
@@ -189,7 +189,7 @@ async function act(m0, me, body) {
 
   if (body.action === "pick") {
     const zone = Math.floor(Number(body.zone));
-    if (st.phase !== "pick" || me === shooter || !(zone >= 0 && zone <= 4)) return bad("Ahora no se puede elegir", 409);
+    if (st.phase !== "pick" || me === shooter || !(zone >= 0 && zone <= 2)) return bad("Ahora no se puede elegir", 409);
     // Eligió: pasa directo al tiro (no hace falta esperar los 3 segundos)
     const next = { ...st, zone, phase: "shoot", phaseAt: Math.min(now, st.phaseAt + PICK_MS + PICK_GRACE_MS) };
     const saved = await save(m, next);
@@ -201,8 +201,8 @@ async function act(m0, me, body) {
     if (st.phase !== "shoot" || me !== shooter) return bad("Todavía no pitó el árbitro", 409);
     const shot = cleanShot(body);
     const { fx, fy } = finalPoint(m.id, st.round, shot);
-    const res = resolvePenalty(fx, fy, st.zone ?? 2, shot.c);
-    const round = { s: shooter, zone: st.zone ?? 2, shot, fx, fy, res, noPick: !!st.noPick };
+    const res = resolvePenalty(fx, fy, st.zone ?? 1, shot.c);
+    const round = { s: shooter, zone: st.zone ?? 1, shot, fx, fy, res, noPick: !!st.noPick };
     const next = { ...st, rounds: [...st.rounds, round], phase: "show", phaseAt: now };
     const saved = await save(m, next);
     if (!saved) return RETRY;
