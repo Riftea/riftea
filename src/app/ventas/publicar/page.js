@@ -2,6 +2,7 @@
 // Publicar contenido digital: tipo, categoría, tapa, archivo y precio.
 "use client";
 
+import UnlockCodeEditor from "@/components/admin/UnlockCodeEditor";
 import Tikito from "@/components/tikito/Tikito";
 import { titleCase } from "@/lib/title-case";
 import Tip from "@/components/tikito/Tip";
@@ -776,6 +777,12 @@ function PublicarProductoForm() {
             {msg && (
               <div className={`rounded-xl p-3 text-sm ${msg.type === "error" ? "bg-red-500/20 text-red-900 dark:text-red-100" : "bg-emerald-500/20 text-emerald-900 dark:text-emerald-100"}`}>
                 {msg.text}
+              </div>
+            )}
+
+            {role === "SUPERADMIN" && type !== "TICKET" && (
+              <div className="rounded-xl border border-violet-400/40 bg-violet-500/10 p-3">
+                <UnlockCodeEditor productId={editId || null} />
               </div>
             )}
 

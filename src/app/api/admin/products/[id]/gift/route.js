@@ -32,11 +32,11 @@ export async function GET(_req, { params }) {
     where: { status: GIFT_STATUS, items: { some: { productId: g.product.id } } },
     orderBy: { createdAt: "desc" },
     take: 100,
-    select: { id: true, createdAt: true, user: { select: { id: true, email: true, name: true } } },
+    select: { id: true, createdAt: true, paymentMethod: true, user: { select: { id: true, email: true, name: true } } },
   });
   return NextResponse.json({
     ok: true,
-    items: rows.map((r) => ({ purchaseId: r.id, createdAt: r.createdAt, email: r.user?.email, name: r.user?.name })),
+    items: rows.map((r) => ({ purchaseId: r.id, createdAt: r.createdAt, email: r.user?.email, name: r.user?.name, viaCode: r.paymentMethod === "unlock_code" })),
   });
 }
 

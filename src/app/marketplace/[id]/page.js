@@ -296,6 +296,11 @@ export default function MarketplaceProductDetailPage() {
                   </div>
                 )}
 
+                {/* 🔑 Código para desbloquearlo gratis (solo si el superadmin cargó uno) */}
+                {!isOwned && !isMine && p.type !== "TICKET" && (
+                  <UnlockWithCode productId={p.id} loggedIn={status === "authenticated"} onNeedLogin={() => setLoginAsk(p.type === "GAME" ? "jugar" : "ver")} />
+                )}
+
                 {/* 🔑 Superadmin: revisar el contenido sin comprarlo */}
                 {isSuper && !isMine && (
                   <div className="rounded-xl border border-violet-400/40 bg-violet-500/10 p-3 space-y-2">
@@ -426,6 +431,66 @@ export default function MarketplaceProductDetailPage() {
       </div>
 
       <CartBar />
+    </div>
+  );
+}
+
+// "¿Tenés un código?": aparece solo si el contenido tiene código cargado
+function UnlockWithCode({ productId, loggedIn, onNeedLogin }) {
+  const [hasCode, setHasCode] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+  useEffect(() => {
+    fetch(`/api/products/${productId}/unlock`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => setHasCode(!!j.hasCode))
+      .catch(() => {});
+  }, [productId]);
+  if (!hasCode) return null;
+
+  async function submit(e) {
+    e.preventDefault();
+    if (!loggedIn) return onNeedLogin();
+    if (!code.trim()) return;
+    setBusy(true);
+    setMsg(null);
+    const r = await fetch(`/api/products/${productId}/unlock`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    });
+    const j = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (r.status === 401) return onNeedLogin();
+    if (!r.ok) return setMsg({ ok: false, text: j.error || "No se pudo usar el código" });
+    setMsg({ ok: true, text: "🎉 ¡Listo! Ya es tuyo." });
+    setTimeout(() => window.location.reload(), 900);
+  }
+
+  return (
+    <div className="text-center">
+      {!open ? (
+        <button onClick={() => (loggedIn ? setOpen(true) : onNeedLogin())} className="text-xs font-semibold text-muted underline underline-offset-2 hover:text-fg">
+          🔑 Tengo un código
+        </button>
+      ) : (
+        <form onSubmit={submit} className="mx-auto flex max-w-xs gap-2">
+          <input
+            autoFocus
+            value={code}
+            onChange={(e) => setCode(e.target.value.slice(0, 24))}
+            placeholder="Escribí el código"
+            autoCapitalize="characters"
+            className="min-w-0 flex-1 rounded-lg border border-line bg-card px-3 py-2 text-sm uppercase tracking-wide"
+          />
+          <button disabled={busy} className="rounded-lg bg-orange-500 px-3 py-2 text-sm font-bold text-white disabled:opacity-60">
+            {busy ? "…" : "Desbloquear"}
+          </button>
+        </form>
+      )}
+      {msg && <p className={`mt-1 text-xs font-semibold ${msg.ok ? "text-emerald-700 dark:text-emerald-300" : "text-red-700 dark:text-red-300"}`}>{msg.text}</p>}
     </div>
   );
 }

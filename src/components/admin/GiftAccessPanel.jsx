@@ -1,4 +1,5 @@
 "use client";
+import UnlockCodeEditor from "@/components/admin/UnlockCodeEditor";
 // Superadmin: desbloquea un contenido para otro usuario (socio, prueba).
 // No es una venta: no suma ganancias al creador ni da tickets.
 import { useCallback, useEffect, useState } from "react";
@@ -83,11 +84,14 @@ export default function GiftAccessPanel({ productId }) {
   return (
     <div className="rounded-xl border border-violet-400/40 bg-violet-500/10 p-3 space-y-2">
       <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left">
-        <span className="text-xs font-semibold text-violet-800 dark:text-violet-200">🎁 Regalar acceso a otro usuario</span>
+        <span className="text-xs font-semibold text-violet-800 dark:text-violet-200">🎁 Regalar acceso · 🔑 código</span>
         <span className="text-xs text-violet-800 dark:text-violet-200">{open ? "▲" : "▼"}</span>
       </button>
       {open && (
         <>
+          <div className="rounded-lg bg-card p-2">
+            <UnlockCodeEditor productId={productId} />
+          </div>
           <p className="text-xs text-muted">
             Lo desbloquea gratis para probarlo. No cuenta como venta: no le suma ganancias al creador ni da tickets.
           </p>
@@ -143,7 +147,10 @@ export default function GiftAccessPanel({ productId }) {
             <ul className="space-y-1 text-xs">
               {list.map((it) => (
                 <li key={it.purchaseId} className="flex items-center justify-between gap-2 rounded-lg bg-card px-2 py-1.5">
-                  <span className="truncate">{it.email}</span>
+                  <span className="truncate">
+                    {it.email}
+                    {it.viaCode && <span className="ml-1 rounded bg-violet-500/15 px-1 text-[10px] font-semibold">🔑 con código</span>}
+                  </span>
                   <button onClick={() => revoke(it)} className="shrink-0 text-red-700 hover:underline dark:text-red-300">
                     Quitar
                   </button>
