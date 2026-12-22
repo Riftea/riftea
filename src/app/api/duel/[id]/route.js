@@ -2,14 +2,14 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // GET  /api/duel/:id → cómo está la partida (el juego lo pregunta cada medio segundo)
 // POST /api/duel/:id
-//   { action: "pick", zone: 0..5 }          → el arquero elige dónde tirarse
+//   { action: "pick", zone: 0..4 }          → el arquero elige dónde tirarse
 //   { action: "shot", x, y, c, b, v }       → el que patea manda su tiro; el servidor decide el resultado
 //   { action: "cancel" }                    → salir de la partida (si ya empezó, pierde el que se va)
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { advance, view, cleanShot, finalPoint, resolvePenalty, PICK_MS, PICK_GRACE_MS } from "@/lib/duel";
+import { advance, view, cleanShot, finalPoint, resolvePenalty, PICK_MS, PICK_GRACE_MS, SEEN_EVERY_MS, ABANDON_MS } from "@/lib/duel";
 
 const bad = (error, status = 400) => NextResponse.json({ ok: false, error }, { status });
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -82,13 +82,32 @@ async function catchUp(m) {
   return m;
 }
 
+// Anota que este jugador sigue conectado y, si el rival dejó de dar señales hace rato, le da la partida
+async function heartbeat(m, me) {
+  if (m.status !== "playing" && m.status !== "done") return m;
+  if (m.status === "done" && m.state?.rem?.id) return m;
+  const now = Date.now();
+  const other = me === "h" ? "g" : "h";
+  const seen = { ...(m.state?.seen || {}) };
+  if (m.status === "playing" && seen[other] && now - seen[other] > ABANDON_MS) {
+    const saved = await save(m, { ...m.state, seen: { ...seen, [me]: now }, phase: "done", left: other }, { status: "done", winnerId: me === "h" ? m.hostId : m.guestId });
+    if (saved) await finish(saved, me, true);
+    return saved || (await prisma.duelMatch.findUnique({ where: { id: m.id } }));
+  }
+  if (seen[me] && now - seen[me] < SEEN_EVERY_MS) return m;
+  seen[me] = now;
+  if (!seen[other]) seen[other] = now; // el rival recién empieza a contar desde ahora
+  return (await save(m, { ...m.state, seen })) || m; // si choca con otro cambio, se anota en la próxima
+}
+
 export async function GET(_req, { params }) {
   const session = await getServerSession(authOptions);
   const userId = session?.user?.id;
   if (!userId) return bad("Iniciá sesión", 401);
   const { m: m0, me, error } = await load(String((await params)?.id || ""), userId);
   if (error) return error;
-  const m = await catchUp(m0);
+  let m = await catchUp(m0);
+  m = await heartbeat(m, me);
   return NextResponse.json(view(m, me, await names(m)), { headers: { "Cache-Control": "no-store" } });
 }
 
@@ -140,12 +159,28 @@ export async function POST(req, { params }) {
     } else if (m0.status === "playing") {
       // Se fue en el medio: gana el otro
       const winner = me === "h" ? "g" : "h";
-      const saved = await save(m0, { ...m0.state, phase: "done", left: me }, { status: "done", winnerId: winner === "h" ? m0.hostId : m0.guestId });
-      if (saved) await finish(saved, winner, true);
+      let m = m0;
+      for (let i = 0; i < 4 && m.status === "playing"; i++) {
+        const saved = await save(m, { ...m.state, phase: "done", left: me }, { status: "done", winnerId: winner === "h" ? m.hostId : m.guestId });
+        if (saved) { await finish(saved, winner, true); break; }
+        m = await prisma.duelMatch.findUnique({ where: { id: m0.id } });
+      }
     }
     return NextResponse.json({ ok: true });
   }
 
+  // Si justo otro cambio (por ejemplo la señal de conexión del rival) se guardó a la vez, se reintenta
+  let m = m0;
+  for (let tries = 0; tries < 4; tries++) {
+    if (tries) m = await prisma.duelMatch.findUnique({ where: { id: m0.id } });
+    const r = await act(m, me, body);
+    if (r !== RETRY) return r;
+  }
+  return bad("Probá de nuevo", 409);
+}
+
+const RETRY = Symbol("retry");
+async function act(m0, me, body) {
   let m = await catchUp(m0);
   if (m.status !== "playing") return NextResponse.json(view(m, me, await names(m)));
   const st = m.state;
@@ -158,7 +193,7 @@ export async function POST(req, { params }) {
     // Eligió: pasa directo al tiro (no hace falta esperar los 3 segundos)
     const next = { ...st, zone, phase: "shoot", phaseAt: Math.min(now, st.phaseAt + PICK_MS + PICK_GRACE_MS) };
     const saved = await save(m, next);
-    if (!saved) return bad("Probá de nuevo", 409);
+    if (!saved) return RETRY;
     return NextResponse.json(view(saved, me, await names(saved)));
   }
 
@@ -170,7 +205,7 @@ export async function POST(req, { params }) {
     const round = { s: shooter, zone: st.zone ?? 2, shot, fx, fy, res, noPick: !!st.noPick };
     const next = { ...st, rounds: [...st.rounds, round], phase: "show", phaseAt: now };
     const saved = await save(m, next);
-    if (!saved) return bad("Probá de nuevo", 409);
+    if (!saved) return RETRY;
     return NextResponse.json(view(saved, me, await names(saved)));
   }
 

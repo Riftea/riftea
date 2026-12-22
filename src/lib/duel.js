@@ -14,6 +14,10 @@ export const SHOOT_MS = 12000;
 export const SHOW_MS = 4500;
 export const READY_MS = 3500;
 export const WAIT_MS = 15 * 60 * 1000; // la invitación vence a los 15 minutos
+// Abandono: cada celu "da señales" al consultar la partida. Si uno no da señales por un rato, se fue.
+export const SEEN_EVERY_MS = 2000; // cada cuánto se anota que sigue conectado
+export const AWAY_MS = 5000; // desde acá se le avisa al otro que se desconectó
+export const ABANDON_MS = 20000; // desde acá pierde por abandono
 
 // Zonas del arquero (5): a los costados arriba y abajo, y el medio entero
 const ZONE_NAMES = ["arriba a la izquierda", "abajo a la izquierda", "al medio", "arriba a la derecha", "abajo a la derecha"];
@@ -169,6 +173,9 @@ export function view(match, me, names, now = Date.now()) {
     score: score(st.rounds),
     winner,
     forfeit: st.left ? (st.left === me ? "me" : "rival") : null, // si terminó porque alguien salió
+    // Hace cuánto no da señales el rival (para avisar "se desconectó")
+    rivalAwayMs: st.seen && st.seen[me === "h" ? "g" : "h"] ? Math.max(0, now - st.seen[me === "h" ? "g" : "h"]) : 0,
+    abandonMs: ABANDON_MS,
     // Revancha: quién la pidió y, cuando la piden los dos, el id de la partida nueva
     rematch: st.rem ? { me: !!st.rem[me], rival: !!st.rem[me === "h" ? "g" : "h"], id: st.rem.id || null } : null,
   };
