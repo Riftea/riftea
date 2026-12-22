@@ -123,7 +123,14 @@ function Jugar() {
           return;
         }
         if (!r.ok || !j.ok) throw new Error(j.error || "No se pudo abrir el juego");
-        if (alive) setGame({ title: j.title, html: j.html });
+        let html = j.html;
+        if (!html && j.url) {
+          // juego grande: se baja directo del almacenamiento con el enlace firmado
+          const f = await fetch(j.url, { cache: "no-store" });
+          if (!f.ok) throw new Error("No se pudo abrir el juego");
+          html = await f.text();
+        }
+        if (alive) setGame({ title: j.title, html });
       } catch (e) {
         if (alive) setErr(e.message);
       }

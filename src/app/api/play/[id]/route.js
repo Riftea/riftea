@@ -8,7 +8,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { readPrivateFile } from "@/lib/private-storage";
+import { readPrivateFile, privateFileInfo, signedUrl } from "@/lib/private-storage";
 import { ACCESS_STATUSES } from "@/lib/purchase-access";
 import { isGamePath } from "@/lib/product-catalog";
 import { WAIT_MS } from "@/lib/duel";
@@ -53,6 +53,15 @@ export async function GET(req, { params }) {
     }
   }
   if (!allowed) return NextResponse.json({ ok: false, error: "Este juego es para quienes lo compraron" }, { status: 403 });
+
+  // Juegos grandes (con imágenes y música adentro): Vercel no deja devolver más de ~4,5 MB desde el servidor,
+  // así que en vez del código se manda un enlace firmado y corto para que el navegador lo baje directo.
+  const info = await privateFileInfo(product.filePath).catch(() => null);
+  if (info && info.size > 4_000_000) {
+    const url = await signedUrl(product.filePath, 300).catch(() => null);
+    if (!url) return NextResponse.json({ ok: false, error: "No se pudo abrir el juego" }, { status: 502 });
+    return NextResponse.json({ ok: true, title: product.title, url, duelGuest }, { headers: { "Cache-Control": "no-store" } });
+  }
 
   const buf = await readPrivateFile(product.filePath);
   if (!buf) return NextResponse.json({ ok: false, error: "No se pudo abrir el juego" }, { status: 502 });
