@@ -57,9 +57,9 @@ export async function GET(req, { params }) {
   // Juegos grandes (con imágenes y música adentro): Vercel no deja devolver más de ~4,5 MB desde el servidor,
   // así que en vez del código se manda un enlace firmado y corto para que el navegador lo baje directo.
   const info = await privateFileInfo(product.filePath).catch(() => null);
-  // Máximo para un juego: 25 MB (más que eso tarda demasiado en bajar en el celu)
-  const GAME_MAX = 25_000_000;
-  if (info && info.size > GAME_MAX) return NextResponse.json({ ok: false, error: "Este juego pesa más de 25 MB y no se puede abrir" }, { status: 413 });
+  // Máximo para un juego: 15 MB (más que eso tarda demasiado en bajar en el celu)
+  const GAME_MAX = 15_000_000;
+  if (info && info.size > GAME_MAX) return NextResponse.json({ ok: false, error: "Este juego pesa más de 15 MB y no se puede abrir" }, { status: 413 });
   if (info && info.size > 4_000_000) {
     const url = await signedUrl(product.filePath, 300).catch(() => null);
     if (!url) return NextResponse.json({ ok: false, error: "No se pudo abrir el juego" }, { status: 502 });
