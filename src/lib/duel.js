@@ -17,7 +17,11 @@ export const WAIT_MS = 15 * 60 * 1000; // la invitación vence a los 15 minutos
 // Abandono: cada celu "da señales" al consultar la partida. Si uno no da señales por un rato, se fue.
 export const SEEN_EVERY_MS = 2000; // cada cuánto se anota que sigue conectado
 export const AWAY_MS = 5000; // desde acá se le avisa al otro que se desconectó
-export const ABANDON_MS = 20000; // desde acá pierde por abandono
+export const ABANDON_MS = 60000; // desde acá pierde por abandono (tiempo para volver a entrar)
+export const NOSHOW_MS = 120000; // si uno de los dos nunca entra, la partida se cancela sin ganador
+export const HOST_AWAY_MS = 8000; // si el anfitrión no está mirando cuando entra el amigo, se le avisa
+// ¿Ya entraron los dos? Hasta entonces la tanda no arranca
+export const bothIn = (st) => !!(st?.seen?.h && st?.seen?.g);
 
 // Zonas del arquero (3): izquierda, centro y derecha (de arriba a abajo)
 const ZONE_NAMES = ["a la izquierda", "al centro", "a la derecha"];
@@ -106,6 +110,7 @@ export function newState() {
 export function advance(match, now = Date.now()) {
   if (match.status !== "playing") return null;
   let st = JSON.parse(JSON.stringify(match.state || newState()));
+  if (st.phase === "ready" && !bothIn(st)) return null; // espera a que entren los dos
   let changed = false;
   for (let guard = 0; guard < 6; guard++) {
     if (st.phase === "ready" && now - st.phaseAt >= READY_MS) {
@@ -171,6 +176,8 @@ export function view(match, me, names, now = Date.now()) {
     // Hace cuánto no da señales el rival (para avisar "se desconectó")
     rivalAwayMs: st.seen && st.seen[me === "h" ? "g" : "h"] ? Math.max(0, now - st.seen[me === "h" ? "g" : "h"]) : 0,
     abandonMs: ABANDON_MS,
+    waitingRival: match.status === "playing" && st.phase === "ready" && !bothIn(st), // el rival todavía no entró
+    noShow: st.left === "noshow", // se canceló porque uno nunca entró
     looks: st.look || {}, // camiseta, pelota y nombre de cada uno (la pelota es la del anfitrión)
     // Revancha: quién la pidió y, cuando la piden los dos, el id de la partida nueva
     rematch: st.rem ? { me: !!st.rem[me], rival: !!st.rem[me === "h" ? "g" : "h"], id: st.rem.id || null } : null,

@@ -2,13 +2,14 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // POST /api/duel
 //   { action: "create", productId } → crea una partida (solo quien tiene el juego) y devuelve el código
-//   { action: "join", code }        → un amigo con cuenta en Riftea se une con el código
+//   { action: "join", code }        → un amigo con cuenta en Riftea se une con el código (o el anfitrión vuelve)
+//   { action: "mine", productId }   → la partida en curso de este jugador, para volver a entrar
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { ACCESS_STATUSES } from "@/lib/purchase-access";
-import { newState, WAIT_MS } from "@/lib/duel";
+import { newState, WAIT_MS, HOST_AWAY_MS } from "@/lib/duel";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sin 0/O ni 1/I para no confundir
 const makeCode = () => Array.from({ length: 4 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join("");
@@ -57,20 +58,52 @@ export async function POST(req) {
     if (code.length !== 4) return bad("El código tiene 4 letras y números");
     const m = await prisma.duelMatch.findUnique({ where: { code } });
     if (!m || m.status === "cancelled") return bad("No encontramos esa partida", 404);
-    if (m.hostId === userId) return bad("Ese código es tuyo: pasáselo a tu amigo");
+    if (m.hostId === userId) {
+      if (m.status === "playing") return NextResponse.json({ ok: true, id: m.id }); // el anfitrión vuelve a su partida
+      if (m.status === "waiting") return bad("Ese código es tuyo: pasáselo a tu amigo");
+      return bad("Esa partida ya terminó");
+    }
     if (m.guestId === userId && m.status !== "waiting") return NextResponse.json({ ok: true, id: m.id }); // volvió a entrar
     if (m.status !== "waiting") return bad("Esa partida ya empezó o terminó");
     if (now - new Date(m.createdAt).getTime() > WAIT_MS) {
       await prisma.duelMatch.update({ where: { id: m.id }, data: { status: "cancelled" } });
       return bad("Ese código ya venció, pedile uno nuevo");
     }
-    const st = { phase: "ready", phaseAt: now, round: 0, zone: null, rounds: [], look: m.state?.look || {} };
+    // Si el anfitrión está mirando la pantalla del código, ya cuenta como presente
+    const hostHere = now - (m.state?.hostSeen || 0) < HOST_AWAY_MS;
+    const st = { phase: "ready", phaseAt: now, startAt: now, round: 0, zone: null, rounds: [], look: m.state?.look || {}, seen: hostHere ? { h: m.state.hostSeen } : {} };
     const r = await prisma.duelMatch.updateMany({
       where: { id: m.id, status: "waiting", version: m.version },
       data: { guestId: userId, status: "playing", state: st, version: m.version + 1 },
     });
     if (!r.count) return bad("Alguien se unió antes que vos", 409);
+    if (!hostHere) {
+      // El anfitrión no está en el juego: se le avisa (también al celu) con el link para volver directo
+      const guest = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } }).catch(() => null);
+      const gName = String(guest?.name || "Tu amigo").trim().split(/\s+/)[0].slice(0, 14);
+      await prisma.notification
+        .create({ data: { userId: m.hostId, type: "SYSTEM_ALERT", subtype: "DUEL_JOINED", title: `¡${gName} aceptó tu duelo de penales!`, message: "Entrá ya a Pateador de Barrio: la tanda arranca cuando estén los dos.", actionUrl: `/jugar/${m.productId}?duel=${m.code}` } })
+        .catch(() => {});
+    }
     return NextResponse.json({ ok: true, id: m.id });
+  }
+
+  if (body.action === "mine") {
+    // Al abrir el juego: ¿tengo una partida en curso (o una invitación abierta) para volver?
+    const productId = String(body.productId || "");
+    const recent = new Date(now - 30 * 60 * 1000);
+    const m = await prisma.duelMatch.findFirst({
+      where: { productId, status: "playing", updatedAt: { gte: recent }, OR: [{ hostId: userId }, { guestId: userId }] },
+      orderBy: { updatedAt: "desc" },
+      select: { id: true, code: true, status: true },
+    });
+    if (m) return NextResponse.json({ ok: true, ...m });
+    const w = await prisma.duelMatch.findFirst({
+      where: { productId, status: "waiting", hostId: userId, createdAt: { gte: new Date(now - WAIT_MS) } },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, code: true, status: true },
+    });
+    return NextResponse.json({ ok: true, id: w?.id || null, code: w?.code || null, status: w?.status || null });
   }
 
   return bad("Acción desconocida");
