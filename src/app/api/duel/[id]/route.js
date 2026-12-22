@@ -10,7 +10,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { advance, view, cleanShot, finalPoint, resolvePenalty, PICK_MS, PICK_GRACE_MS, SEEN_EVERY_MS, ABANDON_MS } from "@/lib/duel";
+import { advance, view, cleanShot, finalPoint, resolvePenalty, PICK_MS, PICK_GRACE_MS, SEEN_EVERY_MS, ABANDON_MS, NOSHOW_MS, bothIn } from "@/lib/duel";
 
 const bad = (error, status = 400) => NextResponse.json({ ok: false, error }, { status });
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -67,6 +67,23 @@ async function finish(m, winner, forfeit = false) {
   } catch {}
 }
 
+// Uno de los dos nunca entró: se cancela sin ganador y se avisa a los dos
+async function noShow(m, present) {
+  const nm = await names(m);
+  const absentId = present === "h" ? m.guestId : m.hostId;
+  const presentId = present === "h" ? m.hostId : m.guestId;
+  const absentName = present === "h" ? nm.g : nm.h;
+  const presentName = present === "h" ? nm.h : nm.g;
+  try {
+    await prisma.notification.createMany({
+      data: [
+        presentId && { userId: presentId, type: "SYSTEM_ALERT", subtype: "DUEL_CANCELLED", title: "Se canceló el duelo de penales", message: `${absentName} no entró a tiempo a Pateador de Barrio. Armá otra partida cuando quieras.` },
+        absentId && { userId: absentId, type: "SYSTEM_ALERT", subtype: "DUEL_CANCELLED", title: "Te perdiste el duelo de penales", message: `${presentName} te esperó pero no entraste a tiempo. ¡Desafialo de nuevo!` },
+      ].filter(Boolean),
+    });
+  } catch {}
+}
+
 // Aplica los vencimientos pendientes y devuelve la partida al día
 async function catchUp(m) {
   for (let i = 0; i < 3; i++) {
@@ -85,11 +102,23 @@ async function catchUp(m) {
 
 // Anota que este jugador sigue conectado y, si el rival dejó de dar señales hace rato, le da la partida
 async function heartbeat(m, me) {
+  // Anfitrión esperando en la pantalla del código: se anota que está mirando (para no avisarle de más)
+  if (m.status === "waiting" && me === "h") {
+    const now = Date.now();
+    if (now - (m.state?.hostSeen || 0) < SEEN_EVERY_MS) return m;
+    return (await save(m, { ...m.state, hostSeen: now })) || m;
+  }
   if (m.status !== "playing" && m.status !== "done") return m;
   if (m.status === "done" && m.state?.rem?.id) return m;
   const now = Date.now();
   const other = me === "h" ? "g" : "h";
   const seen = { ...(m.state?.seen || {}) };
+  // El rival nunca entró: pasado un rato se cancela sin ganador
+  if (m.status === "playing" && !seen[other] && now - (m.state?.startAt || m.state?.phaseAt || now) > NOSHOW_MS) {
+    const saved = await save(m, { ...m.state, seen: { ...seen, [me]: now }, phase: "done", left: "noshow" }, { status: "cancelled" });
+    if (saved) await noShow(saved, me);
+    return saved || (await prisma.duelMatch.findUnique({ where: { id: m.id } }));
+  }
   if (m.status === "playing" && seen[other] && now - seen[other] > ABANDON_MS) {
     const saved = await save(m, { ...m.state, seen: { ...seen, [me]: now }, phase: "done", left: other }, { status: "done", winnerId: me === "h" ? m.hostId : m.guestId });
     if (saved) await finish(saved, me, true);
@@ -97,8 +126,10 @@ async function heartbeat(m, me) {
   }
   if (seen[me] && now - seen[me] < SEEN_EVERY_MS) return m;
   seen[me] = now;
-  if (!seen[other]) seen[other] = now; // el rival recién empieza a contar desde ahora
-  return (await save(m, { ...m.state, seen })) || m; // si choca con otro cambio, se anota en la próxima
+  let st = { ...m.state, seen };
+  // Recién cuando están los dos arranca la cuenta de la tanda
+  if (m.status === "playing" && st.phase === "ready" && bothIn(st) && !st.bothAt) st = { ...st, phaseAt: now, bothAt: now };
+  return (await save(m, st)) || m; // si choca con otro cambio, se anota en la próxima
 }
 
 export async function GET(_req, { params }) {
@@ -168,8 +199,9 @@ export async function POST(req, { params }) {
   }
 
   if (body.action === "cancel") {
-    if (m0.status === "waiting") {
-      await prisma.duelMatch.update({ where: { id: m0.id }, data: { status: "cancelled" } });
+    if (m0.status === "waiting" || (m0.status === "playing" && !bothIn(m0.state))) {
+      // Todavía no jugaban los dos: se cancela sin ganador
+      await prisma.duelMatch.update({ where: { id: m0.id }, data: { status: "cancelled", state: { ...m0.state, phase: "done" } } });
     } else if (m0.status === "playing") {
       // Se fue en el medio: gana el otro
       const winner = me === "h" ? "g" : "h";

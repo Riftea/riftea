@@ -157,7 +157,7 @@ function Jugar() {
   }, [saveKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Duelo online: el juego no puede usar la sesión (está aislado), así que le pide a esta página
-  // que hable con Riftea. Mensajes: { riftea: "duel", rid, op: create|join|get|pick|shot|cancel, ... }
+  // que hable con Riftea. Mensajes: { riftea: "duel", rid, op: create|join|mine|get|pick|shot|cancel|look|rematch, ... }
   // Respuesta: { riftea: "duelr", rid, ...json }
   useEffect(() => {
     if (!game) return;
@@ -187,12 +187,13 @@ function Jugar() {
       let init = { method: "POST", headers: { "Content-Type": "application/json" } };
       if (d.op === "create") init.body = JSON.stringify({ action: "create", productId: id });
       else if (d.op === "join") init.body = JSON.stringify({ action: "join", code: String(d.code || "") });
+      else if (d.op === "mine") init.body = JSON.stringify({ action: "mine", productId: id });
       else if (!mid) return reply({ ok: false, error: "Falta la partida" });
       else if (d.op === "get") { url = `/api/duel/${mid}`; init = { cache: "no-store" }; }
       else if (d.op === "pick") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "pick", zone: Number(d.zone) }); }
       else if (d.op === "shot") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "shot", x: +d.x, y: +d.y, c: +d.c, b: +d.b, v: +d.v }); }
       else if (d.op === "cancel") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "cancel" }); }
-      else if (d.op === "look") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "look", k: +d.k, s: +d.s, n: String(d.n || "") }); }
+      else if (d.op === "look") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "look", k: +d.k, s: +d.s, u: +d.u, n: String(d.n || "") }); }
       else if (d.op === "rematch") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "rematch" }); }
       else return reply({ ok: false, error: "Acción desconocida" });
       try {
