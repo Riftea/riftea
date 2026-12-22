@@ -64,7 +64,7 @@ export async function POST(req) {
       await prisma.duelMatch.update({ where: { id: m.id }, data: { status: "cancelled" } });
       return bad("Ese código ya venció, pedile uno nuevo");
     }
-    const st = { phase: "ready", phaseAt: now, round: 0, zone: null, rounds: [] };
+    const st = { phase: "ready", phaseAt: now, round: 0, zone: null, rounds: [], look: m.state?.look || {} };
     const r = await prisma.duelMatch.updateMany({
       where: { id: m.id, status: "waiting", version: m.version },
       data: { guestId: userId, status: "playing", state: st, version: m.version + 1 },

@@ -171,6 +171,7 @@ export function view(match, me, names, now = Date.now()) {
     // Hace cuánto no da señales el rival (para avisar "se desconectó")
     rivalAwayMs: st.seen && st.seen[me === "h" ? "g" : "h"] ? Math.max(0, now - st.seen[me === "h" ? "g" : "h"]) : 0,
     abandonMs: ABANDON_MS,
+    looks: st.look || {}, // camiseta, pelota y nombre de cada uno (la pelota es la del anfitrión)
     // Revancha: quién la pidió y, cuando la piden los dos, el id de la partida nueva
     rematch: st.rem ? { me: !!st.rem[me], rival: !!st.rem[me === "h" ? "g" : "h"], id: st.rem.id || null } : null,
   };

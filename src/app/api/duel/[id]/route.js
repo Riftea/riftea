@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 // POST /api/duel/:id
 //   { action: "pick", zone: 0..2 }          → el arquero elige dónde tirarse
 //   { action: "shot", x, y, c, b, v }       → el que patea manda su tiro; el servidor decide el resultado
+//   { action: "look", k, s, n }           → camiseta, pelota y nombre que eligió en el juego (solo estética)
 //   { action: "cancel" }                    → salir de la partida (si ya empezó, pierde el que se va)
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
@@ -119,6 +120,19 @@ export async function POST(req, { params }) {
   if (error) return error;
   const body = await req.json().catch(() => ({}));
 
+  if (body.action === "look") {
+    // Lo que cada uno desbloqueó/eligió en su juego: camiseta (k), pelota (s) y nombre en la espalda (n)
+    const int = (v, max) => Math.min(max, Math.max(0, Math.floor(Number(v)) || 0));
+    const look = { k: int(body.k, 20), s: int(body.s, 20), n: String(body.n || "").toUpperCase().replace(/[^A-Z0-9 ]/g, "").trim().slice(0, 10) };
+    let m = m0;
+    for (let i = 0; i < 4; i++) {
+      const saved = await save(m, { ...m.state, look: { ...(m.state?.look || {}), [me]: look } });
+      if (saved) return NextResponse.json(view(saved, me, await names(saved)));
+      m = await prisma.duelMatch.findUnique({ where: { id: m0.id } });
+    }
+    return bad("Probá de nuevo", 409);
+  }
+
   if (body.action === "rematch") {
     // Revancha: cada uno la pide; cuando la pidieron los dos se arma una partida nueva con los mismos jugadores
     if (m0.status !== "done" || m0.state?.left || !m0.guestId) return bad("No se puede pedir revancha de esta partida", 409);
@@ -132,7 +146,7 @@ export async function POST(req, { params }) {
         for (let k = 0; k < 10 && !created; k++) {
           try {
             created = await prisma.duelMatch.create({
-              data: { code: makeCode(), productId: m.productId, hostId: m.hostId, guestId: m.guestId, status: "playing", state: { phase: "ready", phaseAt: Date.now(), round: 0, zone: null, rounds: [] } },
+              data: { code: makeCode(), productId: m.productId, hostId: m.hostId, guestId: m.guestId, status: "playing", state: { phase: "ready", phaseAt: Date.now(), round: 0, zone: null, rounds: [], look: m.state?.look || {} } },
               select: { id: true },
             });
           } catch (e) {

@@ -185,6 +185,7 @@ function Jugar() {
       else if (d.op === "pick") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "pick", zone: Number(d.zone) }); }
       else if (d.op === "shot") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "shot", x: +d.x, y: +d.y, c: +d.c, b: +d.b, v: +d.v }); }
       else if (d.op === "cancel") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "cancel" }); }
+      else if (d.op === "look") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "look", k: +d.k, s: +d.s, n: String(d.n || "") }); }
       else if (d.op === "rematch") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "rematch" }); }
       else return reply({ ok: false, error: "Acción desconocida" });
       try {
