@@ -55,7 +55,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(data.title || "Riftea", {
       body: data.body || "",
       icon: "/icon-192.png",
-      badge: "/icon-192.png",
+      badge: "/badge-96.png", // silueta blanca con fondo transparente: Android la pinta en la barra de arriba
       data: { url: data.url || "/" },
     })
   );
