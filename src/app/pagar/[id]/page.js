@@ -44,6 +44,7 @@ function AmountBox({ cents }) {
         @keyframes rf-ring { 0%,100% { box-shadow: 0 0 0 0 rgba(249,115,22,.65) } 50% { box-shadow: 0 0 0 8px rgba(249,115,22,0) } }
         @keyframes rf-bounce { 0%,100% { transform: translateY(0) } 50% { transform: translateY(6px) } }
       `}</style>
+      <p className="text-center text-xs text-muted">Te descontamos unos centavos del precio: así reconocemos tu transferencia al instante.</p>
       <div className="text-center text-sm font-extrabold uppercase tracking-wide text-orange-600 dark:text-orange-400">
         Copiá este monto exacto
         <div className="text-3xl leading-none" style={{ animation: "rf-bounce 0.9s ease-in-out infinite" }}>⬇️</div>
@@ -62,7 +63,7 @@ function AmountBox({ cents }) {
         </div>
       </button>
       <p className="rounded-xl bg-red-500/10 px-3 py-2 text-center text-sm font-bold text-red-700 dark:text-red-300">
-        ⚠️ No redondees. Si mandás ${pesos.toLocaleString("es-AR")} sin los <span className="underline">,{cc}</span>, no podemos reconocer tu pago.
+        ⚠️ No redondees. Si mandás ${Math.round(cents / 100).toLocaleString("es-AR")} o ${pesos.toLocaleString("es-AR")} sin los <span className="underline">,{cc}</span>, no podemos reconocer tu pago.
       </p>
     </div>
   );

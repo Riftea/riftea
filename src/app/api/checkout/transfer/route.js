@@ -49,7 +49,7 @@ export async function POST(req) {
       currency: "ARS",
       status: "pending",
       paymentMethod: "transfer",
-      paymentId: `transfer:${cents}`,
+      paymentId: `transfer:-${cents}`, // se descuentan del precio
       items: {
         create: lines.map((l) => ({ productId: l.product.id, quantity: l.qty, unitPrice: l.product.priceCents, currency: "ARS" })),
       },

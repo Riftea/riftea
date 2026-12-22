@@ -19,16 +19,17 @@ export function checkoutMethod() {
   return "mercadopago";
 }
 
-// paymentId de una transferencia: "transfer:<centavos>"
+// paymentId de una transferencia: "transfer:-<centavos>" → se RESTAN del precio (el comprador nunca paga
+// más de lo que vio: $10.000 → $9.999,63). Los pedidos viejos "transfer:<centavos>" los sumaban.
 export const transferCents = (paymentId) => {
-  const m = /^transfer:(\d{1,2})$/.exec(String(paymentId || ""));
-  return m ? Number(m[1]) : 0;
+  const m = /^transfer:(-?)(\d{1,2})$/.exec(String(paymentId || ""));
+  return m ? (m[1] ? -1 : 1) * Number(m[2]) : 0;
 };
 export const isTransfer = (p) => ["transfer", "transfer_sent"].includes(String(p?.paymentMethod || ""));
 export const transferAmountCents = (p) => (Number(p.amount) || 0) + transferCents(p.paymentId);
 export const transferExpiresAt = (p) => new Date(new Date(p.createdAt).getTime() + TRANSFER_HOURS * 3600 * 1000);
 
-/** Centavos (1-99) que no use otro pedido pendiente del mismo monto. */
+/** Centavos a descontar (1-99) que no use otro pedido pendiente del mismo monto. */
 // Usar dentro de una transacción con lockTransferAmount para que dos compras no tomen los mismos centavos.
 // Los avisados ("Ya transferí") siguen reservados aunque pasen las 48 h, hasta que se aprueben o rechacen.
 export async function pickUniqueCents(amountCents, db = prisma) {
@@ -43,7 +44,7 @@ export async function pickUniqueCents(amountCents, db = prisma) {
   });
   const used = new Set(rows.map((r) => transferCents(r.paymentId)));
   const free = [];
-  for (let c = 1; c <= 99; c++) if (!used.has(c)) free.push(c);
+  for (let c = 1; c <= 99; c++) if (!used.has(-c)) free.push(c);
   if (!free.length) return null; // los 99 centavos ocupados: hay que esperar
   return free[Math.floor(Math.random() * free.length)];
 }
