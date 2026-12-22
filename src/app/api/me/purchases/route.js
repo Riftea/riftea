@@ -11,6 +11,21 @@ export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return Response.json({ ok: false, error: "No autenticado" }, { status: 401 });
 
+  // Pedidos de Mercado Pago que nunca se pagaron: a los 3 días se marcan vencidos y dejan de aparecer.
+  // (3 días porque un pago en efectivo por Rapipago/Pago Fácil puede tardar en acreditarse.
+  // Si igual llega el pago después, el aviso de Mercado Pago lo aprueba y vuelve a aparecer.)
+  await prisma.purchase
+    .updateMany({
+      where: {
+        userId: session.user.id,
+        status: "pending",
+        createdAt: { lt: new Date(Date.now() - 3 * 24 * 3600 * 1000) },
+        OR: [{ paymentMethod: null }, { paymentMethod: { notIn: ["transfer", "transfer_sent"] } }],
+      },
+      data: { status: "expired" },
+    })
+    .catch(() => {});
+
   const rows = await prisma.purchase.findMany({
     where: { userId: session.user.id, items: { some: {} }, status: { in: ["pending", ...ACCESS_STATUSES] } },
     orderBy: { createdAt: "desc" },
