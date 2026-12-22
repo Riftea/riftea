@@ -12,7 +12,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import useRaffleConfig from "@/hooks/useRaffleConfig";
 import ProductCover from "@/components/products/ProductCover";
-import { PRODUCT_TYPES, CATEGORIES, AGE_RANGES, MAX_PREVIEWS } from "@/lib/product-catalog";
+import { PRODUCT_TYPES, CATEGORIES, AGE_OPTIONS, MAX_PREVIEWS } from "@/lib/product-catalog";
 import { uploadPrivateFile, uploadPublicImage } from "@/lib/upload-client";
 import { makePreview } from "@/lib/preview-image";
 import ImageFramer from "@/components/ui/ImageFramer";
@@ -411,6 +411,7 @@ function PublicarProductoForm() {
     e.preventDefault();
     setMsg(null);
     if (!title.trim()) return setMsg({ type: "error", text: "Poné un título." });
+    if (!ageRange) return setMsg({ type: "error", text: "Elegí la clasificación por edad." });
     if (!category) return setMsg({ type: "error", text: "Elegí una categoría." });
     const useLink = !isPack && deliveryMode === "link";
     if (useLink) {
@@ -457,7 +458,7 @@ function PublicarProductoForm() {
         body: JSON.stringify({
           type,
           category,
-          ageRange: category === "infantil" && ageRange ? ageRange : null,
+          ageRange: ageRange || null,
           title: title.trim(),
           description: description.trim(),
           priceCents: precio * 100,
@@ -662,17 +663,15 @@ function PublicarProductoForm() {
                   ))}
                 </select>
               </label>
-              {category === "infantil" && (
-                <label className="block">
-                  <span className="block text-sm font-semibold mb-2">Edad recomendada</span>
-                  <select value={ageRange} onChange={(e) => setAgeRange(e.target.value)} className={inputCls}>
-                    <option value="">Todas</option>
-                    {AGE_RANGES.map((a) => (
-                      <option key={a} value={a}>{a} años</option>
-                    ))}
-                  </select>
-                </label>
-              )}
+              <label className="block">
+                <span className="block text-sm font-semibold mb-2">Clasificación por edad <span className="text-red-600">*</span></span>
+                <select value={ageRange} onChange={(e) => setAgeRange(e.target.value)} className={`${inputCls} ${!ageRange ? "ring-1 ring-amber-400" : ""}`} required>
+                  <option value="">Elegí para qué edad es…</option>
+                  {AGE_OPTIONS.map((a) => (
+                    <option key={a.value} value={a.value}>{a.label}</option>
+                  ))}
+                </select>
+              </label>
             </div>
 
             <label className="block">

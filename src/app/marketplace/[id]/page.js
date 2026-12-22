@@ -11,7 +11,7 @@ import useOwnedProducts from "@/hooks/useOwnedProducts";
 import ProductCover from "@/components/products/ProductCover";
 import CartBar from "@/components/products/CartBar";
 import { useCart, addToCart, startCheckout } from "@/lib/cart";
-import { typeInfo, categoryLabel } from "@/lib/product-catalog";
+import { typeInfo, categoryLabel, ageInfo } from "@/lib/product-catalog";
 import { formatARS } from "@/lib/commerce";
 import GiftAccessPanel from "@/components/admin/GiftAccessPanel";
 import ShareButton from "@/components/ui/ShareButton";
@@ -352,6 +352,9 @@ export default function MarketplaceProductDetailPage() {
                 {/* 🎁 Superadmin: desbloquear el contenido para otro usuario (no es una venta) */}
                 {isSuper && p.type !== "TICKET" && <GiftAccessPanel productId={p.id} />}
 
+                {/* 🙈 Superadmin: ocultar el contenido de Riftea */}
+                {isSuper && <HideToggle product={p} onChange={(active) => setP((x) => ({ ...x, isActive: active }))} />}
+
                 <div className="flex items-center justify-between gap-3">
                   <ShareButton
                     product={{
@@ -411,7 +414,7 @@ export default function MarketplaceProductDetailPage() {
                   {p.ageRange && (
                     <>
                       <dt className="text-muted">Edad</dt>
-                      <dd>{p.ageRange} años</dd>
+                      <dd>{ageInfo(p.ageRange)?.label || p.ageRange}</dd>
                     </>
                   )}
                   <dt className="text-muted">Entrega</dt>
@@ -431,6 +434,39 @@ export default function MarketplaceProductDetailPage() {
       </div>
 
       <CartBar />
+    </div>
+  );
+}
+
+// Superadmin: ocultar / volver a mostrar. Quien ya lo tiene lo sigue usando.
+function HideToggle({ product, onChange }) {
+  const [busy, setBusy] = useState(false);
+  const hidden = product.isActive === false;
+  async function toggle() {
+    const msg = hidden
+      ? "¿Volver a mostrar este contenido en Riftea?"
+      : "¿Ocultar este contenido? No va a aparecer en ningún lado ni se va a poder comprar. Quienes ya lo tienen lo siguen usando.";
+    if (!window.confirm(msg)) return;
+    setBusy(true);
+    const r = await fetch(`/api/admin/products/${product.id}/hide`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ hidden: !hidden }),
+    });
+    setBusy(false);
+    if (r.ok) onChange(hidden);
+    else window.alert("No se pudo cambiar");
+  }
+  return (
+    <div className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${hidden ? "border-red-400/50 bg-red-500/10" : "border-line bg-card"}`}>
+      <span className="text-xs font-semibold">{hidden ? "🙈 Oculto: nadie lo ve ni lo puede comprar" : "👁 Visible en Riftea"}</span>
+      <button
+        onClick={toggle}
+        disabled={busy}
+        className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${hidden ? "bg-emerald-600 text-white" : "bg-red-600 text-white"}`}
+      >
+        {busy ? "…" : hidden ? "Mostrar de nuevo" : "Ocultar"}
+      </button>
     </div>
   );
 }

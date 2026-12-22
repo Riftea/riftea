@@ -75,6 +75,10 @@ export async function GET(_req, { params }) {
     if (product.listingStatus !== "APPROVED" && !canSeeFiles) {
       return NextResponse.json({ error: "Producto no encontrado" }, { status: 404 });
     }
+    // Oculto o retirado: para el público no existe (quien lo compró lo sigue usando desde Mis compras)
+    if (!product.isActive && !canSeeFiles) {
+      return NextResponse.json({ error: "Producto no encontrado" }, { status: 404 });
+    }
     if (!canSeeFiles) delete product.listingReason;
     else if (isAdminUnlisted(product)) {
       product.listingLocked = true;
@@ -150,6 +154,10 @@ export async function PATCH(req, { params }) {
       if (a && !AGE_RANGES.includes(a)) return NextResponse.json({ error: "Edad inválida." }, { status: 400 });
       data.ageRange = a;
     }
+    // Al editar el contenido (formulario completo) la clasificación por edad es obligatoria, como el título
+    if (body.title != null && !(data.ageRange ?? (body.ageRange === undefined ? existing.ageRange : null))) {
+      return NextResponse.json({ error: "Elegí la clasificación por edad." }, { status: 400 });
+    }
     if (body.previews !== undefined) {
       const prev = sanitizePreviews(body.previews);
       if (prev.error) return NextResponse.json({ error: prev.error }, { status: 400 });
@@ -165,7 +173,14 @@ export async function PATCH(req, { params }) {
         return NextResponse.json({ error: "Los juegos por ahora los publica solo el equipo de Riftea." }, { status: 403 });
       }
     }
-    if (typeof body.isActive === "boolean") data.isActive = body.isActive;
+    if (typeof body.isActive === "boolean") {
+      // Si lo ocultó el superadmin, el vendedor no lo puede volver a activar
+      if (body.isActive && !isSuperPatch) {
+        const lock = await prisma.setting.findUnique({ where: { key: `admin_hidden:${id}` } }).catch(() => null);
+        if (lock) return NextResponse.json({ error: "Este contenido lo ocultó Riftea. Escribinos si querés revisarlo." }, { status: 403 });
+      }
+      data.isActive = body.isActive;
+    }
     if (typeof body.isPrivate === "boolean") {
       // "Sin listar" por la moderación: el vendedor no puede volver a hacerlo público
       if (body.isPrivate === false && existing.isPrivate && isAdminUnlisted(existing) && !isSuperPatch) {

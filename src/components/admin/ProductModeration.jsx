@@ -108,7 +108,7 @@ export default function ProductModeration({ status = "PENDING", onChanged }) {
               }
               facts={[
                 { label: "Precio", value: formatARS(p.priceCents) },
-                { label: "Edad", value: p.ageRange || "—" },
+                { label: "Edad", value: p.ageRange || "⚠️ Sin clasificar" },
               ]}
               description={p.description}
               links={

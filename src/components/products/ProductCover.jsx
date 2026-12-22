@@ -1,7 +1,7 @@
 "use client";
 // Tapa vertical del contenido: afiche de cine (2:3) o libro (lomo a la izquierda).
 // Sin imagen, arma una tapa con el título y colores estables.
-import { typeInfo, categoryLabel, coverGradient } from "@/lib/product-catalog";
+import { typeInfo, categoryLabel, coverGradient, ageInfo } from "@/lib/product-catalog";
 
 export default function ProductCover({ product, className = "", showBadge = true }) {
   const info = typeInfo(product?.type);
@@ -43,7 +43,7 @@ export default function ProductCover({ product, className = "", showBadge = true
       )}
       {product?.ageRange && (
         <span className="absolute bottom-2 right-2 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-slate-900">
-          {product.ageRange} años
+          {ageInfo(product.ageRange)?.short || product.ageRange}
         </span>
       )}
     </div>

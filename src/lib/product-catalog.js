@@ -31,7 +31,20 @@ export const CATEGORIES = [
   { value: "otros", label: "Otros" },
 ];
 
-export const AGE_RANGES = ["0-3", "4-6", "7-9", "10-12", "13+"];
+// Clasificación por edad (obligatoria al publicar). Las franjas chicas son para contenido infantil.
+export const AGE_OPTIONS = [
+  { value: "ATP", label: "Apto para todo público", short: "ATP" },
+  { value: "0-3", label: "Chicos de 0 a 3 años", short: "0-3 años" },
+  { value: "4-6", label: "Chicos de 4 a 6 años", short: "4-6 años" },
+  { value: "7-9", label: "Chicos de 7 a 9 años", short: "7-9 años" },
+  { value: "10-12", label: "Chicos de 10 a 12 años", short: "10-12 años" },
+  { value: "13+", label: "Mayores de 13", short: "+13" },
+  { value: "16+", label: "Mayores de 16", short: "+16" },
+  { value: "18+", label: "Solo adultos (+18)", short: "+18" },
+];
+export const AGE_RANGES = AGE_OPTIONS.map((a) => a.value);
+const AGE_MAP = Object.fromEntries(AGE_OPTIONS.map((a) => [a.value, a]));
+export const ageInfo = (v) => AGE_MAP[String(v || "")] || null;
 
 const TYPE_MAP = Object.fromEntries(PRODUCT_TYPES.map((t) => [t.value, t]));
 const CAT_MAP = Object.fromEntries(CATEGORIES.map((c) => [c.value, c]));

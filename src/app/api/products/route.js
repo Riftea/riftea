@@ -81,7 +81,8 @@ export async function POST(req) {
       }
     }
     if (category && !isValidCategory(category)) return NextResponse.json({ error: 'Categoría inválida.' }, { status: 400 });
-    if (ageRange && !AGE_RANGES.includes(ageRange)) return NextResponse.json({ error: 'Edad inválida.' }, { status: 400 });
+    if (!ageRange) return NextResponse.json({ error: 'Elegí la clasificación por edad.' }, { status: 400 });
+    if (!AGE_RANGES.includes(ageRange)) return NextResponse.json({ error: 'Edad inválida.' }, { status: 400 });
     if (!filePath && !external) return NextResponse.json({ error: 'Subí el archivo o pegá el link que va a recibir el comprador.' }, { status: 400 });
     if ((filePath && !isOwnPrivatePath(filePath, session.user.id)) || (bonusFilePath && !isOwnPrivatePath(bonusFilePath, session.user.id))) {
       return NextResponse.json({ error: 'Archivo inválido: volvé a subirlo.' }, { status: 400 });
