@@ -26,6 +26,16 @@ export default function MisComprasPage() {
   const { status, data: sess } = useSession();
   const isSuper = String(sess?.user?.role || "").toUpperCase() === "SUPERADMIN";
   const [items, setItems] = useState(null);
+  const [removing, setRemoving] = useState(null);
+  async function removeOrder(p) {
+    if (!window.confirm("¿Quitar este pedido? No se cobra nada. Si querés comprarlo después, lo comprás de nuevo.")) return;
+    setRemoving(p.id);
+    const r = await fetch(`/api/me/purchases/${p.id}`, { method: "DELETE" });
+    const j = await r.json().catch(() => ({}));
+    setRemoving(null);
+    if (r.ok) setItems((list) => (list || []).filter((x) => x.id !== p.id));
+    else window.alert(j.error || "No se pudo quitar");
+  }
   const [error, setError] = useState("");
   const [banner, setBanner] = useState("");
   const [downloading, setDownloading] = useState({});
@@ -159,6 +169,15 @@ export default function MisComprasPage() {
                 ) : p.status === "pending" ? (
                   <p className="text-xs text-muted">Si ya pagaste, en unos segundos se actualiza solo.</p>
                 ) : null}
+                {p.status === "pending" && p.canRemove && (
+                  <button
+                    onClick={() => removeOrder(p)}
+                    disabled={removing === p.id}
+                    className="text-xs font-semibold text-muted underline-offset-2 hover:text-red-600 hover:underline disabled:opacity-50"
+                  >
+                    {removing === p.id ? "Quitando…" : "🗑 No lo voy a pagar, quitar pedido"}
+                  </button>
+                )}
                 {p.lines.map((l) => {
                   const key = `${p.id}:${l.product.id}`;
                   return (

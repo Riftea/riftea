@@ -56,6 +56,7 @@ export async function GET() {
       status: p.status === "paid" || p.status === "gift" ? "approved" : p.status,
       gift: p.status === "gift",
       payUrl: p.status === "pending" && ["transfer", "transfer_sent"].includes(p.paymentMethod) ? `/pagar/${p.id}` : null,
+      canRemove: p.status === "pending" && p.paymentMethod !== "transfer_sent",
       createdAt: p.createdAt,
       tickets: p._count.tickets,
       lines: p.items
