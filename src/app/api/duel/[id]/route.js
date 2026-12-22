@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 // POST /api/duel/:id
 //   { action: "pick", zone: 0..2 }          → el arquero elige dónde tirarse
 //   { action: "shot", x, y, c, b, v }       → el que patea manda su tiro; el servidor decide el resultado
-//   { action: "look", k, s, n }           → camiseta, pelota y nombre que eligió en el juego (solo estética)
+//   { action: "look", k, s, u, n }        → camiseta, pelota, número y nombre que eligió en el juego (solo estética)
 //   { action: "cancel" }                    → salir de la partida (si ya empezó, pierde el que se va)
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
@@ -123,7 +123,7 @@ export async function POST(req, { params }) {
   if (body.action === "look") {
     // Lo que cada uno desbloqueó/eligió en su juego: camiseta (k), pelota (s) y nombre en la espalda (n)
     const int = (v, max) => Math.min(max, Math.max(0, Math.floor(Number(v)) || 0));
-    const look = { k: int(body.k, 20), s: int(body.s, 20), n: String(body.n || "").toUpperCase().replace(/[^A-Z0-9 ]/g, "").trim().slice(0, 10) };
+    const look = { k: int(body.k, 20), s: int(body.s, 20), u: int(body.u, 99) || 10, n: String(body.n || "").toUpperCase().replace(/[^A-Z0-9 ]/g, "").trim().slice(0, 10) };
     let m = m0;
     for (let i = 0; i < 4; i++) {
       const saved = await save(m, { ...m.state, look: { ...(m.state?.look || {}), [me]: look } });
