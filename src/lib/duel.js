@@ -71,6 +71,8 @@ export function resolvePenalty(fx, fy, zone, c) {
   if ((Math.abs(dx - 157) < 9 && fy >= 270 && fy < 401) || (Math.abs(fy - 277) < 8 && dx < 163)) return "post";
   if (dx > 150 || fy < 284) return "out";
   const shotZone = zoneOf(fx, Math.min(fy, 398));
+  // Tiro muy flojo (llega frenado al arco): el arquero tiene tiempo de levantarse e ir a buscarla
+  if (c < 0.3 || (fy > 398 && c < 0.45)) return "save";
   if (zone === shotZone) return "save";
   // Pelota floja que llega rodando, o tiro flojo: la ataja si se tiró para ese lado (arriba o abajo)
   if ((fy > 393 || c < 0.45) && sideOf(zone) === sideOf(shotZone)) return "save";
