@@ -32,6 +32,7 @@ export const CATEGORIES = [
 ];
 
 // Clasificación por edad (obligatoria al publicar). Las franjas chicas son para contenido infantil.
+// Sin +18: Riftea no publica contenido para adultos.
 export const AGE_OPTIONS = [
   { value: "ATP", label: "Apto para todo público", short: "ATP" },
   { value: "0-3", label: "Chicos de 0 a 3 años", short: "0-3 años" },
@@ -40,7 +41,6 @@ export const AGE_OPTIONS = [
   { value: "10-12", label: "Chicos de 10 a 12 años", short: "10-12 años" },
   { value: "13+", label: "Mayores de 13", short: "+13" },
   { value: "16+", label: "Mayores de 16", short: "+16" },
-  { value: "18+", label: "Solo adultos (+18)", short: "+18" },
 ];
 export const AGE_RANGES = AGE_OPTIONS.map((a) => a.value);
 const AGE_MAP = Object.fromEntries(AGE_OPTIONS.map((a) => [a.value, a]));
