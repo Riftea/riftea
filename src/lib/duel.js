@@ -4,25 +4,29 @@
 //
 // Tanda real: patean alternado (anfitrión primero), 5 cada uno, y si empatan sigue la muerte súbita.
 // Cada penal pasa por estas fases:
-//   pick  → el arquero elige una de las 6 zonas (3 s + margen de red)
+//   pick  → el arquero elige una de las 6 zonas (5 s + margen de red)
 //   shoot → suena el silbato en el celu del que patea; tiene 12 s para patear
 //   show  → los dos celus muestran la jugada (4,5 s) y arranca el penal siguiente
 
-export const PICK_MS = 3000;
+export const PICK_MS = 5000;
 export const PICK_GRACE_MS = 1500; // lo que tarda en llegar la elección por internet
 export const SHOOT_MS = 12000;
 export const SHOW_MS = 4500;
 export const READY_MS = 3500;
 export const WAIT_MS = 15 * 60 * 1000; // la invitación vence a los 15 minutos
+// Abandono: cada celu "da señales" al consultar la partida. Si uno no da señales por un rato, se fue.
+export const SEEN_EVERY_MS = 2000; // cada cuánto se anota que sigue conectado
+export const AWAY_MS = 5000; // desde acá se le avisa al otro que se desconectó
+export const ABANDON_MS = 20000; // desde acá pierde por abandono
 
-const ZONE_NAMES = ["ángulo izquierdo", "arriba al medio", "ángulo derecho", "abajo a la izquierda", "abajo al medio", "abajo a la derecha"];
+// Zonas del arquero (3): izquierda, centro y derecha (de arriba a abajo)
+const ZONE_NAMES = ["a la izquierda", "al centro", "a la derecha"];
+export const MID_ZONE = 1;
 export const zoneName = (z) => ZONE_NAMES[z] || "el medio";
 
 // Arco en coordenadas del juego (450 × 800): palos en x 68 y 382, travesaño en y 277, línea en y 400.
-export function zoneOf(x, y) {
-  const c = x < 173 ? 0 : x < 277 ? 1 : 2;
-  const r = y < 338 ? 0 : 1;
-  return r * 3 + c;
+export function zoneOf(x) {
+  return x < 173 ? 0 : x < 277 ? 1 : 2;
 }
 
 // Número "al azar" pero fijo para cada penal (así el resultado no depende de quién lo pide)
@@ -57,20 +61,15 @@ export function finalPoint(matchId, round, shot) {
   return { fx: Math.round(fx * 10) / 10, fy: Math.round(fy * 10) / 10 };
 }
 
-// Resultado del penal: goal | save | post | out
+// Resultado del penal: goal | save | post | out | short
 export function resolvePenalty(fx, fy, zone, c) {
   const dx = Math.abs(fx - 225);
   if ((Math.abs(dx - 157) < 9 && fy >= 270 && fy < 401) || (Math.abs(fy - 277) < 8 && dx < 163)) return "post";
   if (dx > 150 || fy < 284) return "out";
-  const shotZone = zoneOf(fx, Math.min(fy, 398));
-  if (fy > 393) {
-    // Pelota floja que llega rodando: la ataja si se tiró abajo de ese lado
-    return zone === shotZone || (zone >= 3 && Math.abs((zone % 3) - (shotZone % 3)) === 0) ? "save" : "goal";
-  }
-  if (zone === shotZone) return "save";
-  // Tiro flojo al costado de donde se tiró: llega a manotearla
-  if (c < 0.45 && Math.floor(zone / 3) === Math.floor(shotZone / 3) && Math.abs((zone % 3) - (shotZone % 3)) === 1) return "save";
-  return "goal";
+  // Tiro muy flojo o que pica antes de la línea: no llega al arco (cuenta como errado)
+  if (c < 0.3 || fy > 398) return "short";
+  // Ataja solo si se tiró a la zona por donde entra la pelota (así lo que se ve coincide con lo que eligió)
+  return zone === zoneOf(fx, fy) ? "save" : "goal";
 }
 
 const shooterOf = (round) => (round % 2 === 0 ? "h" : "g");
@@ -116,13 +115,13 @@ export function advance(match, now = Date.now()) {
     }
     if (st.phase === "pick" && now - st.phaseAt >= PICK_MS + PICK_GRACE_MS) {
       // No eligió a tiempo: se queda parado en el medio, abajo
-      st = { ...st, phase: "shoot", phaseAt: st.phaseAt + PICK_MS + PICK_GRACE_MS, zone: st.zone ?? 4, noPick: st.zone == null };
+      st = { ...st, phase: "shoot", phaseAt: st.phaseAt + PICK_MS + PICK_GRACE_MS, zone: st.zone ?? MID_ZONE, noPick: st.zone == null };
       changed = true;
       continue;
     }
     if (st.phase === "shoot" && now - st.phaseAt >= SHOOT_MS) {
       // No pateó a tiempo: cuenta como errado
-      st.rounds = [...st.rounds, { s: shooterOf(st.round), zone: st.zone, res: "out", late: true }];
+      st.rounds = [...st.rounds, { s: shooterOf(st.round), zone: st.zone ?? MID_ZONE, res: "out", late: true }];
       st = { ...st, phase: "show", phaseAt: st.phaseAt + SHOOT_MS };
       changed = true;
       continue;
@@ -169,5 +168,11 @@ export function view(match, me, names, now = Date.now()) {
     score: score(st.rounds),
     winner,
     forfeit: st.left ? (st.left === me ? "me" : "rival") : null, // si terminó porque alguien salió
+    // Hace cuánto no da señales el rival (para avisar "se desconectó")
+    rivalAwayMs: st.seen && st.seen[me === "h" ? "g" : "h"] ? Math.max(0, now - st.seen[me === "h" ? "g" : "h"]) : 0,
+    abandonMs: ABANDON_MS,
+    looks: st.look || {}, // camiseta, pelota y nombre de cada uno (la pelota es la del anfitrión)
+    // Revancha: quién la pidió y, cuando la piden los dos, el id de la partida nueva
+    rematch: st.rem ? { me: !!st.rem[me], rival: !!st.rem[me === "h" ? "g" : "h"], id: st.rem.id || null } : null,
   };
 }

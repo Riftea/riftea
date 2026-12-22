@@ -57,7 +57,7 @@ function Jugar() {
   const sp = useSearchParams();
   const back = sp.get("from") || "/mis-compras";
   // Invitación a un duelo online: ?duel=ABC123 (deja abrir el juego aunque no lo hayas comprado)
-  const duelCode = String(sp.get("duel") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+  const duelCode = String(sp.get("duel") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
   const safeBack = back.startsWith("/") && !back.startsWith("//") ? back : "/mis-compras";
   const { data: session, status } = useSession();
   const router = useRouter();
@@ -65,7 +65,7 @@ function Jugar() {
   useEffect(() => {
     // Muestra "Iniciá sesión para jugar"; si venía con un duelo, después de entrar vuelve a la partida
     if (status === "unauthenticated") {
-      const next = duelCode.length === 6 ? `&next=${encodeURIComponent(`/jugar/${id}?duel=${duelCode}`)}` : "";
+      const next = duelCode.length === 4 ? `&next=${encodeURIComponent(`/jugar/${id}?duel=${duelCode}`)}` : "";
       router.replace(`/marketplace/${id}?login=1${next}`);
     }
   }, [status, id, router, duelCode]);
@@ -116,7 +116,7 @@ function Jugar() {
     let alive = true;
     (async () => {
       try {
-        const r = await fetch(`/api/play/${id}${duelCode.length === 6 ? `?duel=${duelCode}` : ""}`, { cache: "no-store" });
+        const r = await fetch(`/api/play/${id}${duelCode.length === 4 ? `?duel=${duelCode}` : ""}`, { cache: "no-store" });
         const j = await r.json().catch(() => ({}));
         if (r.status === 401 || r.status === 403) {
           router.replace(`/marketplace/${id}`); // no lo tiene: a la ficha para comprarlo
@@ -160,13 +160,13 @@ function Jugar() {
       if (!d || d.riftea !== "duel" || typeof d.op !== "string") return;
       const reply = (j) => frameRef.current?.contentWindow?.postMessage({ riftea: "duelr", rid: d.rid, ...j }, "*");
       const mid = String(d.id || "").replace(/[^a-z0-9]/gi, "");
-      if (d.op === "ping") return reply({ ok: true, invite: duelCode.length === 6 ? duelCode : null });
-      if (d.op === "invite") return reply({ ok: true, code: duelCode.length === 6 ? duelCode : null });
+      if (d.op === "ping") return reply({ ok: true, invite: duelCode.length === 4 ? duelCode : null });
+      if (d.op === "invite") return reply({ ok: true, code: duelCode.length === 4 ? duelCode : null });
       if (d.op === "share") {
         const text = String(d.text || "").slice(0, 300);
         // Con el código en el link, el amigo entra directo a la partida (aunque no tenga el juego)
-        const sc = String(d.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
-        const link = `${window.location.origin}/jugar/${id}${sc.length === 6 ? `?duel=${sc}` : ""}`;
+        const sc = String(d.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+        const link = `${window.location.origin}/jugar/${id}${sc.length === 4 ? `?duel=${sc}` : ""}`;
         try {
           if (navigator.share) await navigator.share({ text, url: link });
           else window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + link)}`, "_blank", "noopener");
@@ -185,6 +185,8 @@ function Jugar() {
       else if (d.op === "pick") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "pick", zone: Number(d.zone) }); }
       else if (d.op === "shot") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "shot", x: +d.x, y: +d.y, c: +d.c, b: +d.b, v: +d.v }); }
       else if (d.op === "cancel") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "cancel" }); }
+      else if (d.op === "look") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "look", k: +d.k, s: +d.s, n: String(d.n || "") }); }
+      else if (d.op === "rematch") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "rematch" }); }
       else return reply({ ok: false, error: "Acción desconocida" });
       try {
         const r = await fetch(url, init);
@@ -227,7 +229,7 @@ function Jugar() {
     // El guardián va dentro del <head> (antes del DOCTYPE pondría la página en "modo raro" y cambia el diseño)
     let html = game.html;
     // El juego puede leer window.RIFTEA_DUEL_CODE para unirse solo a la partida a la que lo invitaron
-    const inject = AUDIO_GUARD + (duelCode.length === 6 ? `<script>window.RIFTEA_DUEL_CODE=${JSON.stringify(duelCode)};<\/script>` : "");
+    const inject = AUDIO_GUARD + (duelCode.length === 4 ? `<script>window.RIFTEA_DUEL_CODE=${JSON.stringify(duelCode)};<\/script>` : "");
     if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, (m) => m + inject);
     else if (/<!doctype[^>]*>/i.test(html)) html = html.replace(/<!doctype[^>]*>/i, (m) => m + inject);
     else html = inject + html;
