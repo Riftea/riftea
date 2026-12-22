@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Icon from "@/components/ui/icons";
 import { useHiddenView } from "@/lib/hidden-view";
+import SortableGrid from "@/components/ui/SortableGrid";
 
 /* ============================================================
    Panel de administración (claro y oscuro)
@@ -106,6 +107,20 @@ export default function AdminPage() {
   }, [isSuperAdmin]);
   const isAdminish = userRole === "ADMIN" || isSuperAdmin;
 
+  // Orden de las tarjetas que armó el superadmin arrastrando
+  const [cardOrder, setCardOrder] = useState({ main: [], super: [] });
+  useEffect(() => {
+    if (!isSuperAdmin) return;
+    fetch("/api/admin/ui-order", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => j?.ok && setCardOrder({ main: j.main || [], super: j.super || [] }))
+      .catch(() => {});
+  }, [isSuperAdmin]);
+  const saveCardOrder = (next) => {
+    setCardOrder(next);
+    fetch("/api/admin/ui-order", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next) }).catch(() => {});
+  };
+
   const [overview, setOverview] = useState(null);
   const [generating, setGenerating] = useState(false);
   const [message, setMessage] = useState(null);
@@ -185,6 +200,50 @@ export default function AdminPage() {
   const reports = overview?.openReports ?? 0;
   const roleLabel = isSuperAdmin ? "Super Admin" : "Admin";
 
+  const card = (id, props) => ({ id, node: <ActionCard {...props} /> });
+  const mainCards = [
+    card("crear-sorteo", { href: "/admin/crear-sorteo", tone: "orange", icon: "plus", title: "Crear Sorteo", desc: "Configurá y lanzá un nuevo sorteo" }),
+    card("mis-sorteos", { href: "/mis-sorteos", tone: "violet", icon: "ticket", title: "Mis Sorteos", desc: "Gestioná tus sorteos activos y finalizados" }),
+    card("crear-publicacion", { href: "/ventas/publicar", tone: "emerald", icon: "plus", title: "Crear Publicación", desc: "Agregá un nuevo producto digital" }),
+    card("marketplace", { href: "/marketplace", tone: "cyan", icon: "gift", title: "Marketplace", desc: "Ver y administrar todas las publicaciones" }),
+    card("pendientes", {
+      href: "/admin/publicaciones-pendientes", tone: "amber", icon: "clock", title: "Publicaciones Pendientes",
+      desc: "Revisión y aprobación de contenido pendiente",
+      badge: pending > 0 ? `${pending} pendiente${pending !== 1 ? "s" : ""}` : null,
+    }),
+    card("reportes", {
+      href: "/admin/reportes", tone: "purple", icon: "shield", title: "Denuncias y Ayuda", desc: "Atención a usuarios y reportes",
+      badge: reports > 0 ? `${reports} abierta${reports !== 1 ? "s" : ""}` : null,
+    }),
+    card("productos", { href: "/admin/products", tone: "teal", icon: "list", title: "Administrar productos", desc: "Listar, editar y aprobar contenido" }),
+    card("retiros", { href: "/admin/retiros", tone: "sky", icon: "swap", title: "Transferencias", desc: "Pedidos de retiro de billetera" }),
+    card("mis-tickets", { href: "/mis-tickets", tone: "rose", icon: "ticket", title: "Mis Tickets", desc: "Revisá tus tickets" }),
+  ];
+  const superCards = [
+    card("usuarios", { href: "/admin/usuarios", tone: "sky", icon: "users", title: "Usuarios", desc: "Perfiles, roles y suspensiones" }),
+    card("verificaciones", {
+      href: "/admin/verificaciones", tone: "sky", icon: "shield", title: "Verificar organizadores",
+      desc: "Dar el ✓ a quienes organizan sorteos o venden contenido",
+      badge: verifPending > 0 ? `${verifPending} para revisar` : null,
+    }),
+    card("codigos", { href: "/admin/codigos", tone: "violet", icon: "tag", title: "Códigos amigo", desc: "Promociones para organizadores" }),
+    card("estadisticas", { href: "/estadisticas", tone: "cyan", icon: "chart", title: "Estadísticas", desc: "Números de la plataforma" }),
+    card("pagos", { href: "/admin/pagos", tone: "orange", icon: "swap", title: "Pagos por confirmar", desc: "Transferencias de compras" }),
+    card("ventas", { href: "/admin/ventas", tone: "emerald", icon: "chart", title: "Ventas", desc: "Cada venta repartida: vendedor, referido, pozo y Riftea" }),
+    card("actividad", { href: "/admin/actividad", tone: "teal", icon: "users", title: "Actividad", desc: "Quiénes están entrando a Riftea" }),
+    card("orden-marketplace", { href: "/admin/orden-marketplace", tone: "amber", icon: "list", title: "Orden del marketplace", desc: "Fijar contenidos arriba y ordenar el resto" }),
+    card("generar-ticket", {
+      onClick: generateDirectTicket, loading: generating, disabled: generating, tone: "rose", icon: "bolt",
+      title: generating ? "Generando…" : "Generar ticket", desc: "Crea 1 ticket de prueba para vos",
+    }),
+    card("generar-tickets", { href: "/admin/generar-tickets", tone: "purple", icon: "sparkles", title: "Generar múltiples", desc: "Crea tickets para usuarios" }),
+  ];
+  // Lo guardado primero (en su orden), después lo nuevo que no estaba
+  const sortCards = (cards, saved) => {
+    const pos = new Map((saved || []).map((id, i) => [id, i]));
+    return [...cards].sort((a, b) => (pos.has(a.id) ? pos.get(a.id) : 999) - (pos.has(b.id) ? pos.get(b.id) : 999));
+  };
+
   return (
     <div className="min-h-screen bg-app app-glow text-fg">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
@@ -249,64 +308,28 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* Acciones principales */}
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          <ActionCard href="/admin/crear-sorteo" tone="orange" icon="plus" title="Crear Sorteo" desc="Configurá y lanzá un nuevo sorteo" />
-          <ActionCard href="/mis-sorteos" tone="violet" icon="ticket" title="Mis Sorteos" desc="Gestioná tus sorteos activos y finalizados" />
-          <ActionCard href="/ventas/publicar" tone="emerald" icon="plus" title="Crear Publicación" desc="Agregá un nuevo producto digital" />
-          <ActionCard href="/marketplace" tone="cyan" icon="gift" title="Marketplace" desc="Ver y administrar todas las publicaciones" />
-          <ActionCard
-            href="/admin/publicaciones-pendientes"
-            tone="amber"
-            icon="clock"
-            title="Publicaciones Pendientes"
-            desc="Revisión y aprobación de contenido pendiente"
-            badge={pending > 0 ? `${pending} pendiente${pending !== 1 ? "s" : ""}` : null}
-          />
-          <ActionCard
-            href="/admin/reportes"
-            tone="purple"
-            icon="shield"
-            title="Denuncias y Ayuda"
-            desc="Atención a usuarios y reportes"
-            badge={reports > 0 ? `${reports} abierta${reports !== 1 ? "s" : ""}` : null}
-          />
-          <ActionCard href="/admin/products" tone="teal" icon="list" title="Administrar productos" desc="Listar, editar y aprobar contenido" />
-          <ActionCard href="/admin/retiros" tone="sky" icon="swap" title="Transferencias" desc="Pedidos de retiro de billetera" />
-          <ActionCard href="/mis-tickets" tone="rose" icon="ticket" title="Mis Tickets" desc="Revisá tus tickets" />
-        </div>
+        {/* Acciones principales (el superadmin las ordena manteniendo apretado y arrastrando) */}
+        {isSuperAdmin && (
+          <p className="mt-6 text-xs text-muted">✋ Mantené apretada una tarjeta y arrastrala para cambiarla de lugar.</p>
+        )}
+        <SortableGrid
+          className={`${isSuperAdmin ? "mt-3" : "mt-8"} grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5`}
+          itemClassName="grid"
+          enabled={isSuperAdmin}
+          items={sortCards(mainCards, cardOrder.main)}
+          onReorder={(ids) => saveCardOrder({ ...cardOrder, main: ids })}
+        />
 
         {/* Herramientas de superadmin */}
         {isSuperAdmin && (
           <>
             <h2 className="mt-10 mb-4 text-[11px] font-semibold uppercase tracking-[0.1em] text-violet-600 dark:text-violet-400">Herramientas de Superadmin</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              <ActionCard href="/admin/usuarios" tone="sky" icon="users" title="Usuarios" desc="Perfiles, roles y suspensiones" />
-              <ActionCard
-                href="/admin/verificaciones"
-                tone="sky"
-                icon="shield"
-                title="Verificar organizadores"
-                desc="Dar el ✓ a quienes organizan sorteos o venden contenido"
-                badge={verifPending > 0 ? `${verifPending} para revisar` : null}
-              />
-              <ActionCard href="/admin/codigos" tone="violet" icon="tag" title="Códigos amigo" desc="Promociones para organizadores" />
-              <ActionCard href="/estadisticas" tone="cyan" icon="chart" title="Estadísticas" desc="Números de la plataforma" />
-              <ActionCard href="/admin/pagos" tone="orange" icon="swap" title="Pagos por confirmar" desc="Transferencias de compras" />
-              <ActionCard href="/admin/ventas" tone="emerald" icon="chart" title="Ventas" desc="Cada venta repartida: vendedor, referido, pozo y Riftea" />
-              <ActionCard href="/admin/actividad" tone="teal" icon="users" title="Actividad" desc="Quiénes están entrando a Riftea" />
-              <ActionCard href="/admin/orden-marketplace" tone="amber" icon="list" title="Orden del marketplace" desc="Fijar contenidos arriba y ordenar el resto" />
-              <ActionCard
-                onClick={generateDirectTicket}
-                loading={generating}
-                disabled={generating}
-                tone="rose"
-                icon="bolt"
-                title={generating ? "Generando…" : "Generar ticket"}
-                desc="Crea 1 ticket de prueba para vos"
-              />
-              <ActionCard href="/admin/generar-tickets" tone="purple" icon="sparkles" title="Generar múltiples" desc="Crea tickets para usuarios" />
-            </div>
+            <SortableGrid
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+              itemClassName="grid"
+              items={sortCards(superCards, cardOrder.super)}
+              onReorder={(ids) => saveCardOrder({ ...cardOrder, super: ids })}
+            />
           </>
         )}
 

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { typeInfo } from "@/lib/product-catalog";
+import SortableGrid from "@/components/ui/SortableGrid";
 
 const money = (c) => `$${Math.round((Number(c) || 0) / 100).toLocaleString("es-AR")}`;
 
@@ -78,7 +79,7 @@ export default function OrdenMarketplacePage() {
   const total = useMemo(() => (pinned?.length || 0) + (rest?.length || 0), [pinned, rest]);
 
   const Row = ({ p, i, list, setList, isPinned }) => (
-    <li className="flex items-center gap-3 rounded-xl border border-line bg-card p-2">
+    <div className="flex items-center gap-3 rounded-xl border border-line bg-card p-2">
       <span className="w-6 shrink-0 text-center text-xs font-bold text-muted">{i + 1}</span>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {p.coverUrl ? <img src={p.coverUrl} alt="" className="h-14 w-11 shrink-0 rounded-md object-cover" /> : <div className="h-14 w-11 shrink-0 rounded-md bg-hover" />}
@@ -100,7 +101,7 @@ export default function OrdenMarketplacePage() {
           📌
         </button>
       </div>
-    </li>
+    </div>
   );
 
   return (
@@ -110,7 +111,7 @@ export default function OrdenMarketplacePage() {
           <Link href="/admin" className="text-sm text-muted hover:underline">← Panel</Link>
           <h1 className="mt-2 text-3xl font-extrabold">Orden del marketplace</h1>
           <p className="text-sm text-muted">
-            📌 Los fijados van siempre primero. Lo que se publique nuevo aparece debajo de los fijados hasta que lo ordenes.
+            ✋ Mantené apretado un contenido y arrastralo para ordenarlo. 📌 Los fijados van siempre primero. Lo que se publique nuevo aparece debajo de los fijados hasta que lo ordenes.
             Este orden se usa en “Destacados” (el orden por defecto) y en el inicio.
           </p>
         </div>
@@ -124,17 +125,21 @@ export default function OrdenMarketplacePage() {
               {pinned.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-line p-3 text-sm text-muted">Ninguno. Tocá 📌 en un contenido para fijarlo arriba.</p>
               ) : (
-                <ul className="space-y-2">
-                  {pinned.map((p, i) => <Row key={p.id} p={p} i={i} list={pinned} setList={setPinned} isPinned />)}
-                </ul>
+                <SortableGrid
+                  className="space-y-2"
+                  items={pinned.map((p, i) => ({ id: p.id, node: <Row p={p} i={i} list={pinned} setList={setPinned} isPinned /> }))}
+                  onReorder={(ids) => change(() => setPinned((l) => ids.map((id) => l.find((x) => x.id === id)).filter(Boolean)))}
+                />
               )}
             </section>
 
             <section className="space-y-2">
               <h2 className="font-bold">El resto ({rest.length})</h2>
-              <ul className="space-y-2">
-                {rest.map((p, i) => <Row key={p.id} p={p} i={i} list={rest} setList={setRest} isPinned={false} />)}
-              </ul>
+              <SortableGrid
+                className="space-y-2"
+                items={rest.map((p, i) => ({ id: p.id, node: <Row p={p} i={i} list={rest} setList={setRest} isPinned={false} /> }))}
+                onReorder={(ids) => change(() => setRest((l) => ids.map((id) => l.find((x) => x.id === id)).filter(Boolean)))}
+              />
             </section>
             {total === 0 && <p className="text-muted">No hay contenidos publicados.</p>}
           </>
