@@ -512,6 +512,9 @@ function PublicarProductoForm() {
         <p className="text-muted mb-6">
           {editId || typeChosen ? "Cada compra le regala tickets al comprador para participar en sorteos." : "Vendé contenido digital u organizá un sorteo."}
         </p>
+        <a href="/guias/creadores" target="_blank" rel="noreferrer" className="-mt-4 mb-6 inline-block text-sm font-semibold text-orange-600 hover:underline dark:text-orange-400">
+          📘 Guía: medidas de portada y prompts para crear con IA →
+        </a>
 
         {needsPayout && (
           <div className="mb-6 rounded-xl border border-amber-300/50 bg-amber-400/15 p-4 text-amber-900 dark:text-amber-100 text-sm">

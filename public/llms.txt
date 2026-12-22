@@ -1,0 +1,7 @@
+# Riftea
+
+> Riftea (https://www.riftea.com) es una tienda argentina de contenido digital (juegos para el celular, ebooks, libros infantiles interactivos, cursos, plantillas y fondos de pantalla) que además organiza sorteos.
+
+## Guías para crear contenido
+
+- [Prompts para crear juegos y contenido para Riftea](https://www.riftea.com/guias/prompts-creadores.md): medidas de portada (1200 x 1800 px, 2:3), reglas de título y descripción, prompt técnico para juegos HTML compatibles con Riftea (guardado por postMessage, /*RESTORE*/, sensor de movimiento, sin almacenamiento local), prompt para ebooks y cursos, y checklist antes de publicar.

@@ -3,6 +3,7 @@ const nextConfig = {
   // La imagen para compartir sorteos lee estas fuentes y el ícono desde el disco
   outputFileTracingIncludes: {
     '/sorteo/[id]/opengraph-image': ['./src/assets/fonts/**', './public/brand/riftea-icon.svg'],
+    '/guias/creadores': ['./public/guias/**'],
     '/marketplace/[id]/og': ['./src/assets/fonts/**', './public/brand/riftea-icon.svg'],
     '/marketplace/[id]/og/route': ['./src/assets/fonts/**', './public/brand/riftea-icon.svg'],
     '/marketplace/**': ['./src/assets/fonts/**', './public/brand/riftea-icon.svg'],
