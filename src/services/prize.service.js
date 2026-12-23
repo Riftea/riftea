@@ -150,6 +150,18 @@ export async function offerNext(tx, raffleId, fromRank, { now = new Date() } = {
     ticketId: next.ticketId,
   });
 
+  // Aviso al organizador: ya hay ganador (o pasó al suplente) y qué sigue
+  if (raffle.ownerId && raffle.ownerId !== next.ticket.userId) {
+    await notify(tx, {
+      userId: raffle.ownerId,
+      type: "SYSTEM_ALERT",
+      subtype: suplente ? "PRIZE_TO_ALTERNATE" : "PRIZE_WINNER_DRAWN",
+      title: suplente ? "🔁 El premio pasó al suplente" : "🏆 ¡Tu sorteo ya tiene ganador!",
+      message: `${suplente ? "El ganador anterior no reclamó" : "Salió el ganador de"} "${raffle.title}" (ticket ${next.ticket.code}). Tiene ${claimDays()} días para reclamar el premio; cuando lo haga te avisamos para coordinar la entrega.`,
+      raffleId,
+    });
+  }
+
   return claim;
 }
 
