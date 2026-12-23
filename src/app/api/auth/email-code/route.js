@@ -5,6 +5,11 @@ import { headers } from "next/headers";
 import { issueCode, normEmail, validEmail } from "@/lib/login-code.server";
 import { sendMail, mailerReady } from "@/lib/mailer";
 
+// GET → { ready }: si el envío de mails está configurado (si no, la pantalla de ingreso no muestra la opción)
+export async function GET() {
+  return Response.json({ ready: mailerReady() }, { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function POST(req) {
   const body = await req.json().catch(() => ({}));
   const email = normEmail(body.email);

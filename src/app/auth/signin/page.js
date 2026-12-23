@@ -28,6 +28,10 @@ const ERRORS = {
 
 // Paso 1: el mail · Paso 2: el código de 6 números que le llega
 function EmailCode({ target }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    fetch("/api/auth/email-code", { cache: "no-store" }).then((r) => r.json()).then((j) => setReady(!!j.ready)).catch(() => {});
+  }, []);
   const [step, setStep] = useState(1);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -57,8 +61,12 @@ function EmailCode({ target }) {
     setMsg({ ok: false, text: "El código no es correcto o ya venció. Revisalo o pedí uno nuevo." });
   }
 
+  if (!ready) return null;
   return step === 1 ? (
     <form onSubmit={sendCode} className="space-y-2">
+      <div className="flex items-center gap-3 pb-1 text-xs text-muted">
+        <span className="h-px flex-1 bg-line" />o con tu mail<span className="h-px flex-1 bg-line" />
+      </div>
       <input
         type="email"
         required
@@ -133,9 +141,6 @@ function SignInContent() {
         >
           Continuar con Google
         </button>
-        <div className="flex items-center gap-3 text-xs text-muted">
-          <span className="h-px flex-1 bg-line" />o con tu mail<span className="h-px flex-1 bg-line" />
-        </div>
         <EmailCode target={target} />
       </div>
 
