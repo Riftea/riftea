@@ -1,12 +1,11 @@
 // src/app/page.js — Inicio: propuesta + sorteo destacado (elegido o el más cerca de sortearse)
 "use client";
 
-import Tikito from "@/components/tikito/Tikito";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import FitImage from "@/components/ui/FitImage";
-import { useSession, signIn } from "next-auth/react";
-import ContentStrip from "@/components/products/ContentStrip";
+import { useSession } from "next-auth/react";
+import { formatARS } from "@/lib/commerce";
 
 const nf = new Intl.NumberFormat("es-AR");
 
@@ -44,7 +43,6 @@ function timeLeft(drawAt) {
 function FeaturedCard({ data, loading }) {
   const r = data?.raffle;
   const pct = r?.maxParticipants ? Math.min(100, (r.tickets / r.maxParticipants) * 100) : 0;
-  const left = r?.maxParticipants ? Math.max(0, r.maxParticipants - r.tickets) : null;
   const [, tick] = useState(0);
   useEffect(() => {
     if (!r?.drawAt) return;
@@ -52,90 +50,108 @@ function FeaturedCard({ data, loading }) {
     return () => clearInterval(t);
   }, [r?.drawAt]);
 
-  if (loading) return <div className="h-[560px] rounded-3xl bg-white/70 dark:bg-white/[0.04] ring-1 ring-line animate-pulse" />;
+  if (loading) return <div className="h-[520px] rounded-3xl bg-card ring-1 ring-line animate-pulse" />;
   if (!r) {
     return (
-      <div className="rounded-3xl bg-white/80 dark:bg-white/[0.04] ring-1 ring-line p-8 text-center shadow-xl shadow-violet-200/40 dark:shadow-none">
+      <div className="rounded-3xl bg-card ring-1 ring-line p-8 text-center shadow-sm">
         <div className="text-5xl">🎁</div>
         <h3 className="mt-3 text-xl font-bold text-fg">Pronto, el primer gran sorteo</h3>
         <p className="mt-1 text-muted text-sm">Mientras tanto, conseguí tickets con contenido digital.</p>
-        <Link href="/marketplace" className="mt-5 inline-block rounded-xl bg-gradient-to-r from-violet-600 to-orange-500 px-5 py-3 font-semibold text-white">
-          Ver contenido digital
+        <Link href="/marketplace" className="mt-5 inline-block rounded-xl bg-orange-500 px-5 py-3 font-semibold text-white hover:bg-orange-600">
+          Explorar marketplace
         </Link>
       </div>
     );
   }
 
-  const stats = [
-    { label: "Chances jugando", value: nf.format(r.tickets) },
-    { label: "Participantes", value: nf.format(r.participants) },
-    r.drawAt
-      ? { label: "Se sortea en", value: timeLeft(r.drawAt) }
-      : { label: "Faltan", value: left != null ? nf.format(left) : "—" },
-    { label: "Cupo total", value: r.maxParticipants ? nf.format(r.maxParticipants) : "—" },
-  ];
-
   return (
-    <div className="relative">
-      {/* Tickets flotando */}
-      <div className="home-float pointer-events-none absolute -left-10 top-1/2 hidden lg:block h-16 w-11 rotate-[-25deg] rounded-xl bg-white/70 dark:bg-white/[0.04] ring-1 ring-violet-200 dark:ring-violet-400/30 shadow-lg backdrop-blur" />
-      <div className="home-float-slow pointer-events-none absolute -right-8 top-20 hidden lg:block h-14 w-10 rotate-[30deg] rounded-xl bg-white/70 dark:bg-white/[0.04] ring-1 ring-violet-200 dark:ring-violet-400/30 shadow-lg backdrop-blur" />
-
-      <div className="relative rounded-3xl bg-white/85 dark:bg-white/[0.04] backdrop-blur ring-1 ring-line p-6 shadow-[0_30px_80px_-30px_rgba(124,58,237,0.45)] dark:shadow-[0_30px_80px_-30px_rgba(124,58,237,0.6)]">
-        {/* Etiqueta: Tikito presenta el sorteo */}
-        <div className="absolute -top-5 left-1/2 flex -translate-x-1/2 items-end whitespace-nowrap">
-          <span className="relative z-10 -mr-2 -mb-1">
-            <Tikito expr={data.reason === "featured" ? "festejo" : "sorpresa"} size={34} />
-          </span>
-          <span className="rounded-full bg-elev px-4 py-1.5 text-[13px] font-semibold text-fg shadow-md ring-1 ring-line">
-            <span className="bg-gradient-to-r from-violet-600 to-orange-500 bg-clip-text text-transparent dark:from-violet-300 dark:to-orange-300">
-              {data.reason === "featured" ? "Sorteo destacado" : "A punto de sortearse"}
-            </span>
-          </span>
-        </div>
-
-        <Link href={`/sorteo/${r.id}`} className="block">
-          <div className="relative mx-auto mt-3 aspect-[4/3] w-full overflow-hidden rounded-2xl bg-white ring-1 ring-line">
-            {r.imageUrl ? (
-              <FitImage src={r.imageUrl} alt={r.title} eager />
-            ) : (
-              <div className="absolute inset-0 flex items-center justify-center text-7xl">🎁</div>
-            )}
-          </div>
-          <h3 className="mt-4 text-center text-2xl font-extrabold text-fg">{r.title}</h3>
-        </Link>
-
-        <div className="mt-4">
-          <div className="flex justify-between text-sm">
-            <span className="text-muted">Progreso del sorteo</span>
-            <span className="font-bold text-fg">{pct.toFixed(1)}%</span>
-          </div>
-          <div className="mt-1.5 h-2.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
-            <div className="h-full rounded-full bg-gradient-to-r from-violet-600 via-fuchsia-500 to-orange-500 transition-[width] duration-1000" style={{ width: `${pct}%` }} />
-          </div>
-          <div className="mt-1 flex justify-between text-xs text-muted">
-            <span>{nf.format(r.tickets)} / {nf.format(r.maxParticipants || 0)} chances</span>
-            <span>{r.drawAt ? "Cupo completo: se sortea solo" : "Se sortea al completarse"}</span>
-          </div>
-        </div>
-
-        {/* Números del sorteo: limpios, sin íconos genéricos */}
-        <div className="mt-4 grid grid-cols-2 divide-line rounded-2xl bg-card ring-1 ring-line sm:grid-cols-4 sm:divide-x [&>*:nth-child(-n+2)]:border-b [&>*:nth-child(-n+2)]:border-line sm:[&>*:nth-child(-n+2)]:border-b-0">
-          {stats.map((s) => (
-            <div key={s.label} className="px-3 py-3 text-center">
-              <span className="block truncate text-xl font-extrabold tabular-nums text-fg">{s.value}</span>
-              <span className="mt-0.5 block text-[11px] leading-tight text-muted">{s.label}</span>
-            </div>
-          ))}
-        </div>
-
-        <Link
-          href={`/sorteo/${r.id}`}
-          className="mt-5 block rounded-xl bg-gradient-to-r from-violet-600 via-fuchsia-500 to-orange-500 py-3.5 text-center font-bold text-white shadow-lg shadow-fuchsia-500/25 transition hover:brightness-110"
-        >
-          Participar en este sorteo
+    <div className="rounded-3xl bg-card p-5 sm:p-6 ring-1 ring-line shadow-sm">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-xl sm:text-2xl font-extrabold text-fg">
+          <Ico d={I.ticket} className="w-7 h-7 -rotate-12 text-orange-500" />
+          {data.reason === "featured" ? "Sorteo destacado" : "A punto de sortearse"}
+        </h2>
+        <Link href="/sorteos" className="shrink-0 text-sm font-medium text-orange-600 hover:underline dark:text-orange-400">
+          Ver todos ↗
         </Link>
       </div>
+
+      <Link href={`/sorteo/${r.id}`} className="block">
+        <div className="relative mt-4 aspect-[16/9] w-full overflow-hidden rounded-2xl bg-white ring-1 ring-line">
+          {r.imageUrl ? (
+            <FitImage src={r.imageUrl} alt={r.title} eager />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center text-7xl">🎁</div>
+          )}
+        </div>
+        <h3 className="mt-4 text-2xl sm:text-3xl font-extrabold leading-tight text-fg">{r.title}</h3>
+      </Link>
+
+      <div className="mt-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-fg">
+            {nf.format(r.tickets)} de {nf.format(r.maxParticipants || 0)} chances
+          </span>
+          <span className="font-bold tabular-nums text-fg">{pct.toFixed(1).replace(".", ",")}%</span>
+        </div>
+        <div className="mt-2 h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+          <div className="h-full min-w-[8px] rounded-full bg-orange-500 transition-[width] duration-1000" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="mt-2 text-sm text-muted">
+          {r.drawAt ? `Cupo completo: se sortea en ${timeLeft(r.drawAt)}` : "Se sortea al completarse el cupo"}
+        </p>
+      </div>
+
+      <Link
+        href={`/sorteo/${r.id}`}
+        className="mt-5 flex items-center justify-center gap-2 rounded-2xl py-3.5 text-lg font-bold text-orange-600 ring-2 ring-orange-500 transition hover:bg-orange-500 hover:text-white dark:text-orange-400"
+      >
+        Ver sorteo <span aria-hidden>→</span>
+      </Link>
+
+      <p className="mt-4 flex items-center justify-center gap-1.5 text-sm text-muted">
+        <Ico d={I.shield} className="w-5 h-5 text-orange-500" /> Sorteo verificable por cualquiera
+      </p>
+    </div>
+  );
+}
+
+function HeroProducts() {
+  const [items, setItems] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/products/public?limit=3", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((d) => alive && setItems(Array.isArray(d?.items) ? d.items.slice(0, 3) : []))
+      .catch(() => alive && setItems([]));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (items && items.length === 0) return null;
+  const list = items || [{ id: "s0", sk: 1 }, { id: "s1", sk: 1 }, { id: "s2", sk: 1 }];
+
+  return (
+    <div className="mt-6 sm:mt-8 grid grid-cols-3 gap-2.5 sm:gap-4">
+      {list.map((p) =>
+        p.sk ? (
+          <div key={p.id} className="aspect-[3/4] animate-pulse rounded-2xl bg-hover" />
+        ) : (
+          <Link key={p.id} href={`/marketplace/${p.id}`} className="group min-w-0">
+            <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-hover shadow-md ring-1 ring-black/5 transition group-hover:-translate-y-1 group-hover:shadow-xl">
+              {p.coverUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={p.coverUrl} alt={p.title} className="absolute inset-0 h-full w-full object-cover" loading="eager" />
+              ) : (
+                <div className="absolute inset-0 flex items-center justify-center text-4xl">🎮</div>
+              )}
+            </div>
+            <div className="mt-2 hidden sm:block truncate text-base font-semibold text-fg">{p.title}</div>
+            <div className="mt-1 sm:mt-0 text-lg sm:text-2xl font-extrabold tabular-nums text-fg">{formatARS(p.priceCents)}</div>
+          </Link>
+        )
+      )}
     </div>
   );
 }
@@ -163,93 +179,42 @@ export default function HomePage() {
     };
   }, []);
 
-  const players = data?.stats?.activePlayers || 0;
-
-  const pillars = [
-    { ico: I.book, tk: "feliz", title: "Contenido que sirve", text: "Cursos, libros y actividades. Lo que comprás es tuyo, lo descargás cuando quieras." },
-    { ico: I.ticket, tk: "guino", title: "Tickets de regalo", text: "Cada $10.000 en compras te da un ticket: 5 chances para repartir en los sorteos que elijas." },
-    { ico: I.dice, tk: "sorpresa", title: "Azar que se puede verificar", text: "El sorteo usa un número público (drand) y publica el orden completo." },
-    { ico: I.trophy, tk: "festejo", title: "Premio garantizado", text: "El organizador cobra recién cuando el ganador confirma que recibió el premio." },
-  ];
-
   return (
-    <div className="relative min-h-screen overflow-hidden bg-app text-fg">
-      {/* Fondo suave */}
-      <div className="pointer-events-none absolute -top-40 -left-40 h-[520px] w-[520px] rounded-full bg-orange-200/50 dark:bg-orange-500/10 blur-3xl" />
-      <div className="pointer-events-none absolute top-0 right-0 h-[600px] w-[600px] rounded-full bg-violet-200/60 dark:bg-violet-600/15 blur-3xl" />
-
-      <div className="relative mx-auto max-w-6xl px-4 pt-8 sm:pt-14 pb-16">
-        <div className="grid items-center gap-10 lg:gap-12 lg:grid-cols-2">
-          {/* Izquierda */}
-          <div className="home-in">
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-[1.05] tracking-tight">
-              Comprá contenido digital.
-              <span className="block bg-gradient-to-r from-violet-600 via-fuchsia-500 to-orange-500 bg-clip-text text-transparent">
-                Ganá premios con tus tickets.
-              </span>
+    <div className="min-h-screen bg-app text-fg">
+      <div className="mx-auto max-w-6xl px-4 pt-6 sm:pt-12 pb-16">
+        <div className="grid items-start gap-8 lg:gap-12 lg:grid-cols-[1.25fr_1fr]">
+          <div className="home-in lg:pt-4">
+            <h1 className="text-[2.6rem] sm:text-6xl lg:text-7xl font-extrabold leading-[1.02] tracking-tight">
+              Jugá, leé y aprendé.
             </h1>
-            <p className="mt-5 max-w-lg text-lg text-muted">
-              Cursos, libros, actividades y más. Cada compra te regala tickets: cada uno son 5 chances para sorteos transparentes.
-            </p>
+            <p className="mt-2 text-xl sm:text-2xl text-muted">Juegos, libros y actividades digitales.</p>
 
-            <div className="mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-              <Link
-                href="/marketplace"
-                className="col-span-2 justify-center sm:justify-start inline-flex items-center gap-2 rounded-xl bg-orange-500 px-6 py-3 font-semibold text-white shadow-lg shadow-orange-500/30 hover:bg-orange-600"
-              >
-                <Ico d={I.book} /> Ver el Marketplace
-              </Link>
-              <Link
-                href="/sorteos"
-                className="col-span-2 justify-center sm:justify-start inline-flex items-center gap-2 rounded-xl bg-card px-6 py-3 font-semibold ring-1 ring-line hover:ring-fg/30"
-              >
-                <Ico d={I.sparkle} /> Ver los sorteos
-              </Link>
-              {isAdmin && (
-                <Link href="/admin" className="col-span-2 justify-center sm:justify-start inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm text-muted ring-1 ring-line hover:bg-card">
-                  <Ico d={I.key} className="w-4 h-4" /> Panel admin
-                </Link>
-              )}
-            </div>
+            <HeroProducts />
 
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">
-              {players > 0 && (
-                <span className="inline-flex items-center gap-1.5">
-                  🔥 <b className="text-fg">{nf.format(players)}</b> {players === 1 ? "persona participando" : "personas participando"} ahora
-                </span>
-              )}
-              <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
-                <Ico d={I.shield} className="w-4 h-4" /> Sorteos verificables por cualquiera
-              </span>
-            </div>
+            <Link
+              href="/marketplace"
+              className="mt-6 sm:mt-8 flex w-full sm:inline-flex sm:w-auto items-center justify-center gap-3 rounded-2xl bg-orange-500 px-8 py-4 text-lg sm:text-xl font-bold text-white shadow-lg shadow-orange-500/25 hover:bg-orange-600"
+            >
+              Explorar marketplace <span aria-hidden>→</span>
+            </Link>
+            {isAdmin && (
+              <Link href="/admin" className="mt-3 ml-1 inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">
+                <Ico d={I.key} className="w-4 h-4" /> Panel admin
+              </Link>
+            )}
           </div>
 
-          {/* Derecha */}
           <div className="home-in-late">
             <FeaturedCard data={data} loading={loading} />
           </div>
         </div>
 
-        {/* Por qué Riftea */}
-        <section className="mt-14 sm:mt-24">
-          <h2 className="text-center text-2xl sm:text-3xl font-extrabold">Simple y transparente</h2>
-          <div className="mt-6 sm:mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {pillars.map((p) => (
-              <div key={p.title} className="rounded-2xl bg-card p-4 sm:p-5 ring-1 ring-line shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-                <Tikito expr={p.tk} size={44} />
-                <h3 className="mt-2 font-bold leading-snug">{p.title}</h3>
-                <p className="mt-1 text-xs sm:text-sm text-muted">{p.text}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
         {/* Cómo funciona */}
-        <section className="mt-12 sm:mt-20 rounded-3xl bg-card p-6 sm:p-8 ring-1 ring-line">
+        <section className="mt-14 sm:mt-20 rounded-3xl bg-card p-6 sm:p-8 ring-1 ring-line">
           <h2 className="text-2xl font-extrabold">Cómo funciona</h2>
           <ol className="mt-6 grid gap-6 sm:grid-cols-3">
             {[
-              ["1", "Comprá contenido", "Elegí un curso, libro o actividad. Te llega al instante a Mis compras."],
+              ["1", "Comprá contenido", "Elegí un juego, libro o actividad. Te queda en Mis compras al instante."],
               ["2", "Recibí tickets", "Por cada $10.000 te regalamos un ticket de 5 chances."],
               ["3", "Participá y ganá", "Usalo en el sorteo que quieras. Cuando se completa el cupo, se sortea solo."],
             ].map(([n, t, d]) => (
@@ -262,11 +227,6 @@ export default function HomePage() {
               </li>
             ))}
           </ol>
-        </section>
-
-        {/* Contenido */}
-        <section className="mt-16 rounded-3xl bg-card ring-1 ring-line p-6">
-          <ContentStrip />
         </section>
       </div>
     </div>
