@@ -607,6 +607,7 @@ export default function Header() {
       items: [
         { href: "/perfil", label: "Mi perfil", icon: "user" },
         { href: "/billetera", label: "Mi billetera", icon: "wallet" },
+        { href: "/?elegir-inicio=1", label: "Página de inicio", icon: "settings" },
       ],
     },
     {

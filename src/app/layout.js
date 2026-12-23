@@ -6,6 +6,7 @@ import { Providers } from "./providers";
 import Header from "../components/header/Header.jsx";
 import RouteSplashProvider from "@/components/providers/RouteSplashProvider";
 import ReferralCapture from "@/components/ReferralCapture";
+import StartPage from "@/components/start/StartPage";
 import InstallPrompt from "@/components/pwa/InstallPrompt";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { themeScript } from "@/components/theme/theme";
@@ -33,6 +34,7 @@ export default function RootLayout({ children }) {
             <Providers>
               <Header />
               <ReferralCapture />
+              <StartPage />
               <main className="pt-20">{children}</main>
               <InstallPrompt />
             </Providers>
