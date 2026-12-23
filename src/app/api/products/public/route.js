@@ -61,6 +61,7 @@ export async function GET(req) {
           priceCents: true,
           currency: true,
           createdAt: true,
+          updatedAt: true,
           coverUrl: true,
           category: true,
           ageRange: true,

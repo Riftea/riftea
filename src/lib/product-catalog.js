@@ -31,6 +31,39 @@ export const CATEGORIES = [
   { value: "otros", label: "Otros" },
 ];
 
+// Juegos e imágenes tienen su propia lista: la "categoría" dice qué tipo de juego o de imagen es
+export const GAME_GENRES = [
+  { value: "juego-puzzle", label: "Puzzle" },
+  { value: "juego-accion", label: "Acción" },
+  { value: "juego-aventura", label: "Aventura" },
+  { value: "juego-plataformas", label: "Plataformas" },
+  { value: "juego-carreras", label: "Carreras" },
+  { value: "juego-deportes", label: "Deportes" },
+  { value: "juego-arcade", label: "Arcade" },
+  { value: "juego-busqueda", label: "Buscar y encontrar" },
+  { value: "juego-estrategia", label: "Estrategia" },
+  { value: "juego-educativo", label: "Educativo" },
+  { value: "juego-terror", label: "Terror" },
+  { value: "juego-casual", label: "Casual" },
+];
+export const IMAGE_KINDS = [
+  { value: "img-fondos", label: "Fondos de pantalla" },
+  { value: "img-ilustraciones", label: "Ilustraciones" },
+  { value: "img-fotos", label: "Fotografías" },
+  { value: "img-laminas", label: "Láminas para imprimir" },
+  { value: "img-colorear", label: "Para colorear" },
+  { value: "img-stickers", label: "Stickers" },
+  { value: "img-iconos", label: "Íconos y recursos" },
+];
+const SPECIAL_CATS = { GAME: GAME_GENRES, PHOTO: IMAGE_KINDS };
+/** Lista de categorías para un tipo de contenido. */
+export const categoriesFor = (type) => SPECIAL_CATS[String(type || "").toUpperCase()] || CATEGORIES;
+/** Nombre del selector: "Tipo de juego", "Tipo de imágenes" o "Categoría". */
+export const categoryFieldLabel = (type) =>
+  ({ GAME: "Tipo de juego", PHOTO: "Tipo de imágenes" })[String(type || "").toUpperCase()] || "Categoría";
+/** ¿La categoría corresponde a ese tipo? */
+export const isCategoryForType = (cat, type) => categoriesFor(type).some((c) => c.value === cat);
+
 // Clasificación por edad (obligatoria al publicar). Las franjas chicas son para contenido infantil.
 // Sin +18: Riftea no publica contenido para adultos.
 export const AGE_OPTIONS = [
@@ -47,12 +80,19 @@ const AGE_MAP = Object.fromEntries(AGE_OPTIONS.map((a) => [a.value, a]));
 export const ageInfo = (v) => AGE_MAP[String(v || "")] || null;
 
 const TYPE_MAP = Object.fromEntries(PRODUCT_TYPES.map((t) => [t.value, t]));
-const CAT_MAP = Object.fromEntries(CATEGORIES.map((c) => [c.value, c]));
+const CAT_MAP = Object.fromEntries([...CATEGORIES, ...GAME_GENRES, ...IMAGE_KINDS].map((c) => [c.value, c]));
 
 export const typeInfo = (v) =>
   TYPE_MAP[String(v || "").toUpperCase()] ||
   (String(v || "").toUpperCase() === "COURSE" ? TYPE_MAP.PDF_COURSE : { value: v, label: "Contenido", icon: "📦", shape: "poster" });
 export const categoryLabel = (v) => CAT_MAP[v]?.label || null;
+/** Etiqueta corta para tarjetas: el tipo de juego/imagen si lo tiene ("Puzzle"), si no el tipo ("Ebook"). */
+export const kindLabel = (p) => {
+  const t = String(p?.type || "").toUpperCase();
+  if (SPECIAL_CATS[t] && isCategoryForType(p?.category, t)) return categoryLabel(p.category);
+  const info = typeInfo(t);
+  return info.short || info.label;
+};
 const LEGACY_TYPES = new Set(["COURSE"]); // productos viejos
 export const isValidType = (v) => !!TYPE_MAP[String(v || "").toUpperCase()] || LEGACY_TYPES.has(String(v || "").toUpperCase());
 export const isValidCategory = (v) => !!CAT_MAP[v];

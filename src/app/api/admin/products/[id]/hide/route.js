@@ -11,13 +11,13 @@ export async function POST(req, { params }) {
   const session = await getServerSession(authOptions);
   if (String(session?.user?.role || "").toUpperCase() !== "SUPERADMIN") return Response.json({ ok: false, error: "Solo el superadmin" }, { status: 403 });
   const id = String((await params)?.id || "");
-  const product = await prisma.product.findUnique({ where: { id }, select: { id: true, title: true, sellerId: true } });
+  const product = await prisma.product.findUnique({ where: { id }, select: { id: true, title: true, sellerId: true, updatedAt: true } });
   if (!product) return Response.json({ ok: false, error: "No encontrado" }, { status: 404 });
   const body = await req.json().catch(() => ({}));
   const hidden = body.hidden === true;
   const key = `admin_hidden:${id}`;
   await prisma.$transaction([
-    prisma.product.update({ where: { id }, data: { isActive: !hidden } }),
+    prisma.product.update({ where: { id }, data: { isActive: !hidden, updatedAt: product.updatedAt } }),
     hidden
       ? prisma.setting.upsert({ where: { key }, update: { value: "1" }, create: { key, value: "1" } })
       : prisma.setting.deleteMany({ where: { key } }),

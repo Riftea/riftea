@@ -70,7 +70,7 @@ export async function POST(req, { params }) {
   // Se bloquea la fila del producto y se recalcula suma y cantidad desde las calificaciones:
   // así pedidos simultáneos no pueden descuadrar el promedio (y si algo se descuadró, se corrige solo).
   const updated = await prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "products" WHERE id = ${id} FOR UPDATE`;
+    const [locked] = await tx.$queryRaw`SELECT id, updated_at FROM "products" WHERE id = ${id} FOR UPDATE`;
     await tx.productReview.upsert({
       where: { productId_userId: { productId: id, userId } },
       create: { productId: id, userId, rating },
@@ -79,7 +79,7 @@ export async function POST(req, { params }) {
     const agg = await tx.productReview.aggregate({ where: { productId: id }, _sum: { rating: true }, _count: { _all: true } });
     return tx.product.update({
       where: { id },
-      data: { ratingSum: agg._sum.rating || 0, ratingCount: agg._count._all },
+      data: { ratingSum: agg._sum.rating || 0, ratingCount: agg._count._all, ...(locked?.updated_at ? { updatedAt: locked.updated_at } : {}) }, // calificar no es "actualizar el contenido"
       select: { ratingSum: true, ratingCount: true },
     });
   });

@@ -185,7 +185,7 @@ export default function MarketplaceProductDetailPage() {
             <div className="space-y-5">
               <div className="space-y-2">
                 <div className="text-xs text-muted">
-                  {typeInfo(p.type).icon} {typeInfo(p.type).label}
+                  {typeInfo(p.type).icon} {typeInfo(p.type).short || typeInfo(p.type).label}
                   {categoryLabel(p.category) ? ` · ${categoryLabel(p.category)}` : ""}
                 </div>
                 <h1 className="text-3xl font-extrabold leading-tight">{p.title}</h1>
@@ -353,6 +353,14 @@ export default function MarketplaceProductDetailPage() {
                 {isSuper && p.type !== "TICKET" && <GiftAccessPanel productId={p.id} />}
 
                 {/* 🙈 Superadmin: ocultar el contenido de Riftea */}
+                {isSuper && (
+                  <div className="rounded-xl bg-card px-3 py-2 text-xs text-muted ring-1 ring-line">
+                    🗓 Subido: <b className="text-fg">{fmtDate(p.createdAt)}</b>
+                    {p.updatedAt && Math.abs(new Date(p.updatedAt) - new Date(p.createdAt)) > 60000 && (
+                      <> · Actualizado: <b className="text-fg">{fmtDate(p.updatedAt)}</b></>
+                    )}
+                  </div>
+                )}
                 {isSuper && <HideToggle product={p} onChange={(active) => setP((x) => ({ ...x, isActive: active }))} />}
 
                 <div className="flex items-center justify-between gap-3">
@@ -439,6 +447,11 @@ export default function MarketplaceProductDetailPage() {
 }
 
 // Superadmin: ocultar / volver a mostrar. Quien ya lo tiene lo sigue usando.
+function fmtDate(d) {
+  if (!d) return "—";
+  return new Date(d).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Argentina/Buenos_Aires" });
+}
+
 function HideToggle({ product, onChange }) {
   const [busy, setBusy] = useState(false);
   const hidden = product.isActive === false;

@@ -12,7 +12,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import useRaffleConfig from "@/hooks/useRaffleConfig";
 import ProductCover from "@/components/products/ProductCover";
-import { PRODUCT_TYPES, CATEGORIES, AGE_OPTIONS, MAX_PREVIEWS } from "@/lib/product-catalog";
+import { PRODUCT_TYPES, AGE_OPTIONS, MAX_PREVIEWS, categoriesFor, categoryFieldLabel } from "@/lib/product-catalog";
 import { uploadPrivateFile, uploadPublicImage } from "@/lib/upload-client";
 import { makePreview } from "@/lib/preview-image";
 import ImageFramer from "@/components/ui/ImageFramer";
@@ -412,7 +412,8 @@ function PublicarProductoForm() {
     setMsg(null);
     if (!title.trim()) return setMsg({ type: "error", text: "Poné un título." });
     if (!ageRange) return setMsg({ type: "error", text: "Elegí la clasificación por edad." });
-    if (!category) return setMsg({ type: "error", text: "Elegí una categoría." });
+    if (!categoriesFor(type).some((c) => c.value === category))
+      return setMsg({ type: "error", text: type === "GAME" ? "Elegí qué tipo de juego es." : type === "PHOTO" ? "Elegí qué tipo de imágenes son." : "Elegí una categoría." });
     const useLink = !isPack && deliveryMode === "link";
     if (useLink) {
       if (!normalizeExternalUrl(externalUrl)) {
@@ -658,10 +659,14 @@ function PublicarProductoForm() {
             {/* Categoría + edad */}
             <div className="grid sm:grid-cols-2 gap-4">
               <label className="block">
-                <span className="block text-sm font-semibold mb-2">Categoría</span>
-                <select value={category} onChange={(e) => setCategory(e.target.value)} className={inputCls}>
-                  <option value="">Elegí una…</option>
-                  {CATEGORIES.map((c) => (
+                <span className="block text-sm font-semibold mb-2">{categoryFieldLabel(type)} <span className="text-red-600">*</span></span>
+                <select
+                  value={categoriesFor(type).some((c) => c.value === category) ? category : ""}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className={`${inputCls} ${!categoriesFor(type).some((c) => c.value === category) ? "ring-1 ring-amber-400" : ""}`}
+                >
+                  <option value="">Elegí {type === "GAME" ? "qué tipo de juego es" : type === "PHOTO" ? "qué tipo de imágenes son" : "una"}…</option>
+                  {categoriesFor(type).map((c) => (
                     <option key={c.value} value={c.value}>{c.label}</option>
                   ))}
                 </select>

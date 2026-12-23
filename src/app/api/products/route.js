@@ -10,7 +10,7 @@ import prisma from '@/lib/prisma';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { productRuleError } from '@/lib/product-rules';
-import { isValidType, isValidCategory, AGE_RANGES, sanitizePreviews, ADMIN_ONLY_TYPES, isGamePath } from '@/lib/product-catalog';
+import { isValidType, isValidCategory, isCategoryForType, AGE_RANGES, sanitizePreviews, ADMIN_ONLY_TYPES, isGamePath } from '@/lib/product-catalog';
 
 function toInt(v, def = 0) {
   const n = parseInt(String(v ?? ''), 10);
@@ -81,6 +81,8 @@ export async function POST(req) {
       }
     }
     if (category && !isValidCategory(category)) return NextResponse.json({ error: 'Categoría inválida.' }, { status: 400 });
+    if (['GAME', 'PHOTO'].includes(String(body.type || '').toUpperCase()) && !isCategoryForType(category, body.type))
+      return NextResponse.json({ error: String(body.type).toUpperCase() === 'GAME' ? 'Elegí qué tipo de juego es.' : 'Elegí qué tipo de imágenes son.' }, { status: 400 });
     if (!ageRange) return NextResponse.json({ error: 'Elegí la clasificación por edad.' }, { status: 400 });
     if (!AGE_RANGES.includes(ageRange)) return NextResponse.json({ error: 'Edad inválida.' }, { status: 400 });
     if (!filePath && !external) return NextResponse.json({ error: 'Subí el archivo o pegá el link que va a recibir el comprador.' }, { status: 400 });

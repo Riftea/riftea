@@ -12,7 +12,7 @@ import ProductCover from "@/components/products/ProductCover";
 import useOwnedProducts from "@/hooks/useOwnedProducts";
 import CartBar from "@/components/products/CartBar";
 import { useCart, clearCart, setQty, addToCart as addToCartLib } from "@/lib/cart";
-import { CATEGORIES, PRODUCT_TYPES, typeInfo } from "@/lib/product-catalog";
+import { PRODUCT_TYPES, typeInfo, kindLabel, categoriesFor, categoryLabel } from "@/lib/product-catalog";
 import Icon from "@/components/ui/icons";
 
 /**
@@ -211,7 +211,7 @@ function MarketplaceContent() {
     if (!r.ok) notify(r.error);
   }
 
-  const catLabel = CATEGORIES.find((c) => c.value === catParam)?.label;
+  const catLabel = categoryLabel(catParam);
   const typeLabel = typeParam ? typeInfo(typeParam).label : null;
   const sortLabel = SORTS.find((x) => x.value === sortParam)?.label || SORTS[0].label;
   const activeFilters = [
@@ -282,7 +282,7 @@ function MarketplaceContent() {
             label={catLabel || "Categorías"}
             active={!!catParam}
             wide
-            options={[{ value: "", label: "Todas las categorías", icon: "✨" }, ...CATEGORIES.map((c) => ({ ...c, icon: CAT_ICONS[c.value] || "•" }))]}
+            options={[{ value: "", label: "Todas las categorías", icon: "✨" }, ...categoriesFor(typeParam).map((c) => ({ ...c, icon: CAT_ICONS[c.value] || "•" }))]}
             value={catParam}
             onPick={(v) => goTo({ category: v, page: 1 })}
           />
@@ -399,7 +399,13 @@ function MarketplaceContent() {
                     </Link>
 
                     <Link href={`/marketplace/${p.id}`} className="mt-3 flex-1">
-                      <div className="text-[11px] font-medium uppercase tracking-wide text-subtle">{typeInfo(p.type).short || typeInfo(p.type).label}</div>
+                      <div className="text-[11px] font-medium uppercase tracking-wide text-subtle">{kindLabel(p)}</div>
+                      {isSuper && p.createdAt && (
+                        <div className="text-[10px] text-subtle" title={p.updatedAt ? `Actualizado: ${new Date(p.updatedAt).toLocaleString("es-AR")}` : undefined}>
+                          🗓 {new Date(p.createdAt).toLocaleDateString("es-AR")}
+                          {p.updatedAt && new Date(p.updatedAt) - new Date(p.createdAt) > 60000 ? ` · act. ${new Date(p.updatedAt).toLocaleDateString("es-AR")}` : ""}
+                        </div>
+                      )}
                       <h3 className="mt-0.5 text-[15px] font-semibold leading-snug line-clamp-2 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
                         {p.title}
                       </h3>
