@@ -617,6 +617,8 @@ export default function Header() {
         { href: "/mis-tickets", label: "Mis tickets", icon: "ticket" },
         { href: "/mis-compras", label: "Mis compras (descargas)", short: "Mis compras", icon: "download" },
         { href: "/premios", label: "Mis premios", icon: "gift" },
+        { href: "/albumes", label: "Álbumes de figuritas", short: "Álbumes", icon: "book" },
+        { href: "/sobres", label: "Mis sobres", icon: "gift" },
         { href: "/sorteos?filter=favorites", label: "Favoritos", icon: "heart" },
       ],
     },

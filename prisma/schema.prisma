@@ -731,3 +731,67 @@ model DuelMatch {
   @@index([guestId, status])
   @@map("duel_matches")
 }
+
+// Álbumes de figuritas: cada artista sube su álbum (fotos o arte propio) y el superadmin lo aprueba.
+// Los usuarios juntan figuritas abriendo sobres que ganan jugando. Sin relaciones a User (ids sueltos),
+// igual que duel_matches, para no tocar la tabla de usuarios.
+model StickerAlbum {
+  id          String    @id @default(cuid())
+  artistId    String    @map("artist_id")
+  title       String
+  description String?
+  coverUrl    String?   @map("cover_url")
+  status      String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  reviewNote  String?   @map("review_note")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at")
+  stickers    Sticker[]
+
+  @@index([status])
+  @@index([artistId])
+  @@map("sticker_albums")
+}
+
+model Sticker {
+  id       String       @id @default(cuid())
+  albumId  String       @map("album_id")
+  album    StickerAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  number   Int
+  title    String?
+  imageUrl String       @map("image_url")
+  thumbUrl String?      @map("thumb_url")
+  rarity   String       @default("COMMON") // COMMON | RARE | LEGENDARY
+  owners   UserSticker[]
+
+  @@unique([albumId, number])
+  @@map("stickers")
+}
+
+model UserSticker {
+  userId    String   @map("user_id")
+  stickerId String   @map("sticker_id")
+  sticker   Sticker  @relation(fields: [stickerId], references: [id], onDelete: Cascade)
+  count     Int      @default(1)
+  firstAt   DateTime @default(now()) @map("first_at")
+
+  @@id([userId, stickerId])
+  @@index([userId])
+  @@map("user_stickers")
+}
+
+// Sobre de figuritas ganado jugando. sourceRef evita darlo dos veces por lo mismo
+// (ej. "duel:<id>" o "game:<productId>:<día>").
+model StickerPack {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  source    String // duel | game | admin
+  sourceRef String    @map("source_ref")
+  albumId   String?   @map("album_id") // se elige al abrirlo
+  result    Json? // ids de las figuritas que salieron
+  openedAt  DateTime? @map("opened_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@unique([userId, sourceRef])
+  @@index([userId, openedAt])
+  @@map("sticker_packs")
+}

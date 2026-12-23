@@ -124,7 +124,11 @@ REGLAS TÉCNICAS OBLIGATORIAS (el juego corre dentro de un iframe con sandbox="a
      if (d && d.riftea === "motion") { /* d.x, d.y, d.z */ }
    });
    Y tener siempre un control táctil alternativo.
-9. Nada de personajes, marcas ni música de otros juegos o películas.
+9. SOBRES DE FIGURITAS: cada vez que la persona gane (pase un nivel o termine bien una partida), ejecutar
+   parent.postMessage({ riftea: "reward" }, "*");
+   Riftea decide si le da un sobre (como mucho 1 por juego por día) y contesta con un mensaje
+   { riftea: "rewardr", granted: true | false }. Si granted es true, mostrá "🎁 ¡Ganaste un sobre!".
+10. Nada de personajes, marcas ni música de otros juegos o películas.
 
 Entregame el archivo completo en un solo bloque de código, listo para guardar como [nombre].html.
 ```

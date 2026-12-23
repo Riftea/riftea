@@ -10,6 +10,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { grantPack } from "@/lib/stickers.server";
 import { advance, view, cleanShot, finalPoint, resolvePenalty, PICK_MS, PICK_GRACE_MS, SEEN_EVERY_MS, ABANDON_MS, NOSHOW_MS, bothIn } from "@/lib/duel";
 
 const bad = (error, status = 400) => NextResponse.json({ ok: false, error }, { status });
@@ -65,6 +66,8 @@ async function finish(m, winner, forfeit = false) {
           ],
     });
   } catch {}
+  // Premio: un sobre de figuritas al ganador (no si ganó porque el otro se fue: eso se podría hacer a propósito)
+  if (!forfeit) await grantPack(winnerId, "duel", `duel:${m.id}`, { reason: `Ganaste el duelo ${res}` }).catch(() => {});
 }
 
 // Uno de los dos nunca entró: se cancela sin ganador y se avisa a los dos

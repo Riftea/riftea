@@ -73,6 +73,7 @@ function Jugar() {
   const frameRef = useRef(null);
   const wrapRef = useRef(null);
   const [game, setGame] = useState(null); // { title, html }
+  const [packToast, setPackToast] = useState(false); // "🎁 Ganaste un sobre"
   const [err, setErr] = useState("");
   const [played, setPlayed] = useState(false); // ya jugó: habilita calificar
   const [rateOpen, setRateOpen] = useState(false);
@@ -207,6 +208,27 @@ function Jugar() {
     return () => window.removeEventListener("message", onDuel);
   }, [game, id, duelCode]);
 
+  // Sobres de figuritas: el juego avisa que la persona ganó → { riftea: "reward" }.
+  // Riftea decide si da el sobre (máximo 1 por juego por día) y le contesta { riftea: "rewardr", granted }.
+  useEffect(() => {
+    if (!game) return;
+    let busy = false;
+    const onReward = async (e) => {
+      if (e.source !== frameRef.current?.contentWindow) return;
+      if (e.data?.riftea !== "reward" || busy) return;
+      busy = true;
+      try {
+        const r = await fetch("/api/stickers/reward", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId: id }) });
+        const j = await r.json().catch(() => ({}));
+        frameRef.current?.contentWindow?.postMessage({ riftea: "rewardr", granted: !!j.granted, reason: j.reason || null }, "*");
+        if (j.granted) setPackToast(true);
+      } catch {}
+      busy = false;
+    };
+    window.addEventListener("message", onReward);
+    return () => window.removeEventListener("message", onReward);
+  }, [game, id]);
+
   // Sensor de movimiento: además de habilitarlo en el iframe (allow=...), se reenvían los datos al juego
   // por mensaje, por si el navegador no los entrega adentro del recuadro.
   // El juego puede escuchar: message → data.riftea === "orientation" {alpha,beta,gamma} | "motion" {x,y,z}
@@ -287,6 +309,13 @@ function Jugar() {
 
   return (
     <div ref={wrapRef} className="fixed inset-0 z-[60] flex flex-col bg-[#141739] text-white">
+      {packToast && (
+        <div className="absolute left-1/2 top-14 z-10 flex -translate-x-1/2 items-center gap-3 rounded-2xl bg-amber-400 px-4 py-2 text-sm font-bold text-zinc-900 shadow-xl">
+          🎁 ¡Ganaste un sobre de figuritas!
+          <Link href="/sobres" className="rounded-lg bg-zinc-900 px-3 py-1 text-white">Abrir</Link>
+          <button onClick={() => setPackToast(false)} aria-label="Cerrar">✕</button>
+        </div>
+      )}
       <div className="flex items-center gap-2 px-3 py-2 bg-black/30">
         <Link href={safeBack} className="h-9 rounded-lg bg-white/10 px-3 text-sm font-semibold leading-9 hover:bg-white/20">‹ Volver</Link>
         <div className="min-w-0 flex-1 truncate text-sm font-semibold">🎮 {game?.title || "Cargando…"}</div>

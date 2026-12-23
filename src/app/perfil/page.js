@@ -3,6 +3,7 @@
 import PushToggle from "@/components/pwa/PushToggle";
 import { useEffect, useState } from "react";
 import IdentityPayoutCard from "@/components/profile/IdentityPayoutCard";
+import MyAlbumsCard from "@/components/albums/MyAlbumsCard";
 import ImageFramer from "@/components/ui/ImageFramer";
 import { shrinkImage } from "@/lib/upload-client";
 import { useSession, signOut } from "next-auth/react";
@@ -486,6 +487,8 @@ export default function PerfilPage() {
         </div>
 
         {/* Actividad Reciente */}
+        <MyAlbumsCard className={`${card} p-6 sm:p-7 mb-6`} />
+
         <section className={`${card} p-6 sm:p-7`}>
           <h3 className="text-xl sm:text-2xl font-bold text-fg mb-5">Actividad reciente</h3>
           {stats.recentActivity?.length ? (

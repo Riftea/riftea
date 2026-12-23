@@ -231,6 +231,7 @@ export default function AdminPage() {
     card("pagos", { href: "/admin/pagos", tone: "orange", icon: "swap", title: "Pagos por confirmar", desc: "Transferencias de compras" }),
     card("ventas", { href: "/admin/ventas", tone: "emerald", icon: "chart", title: "Ventas", desc: "Cada venta repartida: vendedor, referido, pozo y Riftea" }),
     card("actividad", { href: "/admin/actividad", tone: "teal", icon: "users", title: "Actividad", desc: "Quiénes están entrando a Riftea" }),
+    card("albumes", { href: "/admin/albumes", tone: "violet", icon: "sparkles", title: "Álbumes de figuritas", desc: "Aprobar los álbumes que suben los artistas" }),
     card("orden-marketplace", { href: "/admin/orden-marketplace", tone: "amber", icon: "list", title: "Orden del marketplace", desc: "Fijar contenidos arriba y ordenar el resto" }),
     card("generar-ticket", {
       onClick: generateDirectTicket, loading: generating, disabled: generating, tone: "rose", icon: "bolt",
