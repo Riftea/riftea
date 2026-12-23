@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { calcTicketsFromAmount } from "@/lib/commerce";
+import { calcChancesFromAmount } from "@/lib/commerce";
 import { BOUGHT_TICKET_POT } from "@/lib/ticket.server";
 
 const AR_OFFSET_MS = 3 * 3600 * 1000; // Argentina, UTC-3 todo el año
@@ -49,7 +49,7 @@ export async function GET(req) {
   const items = rows.map((r) => {
     const seller = sellerBy.get(r.id) || 0;
     const referral = r.referralAmount || 0;
-    const pot = calcTicketsFromAmount(r.amount) * BOUGHT_TICKET_POT * 100;
+    const pot = Math.round((calcChancesFromAmount(r.amount) * BOUGHT_TICKET_POT * 100) / 5); // pozo por chance
     const nT = r.tickets.length;
     const potUsed = nT ? Math.round((pot * r.tickets.filter((t) => t.isUsed).length) / nT) : 0;
     const riftea = r.amount - seller - referral - pot;

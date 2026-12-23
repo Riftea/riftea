@@ -285,7 +285,7 @@ export default function HomePage() {
           <ol className="mt-6 grid gap-6 sm:grid-cols-3">
             {[
               ["1", "Comprá contenido", "Elegí un juego, libro o actividad. Te queda en Mis compras al instante."],
-              ["2", "Recibí tickets", "Por cada $10.000 te regalamos un ticket de 5 chances."],
+              ["2", "Recibí tickets", "Cada $2.000 de compra te regala 1 chance. 5 chances forman un ticket."],
               ["3", "Participá y ganá", "Usalo en el sorteo que quieras. Cuando se completa el cupo, se sortea solo."],
             ].map(([n, t, d]) => (
               <li key={n} className="flex gap-4">

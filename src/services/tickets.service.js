@@ -1,9 +1,16 @@
 // src/services/tickets.service.js
 import prisma from "@/lib/prisma";
 import { validateTicket } from "@/lib/crypto.server";
-import { calcTicketsFromAmount } from "@/lib/commerce";
-import { createChanceBundles } from "@/lib/chance-bundle.server";
+import { calcChancesFromAmount } from "@/lib/commerce";
+import { createChanceBundles, createChances } from "@/lib/chance-bundle.server";
 import { CHANCES_PER_TICKET } from "@/lib/chances";
+
+// "1 ticket (5 chances)" o "2 tickets (6 chances)"; con menos de 5 dice solo las chances
+function giftText(chances) {
+  const t = Math.ceil(chances / CHANCES_PER_TICKET);
+  if (chances < CHANCES_PER_TICKET) return `${chances} ${chances === 1 ? "chance" : "chances"}`;
+  return `${t} ${t === 1 ? "ticket" : "tickets"} (${chances} chances)`;
+}
 
 /**
  * Servicio de gestión de tickets (creación, validación, uso, regalo).
@@ -256,15 +263,17 @@ export const TicketsService = {
     }
 
     // Calcular cuántos tickets corresponden
-    const numTickets = calcTicketsFromAmount(purchase.amount);
-    if (numTickets <= 0)
+    // 1 chance cada $2.000; de a 5 forman un ticket (12.000 → un ticket de 5 y otro de 1)
+    const numChances = calcChancesFromAmount(purchase.amount);
+    const numTickets = Math.ceil(numChances / CHANCES_PER_TICKET);
+    if (numChances <= 0)
       return { created: false, reason: "Monto insuficiente para emitir tickets" };
 
     const createdTickets = [];
 
     // Crear tickets en una transacción (cada ticket = 5 chances; evita duplicados simultáneos)
     await prisma.$transaction(async (tx) => {
-      createdTickets.push(...(await createChanceBundles(tx, userId, numTickets, { purchaseId, metodoPago: "GIFT" })));
+      createdTickets.push(...(await createChances(tx, userId, numChances, { purchaseId, metodoPago: "GIFT" })));
 
       // Registrar auditoría
       await tx.auditLog.create({
@@ -273,7 +282,7 @@ export const TicketsService = {
           userId,
           targetType: "purchase",
           targetId: purchaseId,
-          newValues: { purchaseId, ticketCount: numTickets, chanceCount: numTickets * CHANCES_PER_TICKET },
+          newValues: { purchaseId, ticketCount: numTickets, chanceCount: numChances },
         },
       });
     });
@@ -293,13 +302,13 @@ export const TicketsService = {
           select: { id: true, meta: true },
         });
         if (recent) {
-          const prev = Number(recent.meta?.quantity) || 0;
-          const total = prev + numTickets;
+          const prevCh = Number(recent.meta?.chances) || (Number(recent.meta?.quantity) || 0) * CHANCES_PER_TICKET;
+          const totalCh = prevCh + numChances;
           await prisma.notification.update({
             where: { id: recent.id },
             data: {
-              message: `Recibiste ${total} ${total === 1 ? "ticket" : "tickets"} (${total * CHANCES_PER_TICKET} chances) por tus compras.`,
-              meta: { ...(recent.meta || {}), quantity: total },
+              message: `Recibiste ${giftText(totalCh)} por tus compras.`,
+              meta: { ...(recent.meta || {}), quantity: Math.ceil(totalCh / CHANCES_PER_TICKET), chances: totalCh },
               createdAt: new Date(),
             },
           });
@@ -311,13 +320,11 @@ export const TicketsService = {
             type: "PURCHASE_CONFIRMATION",
             subtype: "TICKET_GIFT_RECEIVED",
             title: "🎁 ¡Tenés nuevos tickets de obsequio!",
-            message: `Recibiste ${numTickets} ${
-              numTickets === 1 ? "ticket" : "tickets"
-            } (${numTickets * CHANCES_PER_TICKET} chances) por tu compra.`,
+            message: `Recibiste ${giftText(numChances)} por tu compra.`,
             actionUrl: "/mis-tickets",
             isActionable: true,
             targets: { purchaseId, quantity: numTickets },
-            meta: { reason: "DigitalProductPurchaseApproved", quantity: numTickets },
+            meta: { reason: "DigitalProductPurchaseApproved", quantity: numTickets, chances: numChances },
           },
         });
       } catch (e) {

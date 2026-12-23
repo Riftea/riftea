@@ -4,22 +4,26 @@
 //   cada producto digital.
 // - El precio mínimo es el de un ticket (RAFFLES_TICKET_PRICE, ej. $10.000), así toda
 //   compra da al menos 1 ticket.
-import { ticketPriceCents } from "@/lib/commerce";
+import { chancePriceCents } from "@/lib/commerce";
 
 export function productRuleError({ type, priceCents }) {
   if (String(type || "").toUpperCase() === "TICKET") {
     return "No se pueden vender paquetes de tickets: los tickets vienen de regalo con cada producto.";
   }
-  const min = ticketPriceCents();
-  if (!Number.isFinite(priceCents) || priceCents < min) {
-    return `El precio mínimo de un producto es $${(min / 100).toLocaleString("es-AR")} (el valor de un ticket).`;
+  const step = chancePriceCents();
+  const fmt = (c) => `$${(c / 100).toLocaleString("es-AR")}`;
+  if (!Number.isFinite(priceCents) || priceCents < step) {
+    return `El precio mínimo de un producto es ${fmt(step)} (el valor de una chance).`;
+  }
+  if (priceCents % step !== 0) {
+    return `El precio tiene que ir de a ${fmt(step)} (${fmt(step)}, ${fmt(step * 2)}, ${fmt(step * 3)}…): cada ${fmt(step)} es una chance.`;
   }
   return null;
 }
 
 /** Filtro de Prisma para lo que se puede vender hoy. */
 export function sellableProductWhere() {
-  return { type: { not: "TICKET" }, priceCents: { gte: ticketPriceCents() } };
+  return { type: { not: "TICKET" }, priceCents: { gte: chancePriceCents() } };
 }
 
 /** Excluye lo de vendedores con perfil privado (los productos de Riftea, sin vendedor, se ven). */

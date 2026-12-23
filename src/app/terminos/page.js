@@ -88,7 +88,7 @@ export default function TerminosPage() {
               </h3>
               <div className="space-y-3 text-lg leading-relaxed">
                 <p>
-                  • Se participa con <strong>chances</strong>: cada $10.000 en contenido digital da 1 ticket de <strong>5 chances</strong>, que se pueden repartir entre distintos sorteos. Cada chance es un número en el sorteo.
+                  • Se participa con <strong>chances</strong>: cada $2.000 en contenido digital da <strong>1 chance</strong> y 5 chances forman 1 ticket (si la compra no llega a 5, el ticket queda con las chances pagadas), que se pueden repartir entre distintos sorteos. Cada chance es un número en el sorteo.
                 </p>
                 <p>
                   • Por defecto el sorteo se hace <strong>al completarse el cupo</strong>, con azar público (drand) que cualquiera puede verificar. El orden completo queda publicado.

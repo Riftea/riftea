@@ -12,6 +12,17 @@ export function ticketPriceCents() {
 /** Compatibilidad: valor por defecto (el real sale de ticketPriceCents()) */
 export const TICKETS_PER_AMOUNT_ARSCENTS = DEFAULT_TICKET_PRICE_ARS * 100;
 
+/** Precio de UNA chance (1 ticket = 5 chances → $10.000 / 5 = $2.000). Los precios van de a esto. */
+export function chancePriceCents() {
+  return Math.round(ticketPriceCents() / 5);
+}
+
+/** Chances que da una compra: 1 cada $2.000 (las que no completan un ticket van en un ticket incompleto). */
+export function calcChancesFromAmount(totalCents) {
+  if (!Number.isFinite(totalCents) || totalCents <= 0) return 0;
+  return Math.floor(totalCents / chancePriceCents());
+}
+
 /** Devuelve cuántos tickets corresponden dada una suma en centavos ARS */
 export function calcTicketsFromAmount(totalCents) {
   if (!Number.isFinite(totalCents) || totalCents <= 0) return 0;

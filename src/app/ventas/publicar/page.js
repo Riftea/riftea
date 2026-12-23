@@ -272,8 +272,20 @@ function PublicarProductoForm() {
   }, [type, category]);
 
   const precio = useMemo(() => parseInt(onlyDigits(priceARS) || "0", 10) || 0, [priceARS]);
-  const tickets = ticketPrice ? Math.floor(precio / ticketPrice) : 0;
-  const belowMin = ticketPrice && precio > 0 && precio < ticketPrice;
+  // 1 chance cada $2.000 (1 ticket = 5 chances = $10.000). El precio va de a $2.000.
+  const chancePrice = ticketPrice ? Math.round(ticketPrice / 5) : 0;
+  const chances = chancePrice ? Math.floor(precio / chancePrice) : 0;
+  const potPerChance = boughtTicketPot ? boughtTicketPot / 5 : 0;
+  const belowMin = chancePrice && precio > 0 && precio < chancePrice;
+  const offStep = chancePrice && precio > 0 && !belowMin && precio % chancePrice !== 0;
+  const giftText = (n) => {
+    const full = Math.floor(n / 5);
+    const rest = n % 5;
+    const parts = [];
+    if (full) parts.push(`${full} ${full === 1 ? "ticket completo" : "tickets completos"}`);
+    if (rest) parts.push(`un ticket con ${rest} de 5 chances`);
+    return `${n} ${n === 1 ? "chance" : "chances"} (${parts.join(" + ")})`;
+  };
   // "¿Cuánto querés recibir por venta?": el precio sale de eso (como el premio en los sorteos).
   // El contenido del superadmin es de Riftea: no tiene parte de vendedor.
   const sharePct = role === "SUPERADMIN" ? 0 : Number(sellerSharePercent) || 0;
@@ -284,9 +296,10 @@ function PublicarProductoForm() {
     setNetInput(d);
     const net = parseInt(d || "0", 10) || 0;
     if (!net || !sharePct) return setPriceARS("");
-    // Precio redondeado para arriba a $1.000 y nunca menos que el mínimo
-    const raw = Math.ceil((net * 100) / sharePct / 1000) * 1000;
-    setPriceARS(String(Math.max(raw, ticketPrice || 0)));
+    // Precio redondeado para arriba de a $2.000 (una chance) y nunca menos que eso
+    const step = chancePrice || 2000;
+    const raw = Math.ceil((net * 100) / sharePct / step) * step;
+    setPriceARS(String(Math.max(raw, step)));
   }
 
 
@@ -423,7 +436,10 @@ function PublicarProductoForm() {
       return setMsg({ type: "error", text: isPack ? "Agregá las imágenes del pack." : "Subí el archivo que va a recibir el comprador." });
     }
     if (!precio || belowMin) {
-      return setMsg({ type: "error", text: `El precio mínimo es ${money.format(ticketPrice || 0)}.` });
+      return setMsg({ type: "error", text: `El precio mínimo es ${money.format(chancePrice || 0)}.` });
+    }
+    if (offStep) {
+      return setMsg({ type: "error", text: `El precio va de a ${money.format(chancePrice)}: ${money.format(chancePrice)}, ${money.format(chancePrice * 2)}, ${money.format(chancePrice * 3)}…` });
     }
     setBusy((b) => ({ ...b, save: true }));
     try {
@@ -700,18 +716,18 @@ function PublicarProductoForm() {
                   value={netInput ?? (netFromPrice ? String(netFromPrice) : "")}
                   onChange={(e) => onNetChange(e.target.value)}
                   onBlur={() => setNetInput(null)}
-                  placeholder={ticketPrice ? String(Math.floor((ticketPrice * sharePct) / 100)) : "3000"}
+                  placeholder={chancePrice ? String(Math.floor((chancePrice * 3 * sharePct) / 100)) : "1800"}
                   className={inputCls}
                 />
                 <span className="block text-xs mt-1 text-muted">
-                  Calculamos el precio solo. Cada {money.format(ticketPrice || 10000)} del precio le regala 1 ticket al comprador,
+                  Calculamos el precio solo. Cada {money.format(chancePrice || 2000)} del precio le regala 1 chance al comprador (5 chances = 1 ticket),
                   y una parte de esa plata va al pozo de los premios: por eso el precio es más alto que lo que recibís.
                 </span>
                 <span className="mt-2 block rounded-lg bg-amber-400/15 px-2.5 py-2 text-xs text-amber-900 dark:text-amber-100">
                   🎁 <b>Por qué te conviene:</b> quien compra tu contenido no solo se lleva lo tuyo, también participa por premios
                   valiosos en los sorteos de Riftea. Eso hace que tu contenido sea más fácil de vender y que te compren más.
                 </span>
-                {precio > 0 && netFromPrice > 0 && !belowMin && (
+                {precio > 0 && netFromPrice > 0 && !belowMin && !offStep && (
                   <div className="mt-2 rounded-lg bg-card p-2.5 text-xs space-y-1 ring-1 ring-line">
                     <div className="flex justify-between font-bold text-sm">
                       <span>Precio de venta</span>
@@ -722,12 +738,12 @@ function PublicarProductoForm() {
                       <span>{money.format(netFromPrice)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>Pozo de premios ({tickets} {tickets === 1 ? "ticket" : "tickets"} de regalo)</span>
-                      <span>{money.format(tickets * (boughtTicketPot || 0))}</span>
+                      <span>Pozo de premios ({chances} {chances === 1 ? "chance" : "chances"} de regalo)</span>
+                      <span>{money.format(chances * potPerChance)}</span>
                     </div>
                     <div className="flex justify-between text-muted">
                       <span>Riftea</span>
-                      <span>{money.format(Math.max(0, precio - netFromPrice - tickets * (boughtTicketPot || 0)))}</span>
+                      <span>{money.format(Math.max(0, precio - netFromPrice - chances * potPerChance))}</span>
                     </div>
                   </div>
                 )}
@@ -735,14 +751,16 @@ function PublicarProductoForm() {
             )}
 
             <label className="block">
-              <span className="block text-sm font-semibold mb-2">{sharePct > 0 ? "Precio de venta (ARS)" : "Precio (ARS)"}<Tip expr="festejo">Cada {ticketPrice ? money.format(ticketPrice) : "$10.000"} del precio le regala 1 ticket al comprador para los sorteos. Por eso hay un precio mínimo.</Tip></span>
-              <input inputMode="numeric" value={priceARS} onChange={(e) => setPriceARS(onlyDigits(e.target.value))} placeholder={ticketPrice ? String(ticketPrice) : "10000"} className={inputCls} />
-              <span className={`block text-xs mt-1 ${belowMin ? "text-red-700 dark:text-red-300" : "text-muted"}`}>
+              <span className="block text-sm font-semibold mb-2">{sharePct > 0 ? "Precio de venta (ARS)" : "Precio (ARS)"}<Tip expr="festejo">Cada {chancePrice ? money.format(chancePrice) : "$2.000"} del precio le regala 1 chance al comprador para los sorteos (5 chances = 1 ticket). Por eso el precio va de a {chancePrice ? money.format(chancePrice) : "$2.000"}.</Tip></span>
+              <input inputMode="numeric" value={priceARS} onChange={(e) => setPriceARS(onlyDigits(e.target.value))} placeholder={chancePrice ? String(chancePrice * 3) : "6000"} className={inputCls} />
+              <span className={`block text-xs mt-1 ${belowMin || offStep ? "text-red-700 dark:text-red-300" : "text-muted"}`}>
                 {belowMin
-                  ? `El mínimo es ${money.format(ticketPrice)} (el valor de un ticket).`
-                  : tickets > 0
-                  ? `🎟 El comprador recibe ${tickets} ${tickets === 1 ? "ticket" : "tickets"} de regalo.`
-                  : `Mínimo ${money.format(ticketPrice || 0)}. Cada ${money.format(ticketPrice || 0)} = 1 ticket de regalo.`}
+                  ? `El mínimo es ${money.format(chancePrice)} (el valor de una chance).`
+                  : offStep
+                  ? `Tiene que ir de a ${money.format(chancePrice)}: probá ${money.format(Math.floor(precio / chancePrice) * chancePrice)} o ${money.format(Math.ceil(precio / chancePrice) * chancePrice)}.`
+                  : chances > 0
+                  ? `🎟 El comprador recibe ${giftText(chances)} de regalo.`
+                  : `Va de a ${money.format(chancePrice || 0)}. Cada ${money.format(chancePrice || 0)} = 1 chance de regalo.`}
               </span>
             </label>
 

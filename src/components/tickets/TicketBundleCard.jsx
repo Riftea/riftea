@@ -12,7 +12,7 @@ const SLOT = {
   WINNER: { label: "¡Ganó!", cls: "bg-yellow-400/30 ring-yellow-500 text-yellow-900 dark:text-yellow-100", dot: "bg-yellow-500" },
   LOST: { label: "No ganó", cls: "bg-hover ring-line text-muted", dot: "bg-slate-400" },
   USED: { label: "Usada", cls: "bg-hover ring-line text-muted", dot: "bg-slate-500" },
-  EMPTY: { label: "—", cls: "bg-hover/50 ring-line text-subtle", dot: "bg-slate-300" },
+  EMPTY: { label: "No incluida", cls: "bg-hover/50 ring-line text-subtle line-through opacity-60", dot: "bg-slate-300" },
 };
 
 const fmtDate = (d) => {
@@ -59,7 +59,7 @@ export default function TicketBundleCard({ group, displayOf, onDeleteChance, del
           <div className="text-right text-xs opacity-90">
             {fmtDate(group.createdAt)}
             <div className="font-semibold">
-              {group.free} de {slots.length} libres
+              {group.free} de {group.chances.length} libres
             </div>
           </div>
         </div>
@@ -75,10 +75,15 @@ export default function TicketBundleCard({ group, displayOf, onDeleteChance, del
             const meta = SLOT[st] || SLOT.USED;
             const title = c?.raffle?.title ? `${meta.label}: ${c.raffle.title}` : meta.label;
             const body = (
-              <div className={cx("flex h-16 flex-col items-center justify-center rounded-xl ring-1 text-center", meta.cls)} title={title}>
+              <div className={cx("relative flex h-16 flex-col items-center justify-center rounded-xl ring-1 text-center", meta.cls)} title={title}>
                 <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80">Chance</span>
                 <span className="text-lg font-black leading-none">{c?.chanceIndex || i + 1}</span>
                 <span className="mt-0.5 text-[10px] font-semibold">{meta.label}</span>
+                {!c && (
+                  <span className="pointer-events-none absolute inset-0 grid place-items-center text-3xl font-black text-slate-400/70" aria-hidden>
+                    ✕
+                  </span>
+                )}
               </div>
             );
             return (
@@ -100,6 +105,12 @@ export default function TicketBundleCard({ group, displayOf, onDeleteChance, del
             );
           })}
         </div>
+
+        {slots.some((c) => !c) && (
+          <p className="mt-2 text-center text-[11px] text-muted">
+            Este ticket vino con {group.chances.length} {group.chances.length === 1 ? "chance" : "chances"}: las tachadas no estaban incluidas en la compra.
+          </p>
+        )}
 
         {raffles.length > 0 && (
           <ul className="mt-3 space-y-1.5 text-sm">

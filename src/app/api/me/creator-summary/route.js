@@ -67,7 +67,7 @@ export async function GET() {
     const amount = it.unitPrice * it.quantity;
     totalCents += amount;
     units += it.quantity;
-    ticketsGifted += Math.floor(it.unitPrice / tp) * it.quantity;
+    ticketsGifted += Math.ceil(Math.floor((it.unitPrice * 5) / tp) / 5) * it.quantity; // tickets (también incompletos)
     if (it.purchase.createdAt >= monthStart) monthCents += amount;
     if (it.purchase.user?.id) buyers.add(it.purchase.user.id);
   }
