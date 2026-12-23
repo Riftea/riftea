@@ -495,7 +495,7 @@ function PublicarProductoForm() {
     return (
       <div className="min-h-screen pt-24 text-center text-fg space-y-4">
         <p>Para publicar contenido tenés que entrar.</p>
-        <button onClick={() => signIn("google", { callbackUrl: "/ventas/publicar" })} className="px-5 py-2 rounded-xl bg-emerald-600 font-semibold">
+        <button onClick={() => signIn(undefined, { callbackUrl: "/ventas/publicar" })} className="px-5 py-2 rounded-xl bg-emerald-600 font-semibold">
           Entrar con Google
         </button>
       </div>

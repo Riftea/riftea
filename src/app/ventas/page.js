@@ -35,7 +35,7 @@ export default function VentasPage() {
     return (
       <div className="min-h-screen pt-24 text-center text-fg space-y-4">
         <p>Entrá para ver tus ventas.</p>
-        <button onClick={() => signIn("google", { callbackUrl: "/ventas" })} className="px-5 py-2 rounded-xl bg-emerald-600 font-semibold">
+        <button onClick={() => signIn(undefined, { callbackUrl: "/ventas" })} className="px-5 py-2 rounded-xl bg-emerald-600 font-semibold">
           Entrar con Google
         </button>
       </div>

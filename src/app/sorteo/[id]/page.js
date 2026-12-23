@@ -906,7 +906,7 @@ export default function SorteoPage() {
   const [reportState, setReportState] = useState(null); // null | "sending" | "sent" | {error}
   const sendReport = async () => {
     if (!session) {
-      signIn("google", { callbackUrl: typeof window !== "undefined" ? window.location.href : `/sorteo/${id}` });
+      signIn(undefined, { callbackUrl: typeof window !== "undefined" ? window.location.href : `/sorteo/${id}` });
       return;
     }
     setReportState("sending");
@@ -948,7 +948,7 @@ export default function SorteoPage() {
   const participateAction = () =>
     session
       ? setShowParticipateModal(true)
-      : signIn("google", { callbackUrl: typeof window !== "undefined" ? window.location.href : `/sorteo/${id}` });
+      : signIn(undefined, { callbackUrl: typeof window !== "undefined" ? window.location.href : `/sorteo/${id}` });
   const titleIsCta = canParticipate && raffle?.status !== "FINISHED" && !isFull && !inReview;
 
   // URL de YouTube embebible (si existe)
@@ -1827,7 +1827,7 @@ export default function SorteoPage() {
             ) : !session && canPurchase && !isFull ? (
               <div className="m-2 p-2 rounded-xl bg-card backdrop-blur border border-line shadow-xl">
                 <button
-                  onClick={() => signIn("google", { callbackUrl: typeof window !== "undefined" ? window.location.href : `/sorteo/${id}` })}
+                  onClick={() => signIn(undefined, { callbackUrl: typeof window !== "undefined" ? window.location.href : `/sorteo/${id}` })}
                   className="w-full py-2 rounded-xl font-extrabold bg-gradient-to-r from-lime-400 via-lime-500 to-emerald-600 text-slate-900"
                 >
                   Participar <span className="text-xs font-semibold opacity-80">(entrás con Google)</span>

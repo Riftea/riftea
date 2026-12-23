@@ -42,7 +42,7 @@ export default function BilleteraPage() {
     return (
       <div className="min-h-screen pt-24 text-center text-fg space-y-4">
         <p>Entrá para ver tu billetera.</p>
-        <button onClick={() => signIn("google", { callbackUrl: "/billetera" })} className="px-5 py-2 rounded-xl bg-emerald-600 font-semibold">
+        <button onClick={() => signIn(undefined, { callbackUrl: "/billetera" })} className="px-5 py-2 rounded-xl bg-emerald-600 font-semibold">
           Entrar con Google
         </button>
       </div>

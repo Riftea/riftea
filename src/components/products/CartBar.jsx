@@ -46,7 +46,7 @@ export default function CartBar() {
 
   async function pay() {
     if (status !== "authenticated") {
-      signIn("google", { callbackUrl: window.location.href });
+      signIn(undefined, { callbackUrl: window.location.href });
       return;
     }
     setPhase("starting");

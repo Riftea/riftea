@@ -116,7 +116,7 @@ export default function MisComprasPage() {
     return (
       <div className="min-h-screen pt-24 text-center text-fg space-y-4">
         <p>Entrá para ver tus compras.</p>
-        <button onClick={() => signIn("google", { callbackUrl: "/mis-compras" })} className="px-5 py-2 rounded-xl bg-emerald-600 font-semibold">
+        <button onClick={() => signIn(undefined, { callbackUrl: "/mis-compras" })} className="px-5 py-2 rounded-xl bg-emerald-600 font-semibold">
           Entrar con Google
         </button>
       </div>

@@ -380,7 +380,7 @@ export default function CrearSorteoAdminPage() {
 
   // auth
   useEffect(() => {
-    if (status === "unauthenticated") signIn("google", { callbackUrl: "/admin/crear-sorteo" });
+    if (status === "unauthenticated") signIn(undefined, { callbackUrl: "/admin/crear-sorteo" });
   }, [status, router]);
 
   // Tope dinámico del stepper (≥2 participantes)
@@ -533,7 +533,7 @@ export default function CrearSorteoAdminPage() {
 
     if (!session?.user?.id) {
       setError("Sesión no válida. Por favor, inicia sesión nuevamente.");
-      signIn("google", { callbackUrl: "/admin/crear-sorteo" });
+      signIn(undefined, { callbackUrl: "/admin/crear-sorteo" });
       return;
     }
 
@@ -633,7 +633,7 @@ export default function CrearSorteoAdminPage() {
 
       if (res.status === 401) {
         setError("No autorizado. Debes iniciar sesión.");
-        signIn("google", { callbackUrl: "/admin/crear-sorteo" });
+        signIn(undefined, { callbackUrl: "/admin/crear-sorteo" });
         return;
       }
 

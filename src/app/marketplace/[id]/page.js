@@ -563,7 +563,20 @@ function LoginPrompt({ reason, type, onClose }) {
           </svg>
           Continuar con Google
         </button>
-        <button onClick={onClose} className="mt-3 text-sm text-muted hover:text-fg">Ahora no</button>
+        <button
+          onClick={() => {
+            const u = new URL(window.location.href);
+            const next = u.searchParams.get("next") || "";
+            u.searchParams.delete("login");
+            u.searchParams.delete("next");
+            const cb = /^\/jugar\/[A-Za-z0-9]+\?duel=[A-Z0-9]{6}$/.test(next) ? next : u.pathname + u.search;
+            window.location.assign(`/auth/signin?callbackUrl=${encodeURIComponent(cb)}`);
+          }}
+          className="mt-3 block w-full text-sm font-semibold text-orange-600 hover:underline dark:text-orange-400"
+        >
+          ✉️ Entrar con mi mail
+        </button>
+        <button onClick={onClose} className="mt-2 text-sm text-muted hover:text-fg">Ahora no</button>
       </div>
     </div>
   );

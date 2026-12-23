@@ -1,5 +1,7 @@
 // src/lib/auth.js
 import GoogleProvider from "next-auth/providers/google";
+import CredentialsProvider from "next-auth/providers/credentials";
+import { checkCode, normEmail, validEmail } from "@/lib/login-code.server";
 import { getServerSession } from "next-auth/next";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
@@ -39,6 +41,26 @@ export const authOptions = {
     GoogleProvider({
       clientId: GOOGLE_CLIENT_ID,
       clientSecret: GOOGLE_CLIENT_SECRET,
+    }),
+    // Ingreso con el código que llega por mail (si Google falla o la persona no tiene Google).
+    // Con el mismo mail entra a la misma cuenta que con Google.
+    CredentialsProvider({
+      id: "email-code",
+      name: "Código por mail",
+      credentials: { email: { type: "email" }, code: { type: "text" } },
+      async authorize(creds) {
+        const email = normEmail(creds?.email);
+        if (!validEmail(email)) return null;
+        if (!(await checkCode(email, creds?.code))) return null;
+        let u = await prisma.user.findUnique({ where: { email }, select: { id: true, name: true, email: true, image: true, role: true } });
+        if (!u) {
+          u = await prisma.user.create({
+            data: { email, name: email.split("@")[0].slice(0, 40), password: "EMAIL_CODE_USER", firstLogin: true },
+            select: { id: true, name: true, email: true, image: true, role: true },
+          });
+        }
+        return { id: u.id, email: u.email, name: u.name, image: u.image, role: u.role };
+      },
     }),
   ],
 
@@ -217,6 +239,8 @@ export const authOptions = {
         });
 
         const isNewUser = !existingUser;
+        // El ingreso con código por mail crea la cuenta antes (con firstLogin): también es bienvenida
+        const welcome = isNewUser || existingUser?.firstLogin === true;
         let userId;
         let finalName;
 
@@ -260,10 +284,10 @@ export const authOptions = {
 
         // ⭐ Notificación de bienvenida / regreso (no bloqueante)
         try {
-          const notificationTitle = isNewUser
+          const notificationTitle = welcome
             ? "¡Bienvenido a Riftea!"
             : "¡Hola de nuevo!";
-          const notificationMessage = isNewUser
+          const notificationMessage = welcome
             ? `¡Hola ${finalName ?? ""}! Gracias por registrarte. ¡Esperamos que disfrutes de los sorteos!`
             : `¡Bienvenido de vuelta, ${finalName ?? ""}! ¡Que tengas suerte en los sorteos!`;
 
@@ -273,13 +297,13 @@ export const authOptions = {
               title: notificationTitle,
               message: notificationMessage,
               type: "SYSTEM_ALERT",
-              subtype: isNewUser ? "WELCOME" : "LOGIN",
+              subtype: welcome ? "WELCOME" : "LOGIN",
               // El "hola de nuevo" no suma al contador de la campana
-              ...(isNewUser ? {} : { read: true, readAt: new Date() }),
+              ...(welcome ? {} : { read: true, readAt: new Date() }),
             },
           });
 
-          if (isNewUser) {
+          if (welcome) {
             // marcar primer login como completado
             await prisma.user.update({
               where: { id: userId },

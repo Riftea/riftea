@@ -22,7 +22,7 @@ export default function FollowButton({ organizerId, isOwner = false, className =
 
   async function toggle() {
     if (!session?.user?.id) {
-      signIn("google", { callbackUrl: window.location.href });
+      signIn(undefined, { callbackUrl: window.location.href });
       return;
     }
     setBusy(true);

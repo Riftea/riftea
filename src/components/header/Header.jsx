@@ -954,7 +954,7 @@ export default function Header() {
             {/* Botón login / Menú usuario */}
             {!session ? (
               <button
-                onClick={() => signIn("google")}
+                onClick={() => signIn()}
                 className="px-4 py-2 bg-orange-500 text-white font-semibold rounded-lg hover:bg-orange-600 transition-colors"
               >
                 Iniciar sesión
