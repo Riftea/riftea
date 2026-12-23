@@ -135,10 +135,10 @@ function HeroProducts() {
     <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
       {list.map((p) =>
         p.sk ? (
-          <div key={p.id} className="aspect-[3/4] animate-pulse rounded-2xl bg-hover" />
+          <div key={p.id} className="aspect-[3/4] lg:aspect-[5/8] animate-pulse rounded-2xl bg-hover" />
         ) : (
           <Link key={p.id} href={`/marketplace/${p.id}`} className="group min-w-0">
-            <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-hover shadow-md ring-1 ring-black/5 transition group-hover:-translate-y-1 group-hover:shadow-xl">
+            <div className="relative aspect-[3/4] lg:aspect-[5/8] overflow-hidden rounded-2xl bg-hover shadow-md ring-1 ring-black/5 transition group-hover:-translate-y-1 group-hover:shadow-xl">
               {p.coverUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={p.coverUrl} alt={p.title} className="absolute inset-0 h-full w-full object-cover" loading="eager" />
