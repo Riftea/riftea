@@ -490,6 +490,32 @@ function MediaCarousel({ imageUrl, video, title = "Sorteo" }) {
 
 /* ======================= Reusables ======================= */
 
+/* Fila desplegable (Descripción, Participantes, Cómo se elige) */
+function AccordionRow({ id, icon, title, open, onToggle, children }) {
+  return (
+    <section id={id} className="scroll-mt-24">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-4 py-4 text-left text-fg">
+        <span className="shrink-0 text-fg/80">{icon}</span>
+        <span className="flex-1 text-lg font-semibold">{title}</span>
+        <svg viewBox="0 0 24 24" className={`h-5 w-5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      {open && <div className="pb-5">{children}</div>}
+    </section>
+  );
+}
+const icoProps = { viewBox: "0 0 24 24", className: "h-7 w-7", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" };
+const IcoBox = () => (
+  <svg {...icoProps}><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z" /><path d="m3 8 9 5 9-5M12 13v8M7.5 5.5l9 5" /></svg>
+);
+const IcoPeople = () => (
+  <svg {...icoProps}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5" /><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c2 .7 3.3 2.5 3.5 5.2" /></svg>
+);
+const IcoTrophy = () => (
+  <svg {...icoProps}><path d="M8 4h8v5a4 4 0 0 1-8 0V4Z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4" /></svg>
+);
+
 function FadeIn({ children, delay = 0, duration = 300, className = "" }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
@@ -557,7 +583,8 @@ export default function SorteoPage() {
   const [ticketIdx, setTicketIdx] = useState({});
 
   // Control de tabs y resaltados
-  const [activeTab, setActiveTab] = useState("Participantes");
+  const [openSec, setOpenSec] = useState({ desc: false, parts: false, how: false });
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [focusWinner, setFocusWinner] = useState(false);
   const [highlightKey, setHighlightKey] = useState(null);
   const [tempGlowId, setTempGlowId] = useState(null);
@@ -685,9 +712,9 @@ export default function SorteoPage() {
   // Leer ?tab y ?highlight
   useEffect(() => {
     const t = (searchParams.get("tab") || "").toLowerCase();
-    if (t === "detalles") setActiveTab("Detalles");
+    if (t === "detalles") setOpenSec((s) => ({ ...s, desc: true }));
     if (t === "resultado") {
-      setActiveTab("Participantes");
+      setOpenSec((s) => ({ ...s, parts: true }));
       setFocusWinner(true);
     }
     const hl = (searchParams.get("highlight") || "").trim();
@@ -836,7 +863,7 @@ export default function SorteoPage() {
       String(g.userId || g.key || "").toLowerCase() === highlightKey
     );
     if (idx >= 0) {
-      setActiveTab("Participantes");
+      setOpenSec((s) => ({ ...s, parts: true }));
       const el = document.getElementById(`p-${idx}`);
       if (el) {
         el.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1054,569 +1081,267 @@ export default function SorteoPage() {
     raffle?.status === "READY_TO_FINISH" ||
     raffle?.status === "FINISHED";
 
+  const pctFine = maxParticipants ? Math.min(100, (participationsCount / maxParticipants) * 100) : null;
+  const pctLabel = pctFine === null ? null : `${pctFine.toFixed(1).replace(".", ",")}%`;
+  const canJoinNow = canParticipate && raffle?.status !== "FINISHED" && !isFull && !inReview;
+  const toggleSec = (k) => setOpenSec((s) => ({ ...s, [k]: !s[k] }));
+  const openAndGo = (k) => {
+    setOpenSec((s) => ({ ...s, [k]: true }));
+    setTimeout(() => document.getElementById(`sec-${k}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
+
   return (
-    <div className="min-h-screen bg-app app-glow pt-2 pb-28 lg:pb-10">
-      <div className="container mx-auto px-4 py-4">
-        <div className="max-w-6xl mx-auto">
-          {/* Encabezado: ruta, título y organizador */}
-          <nav className="flex items-center gap-1.5 text-sm text-muted mb-2" aria-label="Ruta">
-            <Link href="/sorteos" className="hover:text-fg hover:underline">Sorteos</Link>
-            {raffle?.prizeCategory && (
-              <>
-                <span aria-hidden="true">›</span>
-                <span className="text-fg/80">{raffle.prizeCategory}</span>
-              </>
-            )}
-          </nav>
-
-          <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
-            <div className="min-w-0">
-              <h1 className="text-3xl md:text-5xl font-black tracking-tight leading-[1.05]" title={raffle?.title || ""}>
-                {titleIsCta ? (
-                  // Tocar el título = tocar "Participar"
-                  <button
-                    type="button"
-                    onClick={participateAction}
-                    className="group text-left"
-                    aria-label={`Participar en ${raffle?.title || "el sorteo"}`}
-                  >
-                    <span className="bg-gradient-to-r from-violet-600 via-fuchsia-500 to-orange-500 bg-clip-text text-transparent dark:from-violet-300 dark:via-fuchsia-300 dark:to-orange-300 decoration-orange-400/60 decoration-4 underline-offset-8 group-hover:underline">
-                      {prettyTitle}
-                    </span>
-                    <span className="ml-2 inline-flex translate-y-[-0.3em] items-center gap-1 rounded-full bg-gradient-to-r from-yellow-300 via-lime-400 to-emerald-400 px-2.5 py-1 align-middle text-xs font-extrabold tracking-wide text-slate-900 shadow transition group-hover:scale-105">
-                      <TicketIcon className="h-3.5 w-3.5 -rotate-12" /> PARTICIPAR
-                    </span>
-                  </button>
-                ) : (
-                  <span className="bg-gradient-to-r from-violet-600 via-fuchsia-500 to-orange-500 bg-clip-text text-transparent dark:from-violet-300 dark:via-fuchsia-300 dark:to-orange-300">
-                    {prettyTitle}
-                  </span>
+    <div className="min-h-screen bg-app pt-2 pb-28 lg:pb-12">
+      <div className="mx-auto max-w-6xl px-4 py-3">
+        {/* Barra superior: volver + compartir + herramientas */}
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <Link href="/sorteos" className="inline-flex items-center gap-2 text-sm font-medium text-fg hover:opacity-80">
+            <span aria-hidden className="text-lg leading-none">←</span> Volver a sorteos
+          </Link>
+          <div className="flex items-center gap-1">
+            <ShareButton raffle={raffle} variant="ghost" size="md" className="font-medium" label="Compartir" />
+            {(canViewResults || isOwner || isSuperAdminUser || !isOwner) && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setToolsOpen((v) => !v)}
+                  className="ml-1 grid h-10 w-10 place-items-center rounded-full text-xl font-bold text-fg hover:bg-hover"
+                  aria-label="Más opciones"
+                  aria-expanded={toolsOpen}
+                >
+                  ⋯
+                </button>
+                {toolsOpen && (
+                  <div className="absolute right-0 z-30 mt-1 w-56 overflow-hidden rounded-xl bg-card py-1 text-sm shadow-xl ring-1 ring-line" onClick={() => setToolsOpen(false)}>
+                    {canViewResults && (
+                      <button onClick={() => router.push(`/sorteo/${id}/en-vivo`)} className="block w-full px-4 py-2.5 text-left hover:bg-hover">🎥 Ver resultados</button>
+                    )}
+                    {session?.user?.id === raffle?.ownerId && (
+                      <Link href={`/admin/raffles/${id}`} className="block px-4 py-2.5 hover:bg-hover">✏️ Editar sorteo</Link>
+                    )}
+                    {isSuperAdminUser && (
+                      <button
+                        onClick={async () => {
+                          const on = !raffle?.featured;
+                          const r = await fetch(`/api/raffles/${id}/feature`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ featured: on }),
+                          });
+                          if (r.ok) setRaffle((prev) => (prev ? { ...prev, featured: on } : prev));
+                        }}
+                        className="block w-full px-4 py-2.5 text-left hover:bg-hover"
+                      >
+                        {raffle?.featured ? "⭐ Quitar de destacado" : "☆ Destacar en inicio"}
+                      </button>
+                    )}
+                    {isSuperAdminUser && (
+                      <button onClick={superDeleteRaffle} disabled={deletingRaffle} className="block w-full px-4 py-2.5 text-left text-rose-700 hover:bg-hover disabled:opacity-50 dark:text-rose-300">
+                        {deletingRaffle ? "Eliminando…" : "🗑 Eliminar sorteo"}
+                      </button>
+                    )}
+                    {!isSuperAdminUser && !isOwner && (
+                      <button
+                        onClick={() => {
+                          setReportOpen(true);
+                          setReportState(null);
+                          openAndGo("desc");
+                        }}
+                        className="block w-full px-4 py-2.5 text-left text-muted hover:bg-hover"
+                      >
+                        🚩 Reportar un problema
+                      </button>
+                    )}
+                  </div>
                 )}
-              </h1>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
-                {raffle?.owner?.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={raffle.owner.image} alt="" className="h-6 w-6 rounded-full object-cover ring-1 ring-line" />
-                ) : (
-                  <span className="h-6 w-6 rounded-full bg-violet-600 text-[10px] font-bold text-white flex items-center justify-center">
-                    {initials(raffle?.owner?.name || "R")}
-                  </span>
-                )}
-                <span>
-                  Organiza <b className="text-fg font-semibold">{raffle?.owner?.name || "un organizador"}</b>
-                </span>
-                {raffle?.owner?.role === "SUPERADMIN" || raffle?.owner?.verified ? <VerifiedBadge compact /> : null}
-                {raffle?.owner?.role !== "SUPERADMIN" && raffle?.ownerReputation?.label ? (
-                  <span className="rounded-full bg-hover px-2 py-0.5 text-xs font-semibold text-fg/80">
-                    {raffle.ownerReputation.hasReputation ? "✓ " : ""}{raffle.ownerReputation.label}
-                  </span>
-                ) : null}
               </div>
-            </div>
+            )}
+          </div>
+        </div>
 
-            {/* Herramientas (solo dueño / admin) */}
-            <div className="flex flex-wrap items-center gap-2">
-              {canViewResults && (
-                <button
-                  onClick={() => router.push(`/sorteo/${id}/en-vivo`)}
-                  className="px-3 py-2 bg-amber-400 hover:bg-amber-500 text-slate-900 text-sm font-semibold rounded-lg transition-colors"
-                >
-                  Ver resultados
-                </button>
-              )}
-              {session?.user?.id === raffle?.ownerId && (
-                <Link
-                  href={`/admin/raffles/${id}`}
-                  className="px-3 py-2 rounded-lg text-sm text-fg ring-1 ring-line bg-card hover:bg-hover"
-                >
-                  ✏️ Editar
-                </Link>
-              )}
-              {isSuperAdminUser && (
-                <button
-                  onClick={async () => {
-                    const on = !raffle?.featured;
-                    const r = await fetch(`/api/raffles/${id}/feature`, {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ featured: on }),
-                    });
-                    if (r.ok) setRaffle((prev) => (prev ? { ...prev, featured: on } : prev));
-                  }}
-                  className={`px-3 py-2 rounded-lg text-sm font-semibold ring-1 ${
-                    raffle?.featured ? "bg-amber-400 text-amber-950 ring-amber-300" : "text-amber-800 dark:text-amber-200 ring-amber-300/40 bg-amber-400/10 hover:bg-amber-400/20"
-                  }`}
-                  title="Mostrar este sorteo en el inicio"
-                >
-                  {raffle?.featured ? "⭐ Destacado" : "☆ Destacar en inicio"}
-                </button>
-              )}
-              {isSuperAdminUser && (
-                <button
-                  onClick={superDeleteRaffle}
-                  disabled={deletingRaffle}
-                  className="px-3 py-2 rounded-lg text-sm font-semibold text-rose-700 dark:text-rose-300 ring-1 ring-rose-400/40 bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-50"
-                  title="Eliminar sorteo (solo superadmin)"
-                >
-                  {deletingRaffle ? "Eliminando…" : "🗑 Eliminar"}
-                </button>
-              )}
+        {/* Banner ganador propio */}
+        {focusWinner && isUserWinner && (
+          <div className="mb-4 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2.5 text-sm text-emerald-900 dark:text-emerald-100">
+            🎉 <b>¡Felicidades!</b> Este sorteo te tiene como ganador/a. Abajo, en Participantes, está tu tarjeta.
+          </div>
+        )}
+
+        <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:gap-10">
+          {/* Izquierda: imagen / video */}
+          <div className="min-w-0">
+            <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-line shadow-sm">
+              <MediaCarousel imageUrl={raffle?.imageUrl || null} video={raffleVideo} title={raffle?.title || "Sorteo"} />
             </div>
           </div>
 
-          {/* Banner ganador propio */}
-          {focusWinner && isUserWinner && (
-            <div className="mb-3 rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-2 text-emerald-50 text-sm">
-              🎉 <b>¡Felicidades!</b> Este sorteo te tiene como ganador/a. Abajo resaltamos tu tarjeta.
-            </div>
-          )}
+          {/* Derecha */}
+          <div className="min-w-0">
+            <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-fg md:text-5xl" title={raffle?.title || ""}>
+              {prettyTitle}
+            </h1>
 
-          {/* HERO */}
-          <div className="grid grid-cols-12 gap-5 mb-6 lg:items-stretch">
-            {/* Izquierda: Imagen + Descripción */}
-            <div className="col-span-12 lg:col-span-6 order-1">
-              <div className="h-full rounded-2xl overflow-hidden ring-1 ring-line bg-card shadow-2xl shadow-black/10 dark:shadow-black/40">
-              <MediaCarousel
-                imageUrl={raffle?.imageUrl || null}
-                video={raffleVideo}
-                title={raffle?.title || "Sorteo"}
-              />
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              {raffle?.owner?.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={raffle.owner.image} alt="" className="h-12 w-12 rounded-full bg-white object-contain ring-1 ring-line" />
+              ) : (
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-orange-500 text-sm font-bold text-white">{initials(raffle?.owner?.name || "R")}</span>
+              )}
+              <span className="text-lg text-fg">
+                Organiza <b className="font-bold">{raffle?.owner?.name || "un organizador"}</b>
+              </span>
+              {raffle?.owner?.role === "SUPERADMIN" || raffle?.owner?.verified ? <VerifiedBadge compact /> : null}
+              {raffle?.owner?.role !== "SUPERADMIN" && raffle?.ownerReputation?.label ? (
+                <span className="rounded-full bg-hover px-2 py-0.5 text-xs font-semibold text-fg/80">
+                  {raffle.ownerReputation.hasReputation ? "✓ " : ""}{raffle.ownerReputation.label}
+                </span>
+              ) : null}
+            </div>
+
+            {/* Estado + progreso + participar */}
+            <div className="mt-5 rounded-2xl bg-card p-5 ring-1 ring-line shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-2.5 text-xl font-bold text-fg">
+                    <span className="relative flex h-3 w-3">
+                      {statusInfo.pulse && <span className={`absolute inline-flex h-full w-full rounded-full ${statusInfo.dot} opacity-60 animate-ping`} />}
+                      <span className={`relative inline-flex h-3 w-3 rounded-full ${statusInfo.dot}`} />
+                    </span>
+                    {statusInfo.text}
+                  </span>
+                  {loopPill}
+                </div>
+                <span className="text-lg text-fg tabular-nums">
+                  <b className="font-bold">{participationsCount}</b>
+                  {maxParticipants ? <> de {maxParticipants}</> : null} chances
+                </span>
               </div>
-            </div>
 
-            {/* Descripción: debajo de la foto en PC, debajo del panel en celular */}
-            {raffle?.description && (
-            <div className="col-span-12 order-3">
-                <FadeIn delay={120}>
-                  <div className="bg-card rounded-2xl p-5 ring-1 ring-line">
-                    <h3 className="text-fg font-bold mb-2">
-                      Descripción
-                    </h3>
+              {winnerBlock && <div className="mt-3">{winnerBlock}</div>}
 
-                    <p className="text-fg text-[15px] leading-relaxed whitespace-pre-line max-w-3xl">
-                      {descText}
-                    </p>
-                  </div>
-                </FadeIn>
-            </div>
-            )}
-
-            {/* Cómo se elige al ganador + comprobación */}
-            <div id="como-se-sortea" className="col-span-12 order-4 scroll-mt-24">
-              <RaffleVerify raffle={raffle} participants={participants} />
-            </div>
-
-            {/* Derecha: Estado + progreso + CTA + info */}
-            <div className="col-span-12 lg:col-span-6 order-2 flex flex-col">
-              <div className="flex-1 flex flex-col rounded-2xl p-5 bg-gradient-to-b from-white to-cyan-50/60 dark:from-[#161a33]/90 dark:to-[#121528]/90 ring-1 ring-cyan-500/30 dark:ring-cyan-300/25 dark:shadow-[0_0_40px_-12px_rgba(34,211,238,0.45)]">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {statusLine}
-                    {loopPill}
-                  </div>
-                  {winnerBlock}
+              {inReview && (
+                <div className="mt-4 rounded-xl border border-amber-300/50 bg-amber-400/15 p-3 text-sm text-amber-900 dark:text-amber-100">
+                  {raffle.listingStatus === "REJECTED"
+                    ? <>❌ Este sorteo fue rechazado{raffle.listingReason ? `: ${raffle.listingReason}` : ""}.</>
+                    : <>🕵️ <b>En revisión.</b> Todavía no acepta participaciones: un administrador tiene que aprobarlo.</>}
                 </div>
+              )}
 
-                {inReview && (
-                  <div className="mt-4 rounded-xl border border-amber-300/50 bg-amber-400/15 p-3 text-amber-900 dark:text-amber-100 text-sm">
-                    {raffle.listingStatus === "REJECTED"
-                      ? <>❌ Este sorteo fue rechazado{raffle.listingReason ? `: ${raffle.listingReason}` : ""}.</>
-                      : <>🕵️ <b>En revisión.</b> Todavía no acepta participaciones: un administrador tiene que aprobarlo.</>}
-                  </div>
-                )}
-
-                {/* Progreso */}
+              {raffle?.drawAtDeadline && raffle?.endsAt && ["ACTIVE", "PUBLISHED"].includes(raffle?.status) ? (
                 <div className="mt-4">
-                  <div className="flex items-end justify-between mb-2">
-                    <span className="text-fg/85 text-xs font-bold tracking-widest uppercase">Progreso del sorteo</span>
-                    <span className="text-2xl md:text-3xl font-extrabold text-fg tabular-nums">
-                      <span className="text-emerald-700 dark:text-emerald-300">{participationsCount}</span>
-                      {maxParticipants ? <span className="text-fg"> / {maxParticipants}</span> : null}
-                    </span>
-                  </div>
-                  {raffle?.drawAtDeadline && raffle?.endsAt && ["ACTIVE", "PUBLISHED"].includes(raffle?.status) ? (
-                    <>
-                      <TimeProgress start={raffle.startsAt || raffle.publishedAt || raffle.createdAt} end={raffle.endsAt} />
-                      <p className="mt-1 text-[11px] text-subtle">Se sortea a esa hora con los que haya, aunque no se complete el cupo.</p>
-                    </>
-                  ) : (
-                    <>
-                      <FancyProgress current={participationsCount} target={maxParticipants || Math.max(1, participationsCount)} />
-                      {pct !== null && <div className="mt-1.5 text-right text-xs text-muted">{pct}% completado</div>}
-                    </>
-                  )}
+                  <TimeProgress start={raffle.startsAt || raffle.publishedAt || raffle.createdAt} end={raffle.endsAt} />
+                  <p className="mt-2 text-sm text-muted">Se sortea a esa hora con los que haya, aunque no se complete el cupo.</p>
                 </div>
-
-                {/* Participar */}
-                {canParticipate && raffle?.status !== "FINISHED" && !isFull && !inReview ? (
-                  <div className="mt-5 space-y-3">
-                    <div className="relative">
-                      <button
-                        onClick={participateAction}
-                        className="raffle-cta relative w-full overflow-hidden rounded-xl py-4 bg-gradient-to-r from-yellow-300 via-lime-400 to-emerald-400 text-slate-900 shadow-[0_8px_30px_-6px_rgba(132,204,22,0.6)] hover:brightness-105 transition"
-                      >
-                        <span className="flex items-center justify-center gap-2 text-xl font-extrabold tracking-wide">
-                          <TicketIcon className="-rotate-12 w-6 h-6" /> PARTICIPAR
-                        </span>
-                        <span className="block text-xs font-semibold opacity-80">
-                          {session
-                            ? showRequiredCount
-                              ? `Requiere ${minTicketsRequired} chance${minTicketsRequired > 1 ? "s" : ""}`
-                              : "1 ticket = 5 chances"
-                            : "Entrás con Google"}
-                        </span>
-                      </button>
+              ) : (
+                <div className="mt-4">
+                  <div className="flex items-center gap-3">
+                    <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-black/10 dark:bg-white/15">
+                      <div className="h-full min-w-[10px] rounded-full bg-lime-400 transition-[width] duration-700" style={{ width: `${pctFine ?? 0}%` }} />
                     </div>
-
-                    {session && myAvailable !== null && (
-                      myAvailable === 0 ? (
-                        <Link href="/marketplace" className="block rounded-xl ring-1 ring-amber-300/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-100 hover:bg-amber-400/15">
-                          No tenés chances libres. <b>Conseguí tickets</b> (cada uno son 5 chances) comprando contenido →
-                        </Link>
-                      ) : myAvailable > 1 ? (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <div className="flex items-center rounded-xl ring-1 ring-line bg-card">
-                            <button
-                              onClick={() => setWantCount((n) => Math.max(1, n - 1))}
-                              className="h-10 w-10 text-fg text-lg hover:bg-hover rounded-l-xl disabled:opacity-40"
-                              disabled={wantCount <= 1}
-                              aria-label="Menos chances"
-                            >
-                              −
-                            </button>
-                            <span className="w-10 text-center text-fg font-bold tabular-nums">{Math.min(wantCount, myAvailable)}</span>
-                            <button
-                              onClick={() => setWantCount((n) => Math.min(myAvailable, n + 1))}
-                              className="h-10 w-10 text-fg text-lg hover:bg-hover rounded-r-xl disabled:opacity-40"
-                              disabled={wantCount >= myAvailable}
-                              aria-label="Más chances"
-                            >
-                              +
-                            </button>
-                          </div>
-                          <div className="flex flex-1 items-center gap-1.5 rounded-xl ring-1 ring-line bg-card px-3 py-2 text-sm text-fg/85">
-                            <span className="text-xs whitespace-nowrap">Tenés <b className="text-fg">{myAvailable}</b> libres</span>
-                            {[5, 10, 25].filter((n) => n <= myAvailable).map((n) => (
-                              <button
-                                key={n}
-                                onClick={() => {
-                                  setWantCount(n);
-                                  setShowParticipateModal(true);
-                                }}
-                                className="rounded-full bg-hover px-2 py-0.5 text-xs font-bold text-fg hover:bg-emerald-400 hover:text-slate-900 transition"
-                                title={`Usar ${n} chances`}
-                              >
-                                x{n}
-                              </button>
-                            ))}
-                            {myAvailable > 1 && (
-                              <button
-                                onClick={() => {
-                                  setWantCount(myAvailable);
-                                  setShowParticipateModal(true);
-                                }}
-                                className="rounded-full bg-hover px-2 py-0.5 text-xs font-bold text-fg hover:bg-emerald-400 hover:text-slate-900 transition"
-                              >
-                                Todos
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      ) : (
-                        <p className="text-xs text-muted">Tenés 1 chance libre.</p>
-                      )
-                    )}
-                    {!showRequiredCount && showSuggestedCount && (
-                      <p className="text-xs text-lime-700 dark:text-lime-200/90">
-                        Sugerido: <b>{minTicketsRequired}</b> chance{minTicketsRequired > 1 ? "s" : ""}
-                      </p>
-                    )}
+                    {pctLabel && <span className="text-sm font-bold tabular-nums text-fg">{pctLabel}</span>}
                   </div>
-                ) : isOwner && !["FINISHED", "COMPLETED", "CANCELLED"].includes(String(raffle?.status)) && !isFull ? (
-                  <div className="mt-6 rounded-2xl bg-card ring-1 ring-line p-4 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <div className="text-fg font-bold">Es tu sorteo</div>
-                      <div className="text-xs text-muted">No podés participar. Compartilo para que se complete el cupo.</div>
+                  <p className="mt-2 text-sm text-muted">
+                    {isFull ? "¡Cupo completo! El sorteo se hace solo." : "Se sortea al completarse el cupo."}
+                  </p>
+                </div>
+              )}
+
+              {canJoinNow ? (
+                <>
+                  {session && myAvailable > 0 && (
+                    <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
+                      <span className="text-base text-fg">
+                        Cantidad de chances
+                        <span className="block text-xs text-muted">Tenés {myAvailable} libre{myAvailable === 1 ? "" : "s"}</span>
+                      </span>
+                      <div className="flex items-center rounded-xl ring-1 ring-line">
+                        <button
+                          onClick={() => setWantCount((n) => Math.max(1, n - 1))}
+                          className="h-11 w-11 rounded-l-xl text-xl text-fg hover:bg-hover disabled:opacity-40"
+                          disabled={wantCount <= 1}
+                          aria-label="Menos chances"
+                        >
+                          −
+                        </button>
+                        <span className="w-12 border-x border-line text-center text-lg font-bold tabular-nums text-fg">{Math.min(wantCount, myAvailable)}</span>
+                        <button
+                          onClick={() => setWantCount((n) => Math.min(myAvailable, n + 1))}
+                          className="h-11 w-11 rounded-r-xl text-xl text-fg hover:bg-hover disabled:opacity-40"
+                          disabled={wantCount >= myAvailable}
+                          aria-label="Más chances"
+                        >
+                          +
+                        </button>
+                      </div>
                     </div>
-                    <ShareButton raffle={raffle} variant="solid" size="md" className="ring-1 ring-line font-semibold" label="Compartir sorteo" />
+                  )}
+                  {session && myAvailable === 0 && (
+                    <Link href="/marketplace" className="mt-4 block rounded-xl bg-amber-400/15 px-3 py-2.5 text-sm text-amber-900 ring-1 ring-amber-300/40 hover:bg-amber-400/20 dark:text-amber-100">
+                      No tenés chances libres. <b>Conseguilas comprando contenido</b> (cada $2.000 = 1 chance) →
+                    </Link>
+                  )}
+                  <button
+                    onClick={participateAction}
+                    className="mt-4 hidden w-full items-center justify-center gap-3 rounded-2xl bg-lime-400 py-4 text-2xl font-extrabold text-slate-950 shadow-sm transition hover:bg-lime-300 active:scale-[.99] lg:flex"
+                  >
+                    Participar <TicketIcon className="h-7 w-7 -rotate-12" />
+                  </button>
+                  {showRequiredCount ? (
+                    <p className="mt-2 text-center text-xs text-muted">Requiere {minTicketsRequired} chance{minTicketsRequired > 1 ? "s" : ""}</p>
+                  ) : showSuggestedCount ? (
+                    <p className="mt-2 text-center text-xs text-muted">Sugerido: {minTicketsRequired} chance{minTicketsRequired > 1 ? "s" : ""}</p>
+                  ) : null}
+                </>
+              ) : isOwner && !["FINISHED", "COMPLETED", "CANCELLED"].includes(String(raffle?.status)) && !isFull ? (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                  <div>
+                    <div className="font-bold text-fg">Es tu sorteo</div>
+                    <div className="text-xs text-muted">No podés participar. Compartilo para que se complete el cupo.</div>
                   </div>
-                ) : null}
+                  <ShareButton raffle={raffle} variant="solid" size="md" className="font-semibold ring-1 ring-line" label="Compartir sorteo" />
+                </div>
+              ) : null}
 
-                {/* Compartir (para el que no es dueño; el dueño lo tiene arriba en su recuadro) */}
-                {!isOwner && (
-                  <div className="mt-3">
-                    <ShareButton raffle={raffle} full variant="soft" size="md" className="ring-1 ring-line font-semibold" label="Compartir con amigos" />
-                  </div>
-                )}
+              {showAlmostFull && (
+                <div className="mt-3 rounded-lg bg-amber-400/15 px-3 py-2 text-sm text-amber-900 dark:text-amber-100">🔥 ¡Faltan solo <b>{remaining}</b> chances!</div>
+              )}
+              {showLiveLink && (
+                <Link href={`/sorteo/${id}/en-vivo`} className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">
+                  🎥 Ver el sorteo en vivo
+                </Link>
+              )}
+            </div>
 
-                {showAlmostFull && (
-                  <div className="mt-3 rounded-lg bg-amber-400/15 px-3 py-2 text-amber-900 dark:text-amber-100 text-sm">🔥 ¡Faltan solo <b>{remaining}</b> chances!</div>
-                )}
-
-                {/* Datos clave */}
-                <ul className="mt-5 divide-y divide-line rounded-xl ring-1 ring-line bg-card/60 text-sm">
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab("Participantes");
-                        setTimeout(() => document.getElementById("raffle-tabs")?.scrollIntoView({ behavior: "smooth" }), 50);
-                      }}
-                      className="w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-hover rounded-t-xl"
-                    >
-                      <span className="flex -space-x-2 shrink-0">
-                        {groupedParticipants.length ? groupedParticipants.slice(0, 3).map((g) =>
-                          g.avatar ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img key={g.key} src={g.avatar} alt="" className="h-6 w-6 rounded-full ring-2 ring-white dark:ring-[#151933] object-cover" />
-                          ) : (
-                            <span key={g.key} className="h-6 w-6 rounded-full ring-2 ring-white dark:ring-[#151933] bg-violet-600 text-[10px] font-bold text-white flex items-center justify-center">
-                              {initials(g.name)}
-                            </span>
-                          )
-                        ) : <span className="w-6 text-center">👥</span>}
-                      </span>
-                      <span className="flex-1 text-fg">
-                        {uniqueParticipantsCount
-                          ? `${uniqueParticipantsCount} participante${uniqueParticipantsCount === 1 ? "" : "s"}`
-                          : "Todavía nadie participa"}
-                      </span>
-                      {uniqueParticipantsCount > 0 && <span className="text-xs font-semibold text-violet-700 dark:text-violet-300">Ver todos ↓</span>}
-                    </button>
-                  </li>
-                  <li className="flex items-center gap-3 px-3 py-2.5">
-                    <span className="w-6 text-center">🎲</span>
-                    <span className="text-fg">
-                      {raffle?.drawAtDeadline && raffle?.endsAt
-                        ? `Se sortea el ${new Date(raffle.endsAt).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}, o antes si se completan las ${maxParticipants} chances`
-                        : maxParticipants
-                        ? `Se sortea solo al llegar a ${maxParticipants} chances`
-                        : "Se sortea solo al completarse"}
-                      <a href="#como-se-sortea" className="block text-xs text-violet-700 dark:text-violet-300 hover:underline">Con azar público verificable · cómo funciona ↓</a>
-                    </span>
-                  </li>
+            {/* Acordeones */}
+            <div className="mt-4 divide-y divide-line border-y border-line">
+              <AccordionRow id="sec-desc" icon={<IcoBox />} title="Descripción y entrega" open={openSec.desc} onToggle={() => toggleSec("desc")}>
+                {raffle?.description && <p className="whitespace-pre-line text-[15px] leading-relaxed text-fg">{descText}</p>}
+                <ul className="mt-3 space-y-2 text-sm text-fg">
                   {typeof raffle?.freeShipping === "boolean" && (
-                    <li className="flex items-center gap-3 px-3 py-2.5">
-                      <span className="w-6 text-center">{raffle.freeShipping ? "🚚" : "🤝"}</span>
-                      <span className="text-fg">
-                        {raffle.prizeCategory === "Servicios"
-                          ? "Servicio: día y lugar se coordinan con el organizador"
-                          : raffle.freeShipping
-                          ? "Envío gratis"
-                          : "Entrega a acordar con el organizador"}
-                      </span>
+                    <li>
+                      {raffle.freeShipping ? "🚚 " : "🤝 "}
+                      {raffle.prizeCategory === "Servicios"
+                        ? "Servicio: día y lugar se coordinan con el organizador"
+                        : raffle.freeShipping
+                        ? "Envío gratis"
+                        : "Entrega a acordar con el organizador"}
                     </li>
                   )}
+                  <li>
+                    🎲{" "}
+                    {raffle?.drawAtDeadline && raffle?.endsAt
+                      ? `Se sortea el ${new Date(raffle.endsAt).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })}, o antes si se completan las ${maxParticipants} chances`
+                      : maxParticipants
+                      ? `Se sortea solo al llegar a ${maxParticipants} chances`
+                      : "Se sortea solo al completarse"}
+                  </li>
                 </ul>
-
                 {raffle?.serviceArea && (
                   <div className="mt-3">
                     <ServiceZoneMap area={raffle.serviceArea} />
                   </div>
                 )}
-
-                {!isSuperAdminUser && !isOwner && (
-                  <div className="mt-3 text-center">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab("Detalles");
-                        setReportOpen(true);
-                        setReportState(null);
-                        setTimeout(() => document.getElementById("raffle-tabs")?.scrollIntoView({ behavior: "smooth" }), 50);
-                      }}
-                      className="text-xs text-subtle hover:text-rose-700 dark:hover:text-rose-300 hover:underline"
-                    >
-                      🚩 Reportar un problema
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Sorteo programado: se hace solo */}
-              {showLiveLink && (
-                <div className="mt-3 bg-emerald-500/15 border border-emerald-500/40 rounded-xl p-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-emerald-900 dark:text-emerald-100 font-semibold text-xs dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
-                      ¡Cupo completo! El sorteo se hace solo.
-                    </p>
-                    <Link
-                      href={`/sorteo/${id}/en-vivo`}
-                      className="px-4 py-2 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 text-sm"
-                    >
-                      🎥 Ver en vivo
-                    </Link>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* TABS */}
-          <div id="raffle-tabs" className="mt-2">
-            <div className="flex gap-1 border-b border-line">
-              {["Participantes", "Detalles"].map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setActiveTab(t)}
-                  className={`px-4 py-3 text-sm font-semibold transition border-b-2 -mb-px ${
-                    activeTab === t
-                      ? "border-violet-400 text-fg"
-                      : "border-transparent text-muted hover:text-fg"
-                  }`}
-                >
-                  {t === "Participantes" ? `Participantes (${uniqueParticipantsCount})` : "Detalles del sorteo"}
-                </button>
-              ))}
-              <div className="ml-auto pr-1">
-                <button
-                  onClick={() => loadParticipants()}
-                  disabled={participantsLoading}
-                  className="px-3 py-2 rounded-lg text-sm bg-hover hover:bg-hover text-fg disabled:opacity-50"
-                  title="Actualizar"
-                >
-                  🔄
-                </button>
-              </div>
-            </div>
-
-            {/* Participantes */}
-            {activeTab === "Participantes" && (
-              <div className="p-4">
-                {participantsLoading ? (
-                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-8 gap-3">
-                    {Array.from({ length: 12 }).map((_, i) => (
-                      <SkeletonCard key={i} />
-                    ))}
-                  </div>
-                ) : groupedParticipants.length > 0 ? (
-                  <FadeIn delay={60}>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-5 gap-y-7 pt-3">
-                      {groupedParticipants.map((g, i) => {
-                        const total = g.tickets.length;
-                        const idx = Math.min(ticketIdx[g.key] ?? 0, Math.max(0, total - 1));
-                        const current = g.tickets[idx] || g.tickets[0];
-                        const maxTotal = Math.max(...groupedParticipants.map((x) => x.tickets.length));
-                        const top = total === maxTotal && total > 1;
-
-                        return (
-                          <div
-                            key={g.key}
-                            id={`p-${i}`}
-                            ref={g.isWinner ? winnerCardRef : null}
-                            data-winner-card={g.isWinner ? "true" : "false"}
-                            className={`participant-card relative rounded-2xl bg-card ring-1 p-4 pt-5 text-center transition hover:bg-white/[0.07] ${
-                              g.isWinner ? "ring-amber-300/70 bg-amber-400/10" : "ring-line"
-                            } ${
-                              tempGlowId === `p-${i}` || (g.isWinner && tempGlowId === "winner-card") ? "ring-2 ring-amber-300 animate-pulse" : ""
-                            }`}
-                            style={{ animationDelay: `${Math.min(i, 15) * 45}ms` }}
-                          >
-                            {/* Cantidad de tickets */}
-                            <div
-                              className={`absolute -top-3 -right-3 min-w-[3.25rem] rounded-xl px-2 py-1.5 text-center shadow-lg ring-1 ${
-                                top ? "bg-violet-600 ring-violet-300/60 text-white" : "bg-card ring-line text-fg"
-                              }`}
-                            >
-                              <div className="text-xl font-extrabold leading-none tabular-nums">{total}</div>
-                              <div className="text-[10px] opacity-80">{total === 1 ? "chance" : "chances"}</div>
-                            </div>
-
-                            <div className="mx-auto h-16 w-16 rounded-full overflow-hidden ring-2 ring-line bg-violet-600/80 flex items-center justify-center">
-                              {g.avatar ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={g.avatar} alt={g.name} className="h-full w-full object-cover" />
-                              ) : (
-                                <span className="text-xl font-bold text-fg">{initials(g.name)}</span>
-                              )}
-                            </div>
-
-                            <p className="mt-2 text-fg font-bold text-sm truncate" title={g.name}>
-                              {g.name}
-                            </p>
-                            {g.isWinner && <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300">🏆 Ganador</p>}
-
-                            <div className="mt-2 flex items-center justify-center gap-1">
-                              {total > 1 && (
-                                <button
-                                  onClick={() => changeTicket(g.key, -1, total)}
-                                  className="px-1 text-muted hover:text-fg"
-                                  aria-label="Ticket anterior"
-                                >
-                                  ‹
-                                </button>
-                              )}
-                              <span className="rounded-full bg-hover px-2.5 py-0.5 font-mono text-[11px] text-fg">
-                                {current?.code}
-                              </span>
-                              {total > 1 && (
-                                <button
-                                  onClick={() => changeTicket(g.key, 1, total)}
-                                  className="px-1 text-muted hover:text-fg"
-                                  aria-label="Ticket siguiente"
-                                >
-                                  ›
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </FadeIn>
-                ) : (
-                  <div className="text-center py-12">
-                    <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-card flex items-center justify-center">
-                      <svg className="w-6 h-6 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                      </svg>
-                    </div>
-                    <h4 className="text-fg font-semibold mb-1 text-sm dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">Sin participantes</h4>
-                    <p className="text-fg text-xs mb-3 dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">Sé el primero en participar</p>
-                    {session && canParticipate && (
-                      <>
-                        <button
-                          onClick={() => setShowParticipateModal(true)}
-                          className="inline-flex items-center px-3 py-2 rounded-lg font-extrabold
-                                     bg-gradient-to-r from-lime-400 via-lime-500 to-emerald-600
-                                     hover:from-lime-500 hover:via-emerald-600 hover:to-emerald-700
-                                     text-slate-900 transition-all"
-                          aria-label={
-                            showRequiredCount
-                              ? `Participar, requiere ${minTicketsRequired} chance${minTicketsRequired > 1 ? "s" : ""}`
-                              : "Participar"
-                          }
-                        >
-                          <span>Participar</span>
-                          <span className="inline-flex items-center ml-1">
-                            <TicketIcon className="-rotate-12 w-4 h-4 opacity-95" />
-                            {showRequiredCount && (
-                              <span className="ml-0.5 font-extrabold">{minTicketsRequired}</span>
-                            )}
-                          </span>
-                        </button>
-
-                        {!showRequiredCount && showSuggestedCount && (
-                          <div className="mt-2 mx-auto w-max flex items-center gap-2
-                                          px-3 py-2 rounded-lg bg-lime-400/15 ring-1 ring-lime-300/40">
-                            <TicketIcon className="-rotate-12 w-4 h-4 text-lime-700 dark:text-lime-300" />
-                            <span className="text-lime-900 dark:text-lime-100 text-xs dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
-                              <span className="font-semibold">Sugerido:</span>{" "}
-                              <span className="font-extrabold">{minTicketsRequired}</span>{" "}
-                              chance{minTicketsRequired > 1 ? "s" : ""}
-                            </span>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Detalles */}
-            {activeTab === "Detalles" && (
-              <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-fg">
+                <div className="mt-4 grid grid-cols-1 gap-4 text-sm text-fg md:grid-cols-3">
                 {/* Organizador */}
                 <div className="bg-hover border border-line rounded-lg p-4 md:col-span-1">
                   <h3 className="text-fg font-semibold mb-3 dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">Organizador</h3>
@@ -1779,9 +1504,157 @@ export default function SorteoPage() {
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
+                </div>
+              </AccordionRow>
+
+              <AccordionRow
+                id="sec-parts"
+                icon={<IcoPeople />}
+                title={`Participantes${uniqueParticipantsCount ? ` (${uniqueParticipantsCount})` : ""}`}
+                open={openSec.parts}
+                onToggle={() => {
+                  if (!openSec.parts) loadParticipants();
+                  toggleSec("parts");
+                }}
+              >
+                {participantsLoading ? (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-8 gap-3">
+                    {Array.from({ length: 12 }).map((_, i) => (
+                      <SkeletonCard key={i} />
+                    ))}
+                  </div>
+                ) : groupedParticipants.length > 0 ? (
+                  <FadeIn delay={60}>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-5 gap-y-7 pt-3">
+                      {groupedParticipants.map((g, i) => {
+                        const total = g.tickets.length;
+                        const idx = Math.min(ticketIdx[g.key] ?? 0, Math.max(0, total - 1));
+                        const current = g.tickets[idx] || g.tickets[0];
+                        const maxTotal = Math.max(...groupedParticipants.map((x) => x.tickets.length));
+                        const top = total === maxTotal && total > 1;
+
+                        return (
+                          <div
+                            key={g.key}
+                            id={`p-${i}`}
+                            ref={g.isWinner ? winnerCardRef : null}
+                            data-winner-card={g.isWinner ? "true" : "false"}
+                            className={`participant-card relative rounded-2xl bg-card ring-1 p-4 pt-5 text-center transition hover:bg-white/[0.07] ${
+                              g.isWinner ? "ring-amber-300/70 bg-amber-400/10" : "ring-line"
+                            } ${
+                              tempGlowId === `p-${i}` || (g.isWinner && tempGlowId === "winner-card") ? "ring-2 ring-amber-300 animate-pulse" : ""
+                            }`}
+                            style={{ animationDelay: `${Math.min(i, 15) * 45}ms` }}
+                          >
+                            {/* Cantidad de tickets */}
+                            <div
+                              className={`absolute -top-3 -right-3 min-w-[3.25rem] rounded-xl px-2 py-1.5 text-center shadow-lg ring-1 ${
+                                top ? "bg-violet-600 ring-violet-300/60 text-white" : "bg-card ring-line text-fg"
+                              }`}
+                            >
+                              <div className="text-xl font-extrabold leading-none tabular-nums">{total}</div>
+                              <div className="text-[10px] opacity-80">{total === 1 ? "chance" : "chances"}</div>
+                            </div>
+
+                            <div className="mx-auto h-16 w-16 rounded-full overflow-hidden ring-2 ring-line bg-violet-600/80 flex items-center justify-center">
+                              {g.avatar ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={g.avatar} alt={g.name} className="h-full w-full object-cover" />
+                              ) : (
+                                <span className="text-xl font-bold text-fg">{initials(g.name)}</span>
+                              )}
+                            </div>
+
+                            <p className="mt-2 text-fg font-bold text-sm truncate" title={g.name}>
+                              {g.name}
+                            </p>
+                            {g.isWinner && <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300">🏆 Ganador</p>}
+
+                            <div className="mt-2 flex items-center justify-center gap-1">
+                              {total > 1 && (
+                                <button
+                                  onClick={() => changeTicket(g.key, -1, total)}
+                                  className="px-1 text-muted hover:text-fg"
+                                  aria-label="Ticket anterior"
+                                >
+                                  ‹
+                                </button>
+                              )}
+                              <span className="rounded-full bg-hover px-2.5 py-0.5 font-mono text-[11px] text-fg">
+                                {current?.code}
+                              </span>
+                              {total > 1 && (
+                                <button
+                                  onClick={() => changeTicket(g.key, 1, total)}
+                                  className="px-1 text-muted hover:text-fg"
+                                  aria-label="Ticket siguiente"
+                                >
+                                  ›
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </FadeIn>
+                ) : (
+                  <div className="text-center py-12">
+                    <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-card flex items-center justify-center">
+                      <svg className="w-6 h-6 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                      </svg>
+                    </div>
+                    <h4 className="text-fg font-semibold mb-1 text-sm dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">Sin participantes</h4>
+                    <p className="text-fg text-xs mb-3 dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">Sé el primero en participar</p>
+                    {session && canParticipate && (
+                      <>
+                        <button
+                          onClick={() => setShowParticipateModal(true)}
+                          className="inline-flex items-center px-3 py-2 rounded-lg font-extrabold
+                                     bg-gradient-to-r from-lime-400 via-lime-500 to-emerald-600
+                                     hover:from-lime-500 hover:via-emerald-600 hover:to-emerald-700
+                                     text-slate-900 transition-all"
+                          aria-label={
+                            showRequiredCount
+                              ? `Participar, requiere ${minTicketsRequired} chance${minTicketsRequired > 1 ? "s" : ""}`
+                              : "Participar"
+                          }
+                        >
+                          <span>Participar</span>
+                          <span className="inline-flex items-center ml-1">
+                            <TicketIcon className="-rotate-12 w-4 h-4 opacity-95" />
+                            {showRequiredCount && (
+                              <span className="ml-0.5 font-extrabold">{minTicketsRequired}</span>
+                            )}
+                          </span>
+                        </button>
+
+                        {!showRequiredCount && showSuggestedCount && (
+                          <div className="mt-2 mx-auto w-max flex items-center gap-2
+                                          px-3 py-2 rounded-lg bg-lime-400/15 ring-1 ring-lime-300/40">
+                            <TicketIcon className="-rotate-12 w-4 h-4 text-lime-700 dark:text-lime-300" />
+                            <span className="text-lime-900 dark:text-lime-100 text-xs dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
+                              <span className="font-semibold">Sugerido:</span>{" "}
+                              <span className="font-extrabold">{minTicketsRequired}</span>{" "}
+                              chance{minTicketsRequired > 1 ? "s" : ""}
+                            </span>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+              </AccordionRow>
+
+              <AccordionRow id="sec-how" icon={<IcoTrophy />} title="Cómo se elige al ganador" open={openSec.how} onToggle={() => toggleSec("how")}>
+                <div id="como-se-sortea" className="scroll-mt-24">
+                  <RaffleVerify raffle={raffle} participants={participants} />
+                </div>
+              </AccordionRow>
+            </div>
           </div>
+        </div>
 
           {/* Sticky action bar (mobile) */}
           <div
@@ -1790,13 +1663,10 @@ export default function SorteoPage() {
             }`}
           >
             {session && canParticipate && raffle?.status !== "FINISHED" && !isFull ? (
-              <div className="m-2 p-2 rounded-xl bg-card backdrop-blur border border-line shadow-xl">
+              <div className="bg-app/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
                 <button
-                  onClick={() => setShowParticipateModal(true)}
-                  className="relative w-full py-2 rounded-xl font-extrabold
-                             bg-gradient-to-r from-lime-400 via-lime-500 to-emerald-600
-                             hover:from-lime-500 hover:via-emerald-600 hover:to-emerald-700
-                             text-slate-900 ring-1 ring-black/10 flex items-center justify-center gap-2"
+                  onClick={participateAction}
+                  className="relative flex w-full items-center justify-center gap-3 rounded-2xl bg-lime-400 py-4 text-2xl font-extrabold text-slate-950 active:scale-[.99]"
                   aria-label={
                     showRequiredCount
                       ? `Participar, requiere ${minTicketsRequired} chance${minTicketsRequired > 1 ? "s" : ""}`
@@ -1805,7 +1675,7 @@ export default function SorteoPage() {
                 >
                   <span>Participar</span>
                   <span className="inline-flex items-center">
-                    <TicketIcon className="-rotate-12 w-5 h-5 opacity-95" />
+                    <TicketIcon className="-rotate-12 w-7 h-7" />
                     {showRequiredCount && (
                       <span className="ml-1 font-extrabold">{minTicketsRequired}</span>
                     )}
@@ -1825,17 +1695,16 @@ export default function SorteoPage() {
                 )}
               </div>
             ) : !session && canPurchase && !isFull ? (
-              <div className="m-2 p-2 rounded-xl bg-card backdrop-blur border border-line shadow-xl">
+              <div className="bg-app/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
                 <button
                   onClick={() => signIn(undefined, { callbackUrl: typeof window !== "undefined" ? window.location.href : `/sorteo/${id}` })}
-                  className="w-full py-2 rounded-xl font-extrabold bg-gradient-to-r from-lime-400 via-lime-500 to-emerald-600 text-slate-900"
+                  className="flex w-full items-center justify-center gap-3 rounded-2xl bg-lime-400 py-4 text-2xl font-extrabold text-slate-950"
                 >
-                  Participar <span className="text-xs font-semibold opacity-80">(entrás con Google)</span>
+                  Participar <TicketIcon className="h-7 w-7 -rotate-12" />
                 </button>
               </div>
             ) : null}
           </div>
-        </div>
       </div>
 
       {/* Modal de participación */}
