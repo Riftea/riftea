@@ -179,10 +179,10 @@ function HeroProducts() {
       >
         {list.map((p) =>
           p.sk ? (
-            <div key={p.id} className="basis-[calc((100%-1.5rem)/3)] shrink-0 aspect-[3/4] animate-pulse rounded-2xl bg-hover" />
+            <div key={p.id} className="basis-[calc((100%-1.5rem)/3)] shrink-0 aspect-[2/3] animate-pulse rounded-2xl bg-hover" />
           ) : (
             <Link key={p.id} href={`/marketplace/${p.id}`} className="group basis-[calc((100%-1.5rem)/3)] shrink-0 snap-start min-w-0">
-              <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-hover shadow-md ring-1 ring-black/5 transition group-hover:shadow-xl">
+              <div className="relative aspect-[2/3] overflow-hidden rounded-2xl bg-hover shadow-md ring-1 ring-black/5 transition group-hover:shadow-xl">
                 {p.coverUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.coverUrl} alt={p.title} className="absolute inset-0 h-full w-full object-cover" loading="lazy" draggable={false} />
