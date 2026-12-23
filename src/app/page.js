@@ -1,7 +1,7 @@
 // src/app/page.js — Inicio: propuesta + sorteo destacado (elegido o el más cerca de sortearse)
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import FitImage from "@/components/ui/FitImage";
 import { formatARS } from "@/lib/commerce";
@@ -117,39 +117,116 @@ function FeaturedCard({ data, loading }) {
 
 function HeroProducts() {
   const [items, setItems] = useState(null);
+  const trackRef = useRef(null);
+  const pausedRef = useRef(false);
+  const [page, setPage] = useState({ at: 0, pages: 1 });
+
   useEffect(() => {
     let alive = true;
-    fetch("/api/products/public?limit=4&type=GAME", { cache: "no-store" })
+    fetch("/api/products/public?limit=12&type=GAME", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { items: [] }))
-      .then((d) => alive && setItems(Array.isArray(d?.items) ? d.items.slice(0, 4) : []))
+      .then((d) => alive && setItems(Array.isArray(d?.items) ? d.items : []))
       .catch(() => alive && setItems([]));
     return () => {
       alive = false;
     };
   }, []);
 
+  const measure = useCallback(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const w = el.clientWidth || 1;
+    setPage({ at: Math.round(el.scrollLeft / w), pages: Math.max(1, Math.ceil((el.scrollWidth - 4) / w)) });
+  }, []);
+
+  const go = useCallback((dir) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
+    const start = el.scrollLeft <= 4;
+    if (dir > 0 && end) el.scrollTo({ left: 0, behavior: "smooth" });
+    else if (dir < 0 && start) el.scrollTo({ left: el.scrollWidth, behavior: "smooth" });
+    else el.scrollBy({ left: dir * el.clientWidth, behavior: "smooth" });
+  }, []);
+
+  // Pasa solo cada 4 s; se frena mientras el usuario lo toca o tiene el mouse encima
+  useEffect(() => {
+    if (!items || items.length <= 3) return;
+    measure();
+    const t = setInterval(() => {
+      if (!pausedRef.current && document.visibilityState === "visible") go(1);
+    }, 4000);
+    window.addEventListener("resize", measure);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("resize", measure);
+    };
+  }, [items, go, measure]);
+
   if (items && items.length === 0) return null;
-  const list = items || [0, 1, 2, 3].map((i) => ({ id: `s${i}`, sk: 1 }));
+  const list = items || [0, 1, 2].map((i) => ({ id: `s${i}`, sk: 1 }));
+  const many = (items?.length || 0) > 3;
+  const pause = (v) => () => {
+    pausedRef.current = v;
+  };
 
   return (
-    <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
-      {list.map((p) =>
-        p.sk ? (
-          <div key={p.id} className="aspect-[3/4] lg:aspect-[5/8] animate-pulse rounded-2xl bg-hover" />
-        ) : (
-          <Link key={p.id} href={`/marketplace/${p.id}`} className="group min-w-0">
-            <div className="relative aspect-[3/4] lg:aspect-[5/8] overflow-hidden rounded-2xl bg-hover shadow-md ring-1 ring-black/5 transition group-hover:-translate-y-1 group-hover:shadow-xl">
-              {p.coverUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={p.coverUrl} alt={p.title} className="absolute inset-0 h-full w-full object-cover" loading="eager" />
-              ) : (
-                <div className="absolute inset-0 flex items-center justify-center text-4xl">🎮</div>
-              )}
-            </div>
-            <div className="mt-2 truncate text-sm font-semibold text-fg">{p.title}</div>
-            <div className="text-lg sm:text-xl font-extrabold tabular-nums text-fg">{formatARS(p.priceCents)}</div>
-          </Link>
-        )
+    <div className="relative mt-6" onMouseEnter={pause(true)} onMouseLeave={pause(false)} onTouchStart={pause(true)} onTouchEnd={() => setTimeout(pause(false), 6000)}>
+      <div
+        ref={trackRef}
+        onScroll={measure}
+        className="flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {list.map((p) =>
+          p.sk ? (
+            <div key={p.id} className="basis-[calc((100%-1.5rem)/3)] shrink-0 aspect-[3/4] animate-pulse rounded-2xl bg-hover" />
+          ) : (
+            <Link key={p.id} href={`/marketplace/${p.id}`} className="group basis-[calc((100%-1.5rem)/3)] shrink-0 snap-start min-w-0">
+              <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-hover shadow-md ring-1 ring-black/5 transition group-hover:shadow-xl">
+                {p.coverUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p.coverUrl} alt={p.title} className="absolute inset-0 h-full w-full object-cover" loading="lazy" draggable={false} />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center text-4xl">🎮</div>
+                )}
+              </div>
+              <div className="mt-2 hidden sm:block truncate text-base font-semibold text-fg">{p.title}</div>
+              <div className="text-lg sm:text-2xl font-extrabold tabular-nums text-fg">{formatARS(p.priceCents)}</div>
+            </Link>
+          )
+        )}
+      </div>
+
+      {many && (
+        <>
+          <button
+            type="button"
+            aria-label="Anteriores"
+            onClick={() => go(-1)}
+            className="absolute left-0 top-[38%] hidden sm:flex -translate-x-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center rounded-full bg-elev text-fg shadow-lg ring-1 ring-line hover:bg-orange-500 hover:text-white"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            aria-label="Siguientes"
+            onClick={() => go(1)}
+            className="absolute right-0 top-[38%] hidden sm:flex translate-x-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center rounded-full bg-elev text-fg shadow-lg ring-1 ring-line hover:bg-orange-500 hover:text-white"
+          >
+            ›
+          </button>
+          <div className="mt-3 flex justify-center gap-1.5">
+            {Array.from({ length: page.pages }, (_, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-label={`Ir a ${i + 1}`}
+                onClick={() => trackRef.current?.scrollTo({ left: i * trackRef.current.clientWidth, behavior: "smooth" })}
+                className={`h-2 rounded-full transition-all ${i === page.at ? "w-6 bg-orange-500" : "w-2 bg-black/15 dark:bg-white/20"}`}
+              />
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
