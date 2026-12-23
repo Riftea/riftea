@@ -386,11 +386,15 @@ function MarketplaceContent() {
                   >
                     <Link href={`/marketplace/${p.id}`} className="relative block">
                       <ProductCover product={p} />
-                      {p.isPrivate && (
+                      {p.isActive === false ? (
+                        <span className="absolute bottom-2 left-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white shadow">
+                          ⛔ Bloqueado
+                        </span>
+                      ) : p.isPrivate ? (
                         <span className="absolute bottom-2 left-2 rounded-full bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold text-white shadow">
                           🔗 Oculto
                         </span>
-                      )}
+                      ) : null}
                       {owned.has(p.id) && (
                         <span className="absolute top-2 left-2 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white shadow">
                           ✓ Ya lo tenés

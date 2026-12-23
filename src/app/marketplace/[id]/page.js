@@ -446,7 +446,7 @@ export default function MarketplaceProductDetailPage() {
   );
 }
 
-// Superadmin: ocultar / volver a mostrar. Quien ya lo tiene lo sigue usando.
+// Superadmin: bloquear / desbloquear (distinto de "oculto", que es solo-con-link). Quien ya lo tiene lo sigue usando.
 function fmtDate(d) {
   if (!d) return "—";
   return new Date(d).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Argentina/Buenos_Aires" });
@@ -454,11 +454,11 @@ function fmtDate(d) {
 
 function HideToggle({ product, onChange }) {
   const [busy, setBusy] = useState(false);
-  const hidden = product.isActive === false;
+  const hidden = product.isActive === false; // bloqueado
   async function toggle() {
     const msg = hidden
-      ? "¿Volver a mostrar este contenido en Riftea?"
-      : "¿Ocultar este contenido? No va a aparecer en ningún lado ni se va a poder comprar. Quienes ya lo tienen lo siguen usando.";
+      ? "¿Desbloquear este contenido? Vuelve a estar como estaba antes."
+      : "¿Bloquear este contenido? No va a aparecer en ningún lado ni se va a poder comprar. Quienes ya lo tienen lo siguen usando.";
     if (!window.confirm(msg)) return;
     setBusy(true);
     const r = await fetch(`/api/admin/products/${product.id}/hide`, {
@@ -471,14 +471,16 @@ function HideToggle({ product, onChange }) {
     else window.alert("No se pudo cambiar");
   }
   return (
-    <div className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${hidden ? "border-red-400/50 bg-red-500/10" : "border-line bg-card"}`}>
-      <span className="text-xs font-semibold">{hidden ? "🙈 Oculto: nadie lo ve ni lo puede comprar" : "👁 Visible en Riftea"}</span>
+    <div className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${hidden ? "border-red-400/50 bg-red-500/10" : product.isPrivate ? "border-slate-400/50 bg-slate-500/10" : "border-line bg-card"}`}>
+      <span className="text-xs font-semibold">
+        {hidden ? "⛔ Bloqueado: nadie lo ve ni lo puede comprar" : product.isPrivate ? "🔗 Oculto: solo entra quien tiene el link" : "👁 Público en Riftea"}
+      </span>
       <button
         onClick={toggle}
         disabled={busy}
         className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${hidden ? "bg-emerald-600 text-white" : "bg-red-600 text-white"}`}
       >
-        {busy ? "…" : hidden ? "Mostrar de nuevo" : "Ocultar"}
+        {busy ? "…" : hidden ? "Desbloquear" : "Bloquear"}
       </button>
     </div>
   );

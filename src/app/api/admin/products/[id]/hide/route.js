@@ -31,10 +31,10 @@ export async function POST(req, { params }) {
         data: {
           userId: product.sellerId,
           type: "SYSTEM_ALERT",
-          title: hidden ? "Ocultamos uno de tus contenidos" : "Tu contenido volvió a estar visible",
+          title: hidden ? "Bloqueamos uno de tus contenidos" : "Desbloqueamos tu contenido",
           message: hidden
-            ? `"${product.title}" ya no aparece en Riftea ni se puede comprar. Quienes lo compraron lo siguen teniendo. Si tenés dudas, escribinos.`
-            : `"${product.title}" vuelve a aparecer en Riftea.`,
+            ? `"${product.title}" fue bloqueado por Riftea: ya no aparece ni se puede comprar. Quienes lo compraron lo siguen teniendo. Si tenés dudas, escribinos.`
+            : `"${product.title}" ya no está bloqueado.`,
         },
       })
       .catch(() => {});

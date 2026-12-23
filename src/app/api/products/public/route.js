@@ -34,15 +34,24 @@ export async function GET(req) {
       withHidden = String(session?.user?.role || "").toUpperCase() === "SUPERADMIN";
     }
     const base = publicProductWhere();
+    let blockedIds = [];
     if (withHidden) {
       delete base.isPrivate;
       delete base.AND; // también lo de perfiles privados
+      // y los bloqueados por el superadmin (isActive=false + marca admin_hidden)
+      const marks = await prisma.setting.findMany({ where: { key: { startsWith: "admin_hidden:" } }, select: { key: true } });
+      blockedIds = marks.map((m) => m.key.slice("admin_hidden:".length));
+      delete base.isActive;
     }
 
     const where = {
       ...base,
       ...(category ? { category } : {}),
-      AND: [...(base.AND || []), ...(type ? [{ type }] : [])],
+      AND: [
+        ...(base.AND || []),
+        ...(type ? [{ type }] : []),
+        ...(withHidden ? [{ OR: [{ isActive: true }, { id: { in: blockedIds } }] }] : []),
+      ],
       ...(q
         ? {
             OR: [
@@ -62,6 +71,7 @@ export async function GET(req) {
           currency: true,
           createdAt: true,
           updatedAt: true,
+          isActive: true,
           coverUrl: true,
           category: true,
           ageRange: true,
