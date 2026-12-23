@@ -1,7 +1,6 @@
 // src/app/sorteos/page.js
 "use client";
 
-import ContentStrip from "@/components/products/ContentStrip";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -406,13 +405,6 @@ export default function SorteosPublicosPage() {
             🎫 Elegí un sorteo para usar tu chance{" "}
             <strong>#{String(selectedTicketId).slice(-6)}</strong>. Al entrar, tocá “Participar”.
           </div>
-        </div>
-      )}
-
-      {/* Contenido digital (el fuerte): siempre arriba de los sorteos */}
-      {!selectedTicketId && (
-        <div className="max-w-6xl mx-auto px-4 pt-6 pb-2">
-          <ContentStrip />
         </div>
       )}
 

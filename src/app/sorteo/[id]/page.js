@@ -1275,7 +1275,7 @@ export default function SorteoPage() {
                   )}
                   {session && myAvailable === 0 && (
                     <Link href="/marketplace" className="mt-4 block rounded-xl bg-amber-400/15 px-3 py-2.5 text-sm text-amber-900 ring-1 ring-amber-300/40 hover:bg-amber-400/20 dark:text-amber-100">
-                      No tenés chances libres. <b>Conseguilas comprando contenido</b> (cada $2.000 = 1 chance) →
+                      No tenés chances libres. <b>Conseguilas comprando contenido</b> →
                     </Link>
                   )}
                   <button

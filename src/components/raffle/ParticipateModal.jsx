@@ -612,15 +612,16 @@ export default function ParticipateModal({
           {/* Sin tickets disponibles */}
           {!isDrawLocked && !loading && !error && userTickets.length === 0 && (
             <div className="text-center py-6">
-              <div className="text-6xl mb-4">🎫</div>
-              <h3 className="text-xl font-bold text-fg mb-2">No tenés chances libres</h3>
-              <p className="text-muted mb-6">Cada $10.000 en contenido te da 1 ticket = 5 chances para participar.</p>
-              <div className="flex flex-wrap gap-3 justify-center">
+              <div className="text-5xl mb-3">🎫</div>
+              <h3 className="text-xl font-bold text-fg mb-1">No tenés chances libres</h3>
+              <p className="text-muted mb-4">Llevate uno de estos y te regalamos chances para participar.</p>
+              <SuggestedContent />
+              <div className="mt-5 flex flex-wrap gap-3 justify-center">
                 <Link
                   href={shopHref}
-                  className="px-6 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-900 dark:text-emerald-100 rounded-xl transition-colors"
+                  className="px-6 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-xl transition-colors"
                 >
-                  Comprar tickets
+                  Ver todo el contenido
                 </Link>
                 <button
                   type="button"
@@ -973,6 +974,46 @@ export default function ParticipateModal({
           )}
         </form>
       </div>
+    </div>
+  );
+}
+
+/* Contenido recomendado cuando no tiene chances (los primeros del orden "Destacados" del marketplace) */
+function SuggestedContent() {
+  const [items, setItems] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/products/public?limit=4", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((d) => alive && setItems(Array.isArray(d?.items) ? d.items.slice(0, 4) : []))
+      .catch(() => alive && setItems([]));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (items && !items.length) return null;
+  const list = items || [0, 1, 2, 3].map((i) => ({ id: `s${i}`, sk: true }));
+  const money = (c) => `$${Math.round((c || 0) / 100).toLocaleString("es-AR")}`;
+  return (
+    <div className="grid grid-cols-4 gap-2 text-left">
+      {list.map((p) =>
+        p.sk ? (
+          <div key={p.id} className="aspect-[2/3] animate-pulse rounded-xl bg-hover" />
+        ) : (
+          <Link key={p.id} href={`/marketplace/${p.id}`} className="group min-w-0">
+            <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-hover ring-1 ring-line">
+              {p.coverUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={p.coverUrl} alt={p.title} className="absolute inset-0 h-full w-full object-cover transition group-hover:scale-105" />
+              ) : (
+                <div className="absolute inset-0 grid place-items-center text-2xl">📦</div>
+              )}
+            </div>
+            <div className="mt-1 truncate text-[11px] font-semibold text-fg">{p.title}</div>
+            <div className="text-xs font-extrabold text-fg">{money(p.priceCents)}</div>
+          </Link>
+        )
+      )}
     </div>
   );
 }
