@@ -1191,10 +1191,8 @@ export default function SorteoPage() {
                 Organiza <b className="font-bold">{raffle?.owner?.name || "un organizador"}</b>
               </span>
               {raffle?.owner?.role === "SUPERADMIN" || raffle?.owner?.verified ? <VerifiedBadge compact /> : null}
-              {raffle?.owner?.role !== "SUPERADMIN" && raffle?.ownerReputation?.label ? (
-                <span className="rounded-full bg-hover px-2 py-0.5 text-xs font-semibold text-fg/80">
-                  {raffle.ownerReputation.hasReputation ? "✓ " : ""}{raffle.ownerReputation.label}
-                </span>
+              {raffle?.owner?.role !== "SUPERADMIN" && raffle?.ownerReputation?.hasReputation ? (
+                <span className="rounded-full bg-hover px-2 py-0.5 text-xs font-semibold text-fg/80">✓ {raffle.ownerReputation.label}</span>
               ) : null}
             </div>
 
@@ -1207,7 +1205,7 @@ export default function SorteoPage() {
                       {statusInfo.pulse && <span className={`absolute inline-flex h-full w-full rounded-full ${statusInfo.dot} opacity-60 animate-ping`} />}
                       <span className={`relative inline-flex h-3 w-3 rounded-full ${statusInfo.dot}`} />
                     </span>
-                    {statusInfo.text}
+                    {String(statusInfo.text || "").split(" · ")[0]}
                   </span>
                   {loopPill}
                 </div>
@@ -1525,7 +1523,7 @@ export default function SorteoPage() {
                   </div>
                 ) : groupedParticipants.length > 0 ? (
                   <FadeIn delay={60}>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-5 gap-y-7 pt-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-7 pt-4 pr-3">
                       {groupedParticipants.map((g, i) => {
                         const total = g.tickets.length;
                         const idx = Math.min(ticketIdx[g.key] ?? 0, Math.max(0, total - 1));
