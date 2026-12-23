@@ -12,9 +12,10 @@ const EMPTY = {
   APPROVED: "No hay contenido aprobado y listado.",
   UNLISTED: "No hay contenido aprobado sin listar.",
   REJECTED: "No hay contenido rechazado.",
+  BLOCKED: "No hay contenido bloqueado.",
 };
 
-export default function ProductModeration({ status = "PENDING", onChanged }) {
+export default function ProductModeration({ status = "PENDING", onChanged, isSuper = false }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
@@ -59,6 +60,31 @@ export default function ProductModeration({ status = "PENDING", onChanged }) {
   }
   const safeAct = (id, action) => act(id, action).catch((e) => setErr(e.message));
 
+  // Superadmin: bloquear / desbloquear (no aparece en ningún lado ni se puede comprar)
+  async function setBlocked(p, hidden) {
+    const msg = hidden
+      ? `¿Bloquear "${p.title}"? No va a aparecer en ningún lado ni se va a poder comprar. Quienes ya lo tienen lo siguen usando.`
+      : `¿Desbloquear "${p.title}"?`;
+    if (!window.confirm(msg)) return;
+    setBusyId(p.id);
+    setErr("");
+    try {
+      const res = await fetch(`/api/admin/products/${p.id}/hide`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hidden }),
+      });
+      if (!res.ok) throw new Error("No se pudo cambiar");
+      if (status === "BLOCKED") setItems((prev) => prev.filter((x) => x.id !== p.id));
+      else setItems((prev) => prev.map((x) => (x.id === p.id ? { ...x, blocked: hidden, isActive: !hidden } : x)));
+      onChanged?.();
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   if (loading) return <div className="p-10 text-center text-muted">Cargando…</div>;
 
   return (
@@ -86,6 +112,13 @@ export default function ProductModeration({ status = "PENDING", onChanged }) {
               { key: "unl", kind: "unlisted", label: "🔗 Aprobar sin listar", onClick: () => setModal({ mode: "unlisted", item: p }) }
             );
           }
+          if (isSuper) {
+            actions.push(
+              p.blocked
+                ? { key: "unblock", kind: "approve", label: "🔓 Desbloquear", onClick: () => setBlocked(p, false) }
+                : { key: "block", kind: "danger", label: "⛔ Bloquear", onClick: () => setBlocked(p, true) }
+            );
+          }
 
           return (
             <ModerationCard
@@ -103,6 +136,8 @@ export default function ProductModeration({ status = "PENDING", onChanged }) {
                 <>
                   <Badge>{typeInfo(p.type).icon} {typeInfo(p.type).label}</Badge>
                   {p.category && <Badge>{categoryLabel(p.category)}</Badge>}
+                  <Badge>🗓 Subido {new Date(p.createdAt).toLocaleDateString("es-AR")}</Badge>
+                  {p.blocked && <Badge tone="red">⛔ Bloqueado</Badge>}
                   {p.adminUnlisted ? <Badge tone="amber">🔗 Sin listar (moderación)</Badge> : p.isPrivate ? <Badge tone="sky">🔗 Oculto por el vendedor</Badge> : <Badge tone="green">🌎 Público</Badge>}
                 </>
               }
@@ -122,13 +157,13 @@ export default function ProductModeration({ status = "PENDING", onChanged }) {
                     </div>
                   )}
                   <div className="flex flex-wrap gap-3 text-sm">
-                    {p.fileUrl && <a href={p.fileUrl} className="font-semibold text-orange-600 hover:underline dark:text-orange-400">⬇ Revisar archivo</a>}
+                    {p.fileUrl && <a href={p.fileUrl} className="font-semibold text-orange-600 hover:underline dark:text-orange-400">⬇ Descargar archivo</a>}
                     {p.externalUrl && (
                       <a href={p.externalUrl} target="_blank" rel="noopener noreferrer" className="break-all font-semibold text-orange-600 hover:underline dark:text-orange-400">
                         🔗 Revisar link ({(() => { try { return new URL(p.externalUrl).hostname; } catch { return "link"; } })()})
                       </a>
                     )}
-                    {p.bonusUrl && <a href={p.bonusUrl} className="font-semibold text-orange-600 hover:underline dark:text-orange-400">⬇ Revisar bonus</a>}
+                    {p.bonusUrl && <a href={p.bonusUrl} className="font-semibold text-orange-600 hover:underline dark:text-orange-400">⬇ Descargar bonus</a>}
                   </div>
                 </>
               }

@@ -49,7 +49,7 @@ function ModerationContent() {
   const sp = useSearchParams();
 
   const tabParam = (sp.get("tab") || "PENDING").toUpperCase();
-  const [tab, setTab] = useState(TABS.some((t) => t.key === tabParam) ? tabParam : "PENDING");
+  const [tab, setTab] = useState(TABS.some((t) => t.key === tabParam) || tabParam === "BLOCKED" ? tabParam : "PENDING");
   const [kind, setKind] = useState(sp.get("kind") === "products" ? "products" : "raffles");
 
   const [rows, setRows] = useState([]);
@@ -235,6 +235,7 @@ function ModerationContent() {
               onClick={() => {
                 setKind(k);
                 setPage(1);
+                if (k === "raffles" && tab === "BLOCKED") setTab("PENDING");
                 setQuery("kind", k);
               }}
               className={cx(
@@ -250,7 +251,7 @@ function ModerationContent() {
 
         {/* Estados */}
         <div className="flex gap-1 overflow-x-auto no-scrollbar border-b border-line">
-          {TABS.map((t) => (
+          {[...TABS, ...(kind === "products" && isSuperAdmin ? [{ key: "BLOCKED", label: "Bloqueados", icon: "⛔" }] : [])].map((t) => (
             <button
               key={t.key}
               onClick={() => {
@@ -270,7 +271,7 @@ function ModerationContent() {
         </div>
 
         {kind === "products" ? (
-          <ProductModeration status={tab} onChanged={() => setRefreshKey((k) => k + 1)} />
+          <ProductModeration status={tab} isSuper={isSuperAdmin} onChanged={() => setRefreshKey((k) => k + 1)} />
         ) : (
           <>
             {err && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">{err}</div>}

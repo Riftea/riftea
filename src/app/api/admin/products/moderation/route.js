@@ -23,9 +23,19 @@ export async function GET(req) {
   const me = await requireAdmin();
   if (!me) return NextResponse.json({ ok: false, error: "No autorizado" }, { status: 403 });
   const st = (new URL(req.url).searchParams.get("status") || "PENDING").toUpperCase();
-  const status = ["PENDING", "REJECTED", "APPROVED", "UNLISTED"].includes(st) ? st : "PENDING";
+  const status = ["PENDING", "REJECTED", "APPROVED", "UNLISTED", "BLOCKED"].includes(st) ? st : "PENDING";
+  // Bloqueados: solo el superadmin (los marca con admin_hidden:<id>)
+  const marks = await prisma.setting.findMany({ where: { key: { startsWith: "admin_hidden:" } }, select: { key: true } });
+  const blockedIds = marks.map((m) => m.key.slice("admin_hidden:".length));
+  if (status === "BLOCKED" && String(me.role || "").toUpperCase() !== "SUPERADMIN") {
+    return NextResponse.json({ ok: false, error: "Solo el superadmin" }, { status: 403 });
+  }
   const statusWhere =
-    status === "UNLISTED" ? WHERE_ADMIN_UNLISTED : status === "APPROVED" ? WHERE_APPROVED_LISTABLE : { listingStatus: status };
+    status === "BLOCKED" ? { id: { in: blockedIds } }
+    : status === "UNLISTED" ? WHERE_ADMIN_UNLISTED
+    : status === "APPROVED" ? WHERE_APPROVED_LISTABLE
+    : { listingStatus: status };
+  const blocked = new Set(blockedIds);
 
   const rows = await prisma.product.findMany({
     where: { ...statusWhere, type: { not: "TICKET" } },
@@ -44,6 +54,7 @@ export async function GET(req) {
     rows.map(async ({ filePath, bonusFilePath, seller, ...p }) => ({
       ...p,
       adminUnlisted: isAdminUnlisted(p),
+      blocked: blocked.has(p.id),
       listingReason: isAdminUnlisted(p) ? unlistedNote(p.listingReason) : p.listingReason,
       seller: seller ? toPublicUser(seller) : null,
       fileUrl: filePath ? await signedUrl(filePath, 900, { name: downloadName(p.title, filePath) }).catch(() => null) : null,

@@ -302,7 +302,7 @@ export default function MarketplaceProductDetailPage() {
                 )}
 
                 {/* 🔑 Superadmin: revisar el contenido sin comprarlo */}
-                {isSuper && !isMine && (
+                {isSuper && (
                   <div className="rounded-xl border border-violet-400/40 bg-violet-500/10 p-3 space-y-2">
                     <p className="text-xs font-semibold text-violet-800 dark:text-violet-200">🔑 Acceso de superadmin · revisá el contenido sin comprarlo</p>
                     {!access ? (
