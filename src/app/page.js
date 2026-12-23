@@ -119,9 +119,9 @@ function HeroProducts() {
   const [items, setItems] = useState(null);
   useEffect(() => {
     let alive = true;
-    fetch("/api/products/public?limit=3", { cache: "no-store" })
+    fetch("/api/products/public?limit=4&type=GAME", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { items: [] }))
-      .then((d) => alive && setItems(Array.isArray(d?.items) ? d.items.slice(0, 3) : []))
+      .then((d) => alive && setItems(Array.isArray(d?.items) ? d.items.slice(0, 4) : []))
       .catch(() => alive && setItems([]));
     return () => {
       alive = false;
@@ -129,10 +129,10 @@ function HeroProducts() {
   }, []);
 
   if (items && items.length === 0) return null;
-  const list = items || [{ id: "s0", sk: 1 }, { id: "s1", sk: 1 }, { id: "s2", sk: 1 }];
+  const list = items || [0, 1, 2, 3].map((i) => ({ id: `s${i}`, sk: 1 }));
 
   return (
-    <div className="mt-6 lg:mt-6 grid grid-cols-3 gap-2.5 sm:gap-4">
+    <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
       {list.map((p) =>
         p.sk ? (
           <div key={p.id} className="aspect-[3/4] animate-pulse rounded-2xl bg-hover" />
@@ -146,8 +146,8 @@ function HeroProducts() {
                 <div className="absolute inset-0 flex items-center justify-center text-4xl">🎮</div>
               )}
             </div>
-            <div className="mt-2 hidden sm:block truncate text-base font-semibold text-fg">{p.title}</div>
-            <div className="mt-1 sm:mt-0 text-lg sm:text-2xl font-extrabold tabular-nums text-fg">{formatARS(p.priceCents)}</div>
+            <div className="mt-2 truncate text-sm font-semibold text-fg">{p.title}</div>
+            <div className="text-lg sm:text-xl font-extrabold tabular-nums text-fg">{formatARS(p.priceCents)}</div>
           </Link>
         )
       )}
