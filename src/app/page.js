@@ -4,7 +4,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import FitImage from "@/components/ui/FitImage";
-import { useSession } from "next-auth/react";
 import { formatARS } from "@/lib/commerce";
 
 const nf = new Intl.NumberFormat("es-AR");
@@ -133,7 +132,7 @@ function HeroProducts() {
   const list = items || [{ id: "s0", sk: 1 }, { id: "s1", sk: 1 }, { id: "s2", sk: 1 }];
 
   return (
-    <div className="mt-6 sm:mt-8 grid grid-cols-3 gap-2.5 sm:gap-4">
+    <div className="mt-6 lg:mt-6 grid grid-cols-3 gap-2.5 sm:gap-4">
       {list.map((p) =>
         p.sk ? (
           <div key={p.id} className="aspect-[3/4] animate-pulse rounded-2xl bg-hover" />
@@ -157,9 +156,6 @@ function HeroProducts() {
 }
 
 export default function HomePage() {
-  const { data: session } = useSession();
-  const role = String(session?.user?.role || "").toUpperCase();
-  const isAdmin = role === "ADMIN" || role === "SUPERADMIN";
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -182,26 +178,23 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-app text-fg">
       <div className="mx-auto max-w-6xl px-4 pt-6 sm:pt-12 pb-16">
-        <div className="grid items-start gap-8 lg:gap-12 lg:grid-cols-[1.25fr_1fr]">
-          <div className="home-in lg:pt-4">
-            <h1 className="text-[2.6rem] sm:text-6xl lg:text-7xl font-extrabold leading-[1.02] tracking-tight">
+        <div className="grid items-stretch gap-8 lg:gap-12 lg:grid-cols-[1.25fr_1fr]">
+          <div className="home-in flex flex-col justify-between [container-type:inline-size]">
+            <div>
+            <h1 className="whitespace-nowrap text-[min(10cqw,4.5rem)] font-extrabold leading-[1.05] tracking-tight">
               Jugá, leé y aprendé.
             </h1>
             <p className="mt-2 text-xl sm:text-2xl text-muted">Juegos, libros y actividades digitales.</p>
 
+            </div>
             <HeroProducts />
 
             <Link
               href="/marketplace"
-              className="mt-6 sm:mt-8 flex w-full sm:inline-flex sm:w-auto items-center justify-center gap-3 rounded-2xl bg-orange-500 px-8 py-4 text-lg sm:text-xl font-bold text-white shadow-lg shadow-orange-500/25 hover:bg-orange-600"
+              className="mt-6 sm:mt-8 flex w-full sm:w-fit items-center justify-center gap-3 rounded-2xl bg-orange-500 px-8 py-4 text-lg sm:text-xl font-bold text-white shadow-lg shadow-orange-500/25 hover:bg-orange-600"
             >
               Explorar marketplace <span aria-hidden>→</span>
             </Link>
-            {isAdmin && (
-              <Link href="/admin" className="mt-3 ml-1 inline-flex items-center gap-1.5 text-sm text-muted hover:text-fg">
-                <Ico d={I.key} className="w-4 h-4" /> Panel admin
-              </Link>
-            )}
           </div>
 
           <div className="home-in-late">
