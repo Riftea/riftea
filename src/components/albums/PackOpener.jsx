@@ -4,7 +4,7 @@
 // en celeste y las legendarias explotan en dorado.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sfx } from "@/lib/sfx";
-import ScratchCard from "@/components/albums/ScratchCard";
+import ScratchCard, { ScratchFace } from "@/components/albums/ScratchCard";
 
 const RAR = {
   COMMON: { label: "Común", glow: "rgba(255,255,255,.55)", ring: "#ffffff" },
@@ -25,6 +25,41 @@ function jagPoly(w, h, step) {
   }
   pts.push(`0px ${h - 2}px`);
   return `polygon(${pts.join(",")})`;
+}
+
+// Tira rota hecha de tramitos encadenados: cada uno gira un poco más que el anterior y así se enrolla
+// como papel. dir=1: lo roto queda a la izquierda del punto de rotura; -1: a la derecha.
+function CurlSegments({ total, seg, h, dir, bend, bgAt, front, shine }) {
+  const n = Math.max(1, Math.ceil(total / seg));
+  const build = (i) => {
+    if (i >= n) return null;
+    const w = Math.min(seg, total - i * seg);
+    const x = dir > 0 ? front - (i + 1) * seg + (seg - w) : front + i * seg; // posición original en la tira
+    const shade = Math.min(0.85, i * 0.05 + bend * 0.02);
+    return (
+      <div
+        className="absolute top-0"
+        style={{
+          width: w,
+          height: h,
+          [dir > 0 ? "right" : "left"]: i === 0 ? 0 : "100%",
+          transformOrigin: dir > 0 ? "100% 100%" : "0% 100%",
+          transform: `rotate(${dir * bend}deg)`,
+        }}
+      >
+        <div
+          className="absolute inset-0"
+          style={{ ...bgAt(x), clipPath: `polygon(0 0,100% 0,100% ${h - (i % 2 ? 1 : 4)}px,50% ${h - (i % 2 ? 4 : 0)}px,0 ${h - (i % 2 ? 2 : 3)}px)` }}
+        >
+          {/* al curvarse se ve el dorso plateado */}
+          <div className="absolute inset-0" style={{ background: `linear-gradient(to top, rgba(225,231,242,${shade}), rgba(225,231,242,${shade * 0.35}))` }} />
+          <div className="absolute inset-0 mix-blend-overlay" style={shine} />
+        </div>
+        {build(i + 1)}
+      </div>
+    );
+  };
+  return build(0);
 }
 
 const buzz = (p) => {
@@ -165,9 +200,19 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
     setTimeout(() => setConfetti([]), 3400);
   };
 
+  const cards = result ? [...result.stickers, ...(result.scratch ? [{ scratch: true }] : [])] : [];
+
   const flip = (i) => {
     if (flipped.includes(i) || !result) return;
-    const s = result.stickers[i];
+    const s = cards[i];
+    if (s.scratch) {
+      setFlipped((f) => [...f, i]);
+      sfx.flip();
+      setTimeout(() => sfx.rare(), 250);
+      buzz([40, 30, 80]);
+      setTimeout(() => setScratchOpen(true), 1100);
+      return;
+    }
     setFlipped((f) => [...f, i]);
     sfx.flip();
     if (s.rarity === "LEGENDARY") {
@@ -184,7 +229,7 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
     } else buzz(25);
   };
 
-  const allFlipped = result && flipped.length >= result.stickers.length;
+  const allFlipped = result && flipped.length >= cards.length;
   useEffect(() => {
     if (!allFlipped) return;
     setTimeout(() => {
@@ -192,7 +237,7 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
       if (result?.completed) {
         sfx.win();
         party(120);
-      } else if (result?.scratch) sfx.rare();
+      }
     }, 700);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allFlipped]);
@@ -292,32 +337,38 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
                   ? { ...img(0), backgroundPosition: `${-x}px 0` }
                   : { background: art ? "linear-gradient(90deg,#16275e,#233f8f,#16275e)" : "linear-gradient(90deg,#ff922b,#ff6b6b,#9775fa)", backgroundSize: `${PW}px 100%`, backgroundPosition: `${-x}px 0` };
               const flying = phase === "burst";
-              const angle = flying ? 0 : 4 + tear * 26;
               return (
                 <>
-                  {/* parte rota (o toda, cuando sale volando) */}
-                  {(tw > 0 || flying) && (
+                  {/* parte rota: se curva como papel, enrollándose desde el punto de rotura */}
+                  {tw > 0 && !flying && (
+                    <div className="absolute top-0 z-[3]" style={{ left: front, height: SH, width: 0, filter: "drop-shadow(0 4px 4px rgba(0,0,0,.35))" }}>
+                      <CurlSegments
+                        total={tw}
+                        seg={12}
+                        h={SH}
+                        dir={startLeft ? 1 : -1}
+                        bend={1.5 + tear * 7.5}
+                        bgAt={(x) => stripBg(x)}
+                        front={front}
+                        shine={shineStyle}
+                      />
+                    </div>
+                  )}
+                  {/* al terminar, la tira entera sale volando */}
+                  {flying && (
                     <div
-                      className="absolute top-0 z-[3]"
+                      className="absolute left-0 top-0 z-[3]"
                       style={{
                         height: SH,
-                        width: flying ? PW : tw,
-                        left: flying || startLeft ? 0 : front,
-                        clipPath: jagPoly(flying ? PW : tw, SH, 7),
+                        width: PW,
+                        clipPath: jagPoly(PW, SH, 7),
                         transformOrigin: startLeft ? "100% 100%" : "0% 100%",
-                        transform: flying
-                          ? `translate(${tearDir * 170}px,-280px) rotate(${tearDir * 45}deg)`
-                          : `translateY(${-2 - tear * 8}px) rotate(${(startLeft ? -1 : 1) * angle}deg)`,
-                        transition: flying ? "transform .7s cubic-bezier(.2,.8,.2,1), opacity .7s" : "none",
-                        opacity: flying ? 0 : 1,
-                        filter: "drop-shadow(0 4px 4px rgba(0,0,0,.35))",
-                        ...stripBg(flying || startLeft ? 0 : front),
+                        transform: `translate(${tearDir * 170}px,-280px) rotate(${tearDir * 45}deg)`,
+                        transition: "transform .7s cubic-bezier(.2,.8,.2,1), opacity .7s",
+                        opacity: 0,
+                        ...stripBg(0),
                       }}
-                    >
-                      {/* dorso plateado del sobre que se ve al doblarse */}
-                      <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(230,235,245,.85), rgba(230,235,245,0) 45%)" }} />
-                      <div className="absolute inset-0 mix-blend-overlay" style={shineStyle} />
-                    </div>
+                    />
                   )}
                   {/* parte todavía sana */}
                   {!flying && tw < PW && (
@@ -393,20 +444,23 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
               <div className="absolute inset-x-1 -top-[6px] h-4 rounded-[50%] bg-gradient-to-b from-black/80 to-black/30" />
               <div className="rf-torn absolute inset-x-0 -top-[2px] h-[6px]" />
             </div>
-            {result.stickers.map((s, i) => {
+            {cards.map((s, i) => {
               const on = flipped.includes(i);
-              const r = RAR[s.rarity] || RAR.COMMON;
+              const r = s.scratch ? { ring: "#c0c6cf", glow: "rgba(220,225,235,.9)", label: "Raspadita" } : RAR[s.rarity] || RAR.COMMON;
+              const n = cards.length;
+              const cw = n > 3 ? 82 : 104;
               return (
                 <button
                   key={i}
                   type="button"
-                  onClick={() => flip(i)}
-                  className="rf-out absolute left-1/2 top-[24px] z-[1] w-[104px]"
+                  onClick={() => (s.scratch && on ? setScratchOpen(true) : flip(i))}
+                  className="rf-out absolute left-1/2 top-[24px] z-[1]"
                   style={{
                     perspective: 900,
-                    marginLeft: -52,
+                    width: cw,
+                    marginLeft: -cw / 2,
                     animationDelay: `${i * 220}ms`,
-                    "--x": `${(i - (result.stickers.length - 1) / 2) * 116}px`,
+                    "--x": `${(i - (n - 1) / 2) * (cw + 10)}px`,
                     "--r0": `${(i - 1) * 4}deg`,
                   }}
                   aria-label={on ? s.title || `Figurita ${s.number}` : "Dar vuelta la figurita"}
@@ -420,8 +474,12 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
                       className={`absolute inset-0 overflow-hidden rounded-xl ${on && s.rarity !== "COMMON" ? "rf-pulse" : ""}`}
                       style={{ backfaceVisibility: "hidden", boxShadow: on ? `0 0 0 3px ${r.ring}, 0 0 34px 6px ${r.glow}` : "none" }}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={s.imageUrl} alt={s.title || ""} className="h-full w-full object-cover" draggable={false} />
+                      {s.scratch ? (
+                        <ScratchFace small />
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={s.imageUrl} alt={s.title || ""} className="h-full w-full object-cover" draggable={false} />
+                      )}
                       {s.rarity === "LEGENDARY" && <span className="rf-holo pointer-events-none absolute inset-0" />}
                       {s.rarity === "RARE" && <span className="rf-shine pointer-events-none absolute inset-0" />}
                     </div>
@@ -440,7 +498,13 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
                       <div className="absolute inset-0 bg-gradient-to-br from-white/25 via-transparent to-black/25" />
                     </div>
                   </div>
-                  {on && (
+                  {on && s.scratch && (
+                    <div className="mt-2 text-center">
+                      <div className="text-[12px] font-black text-fg">¡Raspadita!</div>
+                      <span className="rf-pulse mt-1 inline-block rounded-full bg-orange-500 px-2 py-0.5 text-[10px] font-black text-white">TOCALA</span>
+                    </div>
+                  )}
+                  {on && !s.scratch && (
                     <div className="mt-2 text-center">
                       <div className="truncate text-[12px] font-bold text-fg">{s.title}</div>
                       <div className="text-[11px] font-semibold" style={{ color: s.rarity === "COMMON" ? undefined : r.ring }}>
@@ -457,25 +521,7 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
           {phase === "done" && (
             <div className="rf-fadein mt-8 space-y-3 text-center">
               {result.completed && <p className="text-2xl font-black text-amber-500">🏆 ¡Completaste el álbum!</p>}
-              {result.scratch && (
-                <button
-                  onClick={() => {
-                    sfx.flip();
-                    setScratchOpen(true);
-                  }}
-                  className="rf-scratch-tile relative mx-auto flex w-full max-w-xs items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#16275e] via-[#2b4bb0] to-[#16275e] p-3 text-left text-white shadow-xl ring-2 ring-[#ffd43b]"
-                >
-                  <span className="grid h-14 w-20 shrink-0 place-items-center rounded-lg text-[10px] font-black text-zinc-700" style={{ background: "linear-gradient(135deg,#9ea4ad,#eef0f3 40%,#b8bdc5 60%,#e3e6ea)" }}>
-                    RASPÁ
-                  </span>
-                  <span>
-                    <span className="block text-[10px] font-black tracking-[.25em] text-[#ffd43b]">¡SORPRESA!</span>
-                    <span className="block text-base font-black leading-tight">Te salió una raspadita</span>
-                    <span className="block text-xs text-white/75">Tocala y raspala</span>
-                  </span>
-                  <span className="rf-shine pointer-events-none absolute inset-0" />
-                </button>
-              )}
+
               <p className="text-sm text-muted">
                 {result.stickers.filter((s) => s.isNew).length} nuevas · llevás {result.progress.have} de {result.progress.total}
               </p>

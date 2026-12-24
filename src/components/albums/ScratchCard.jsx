@@ -4,8 +4,8 @@
 import { useEffect, useRef, useState } from "react";
 import { sfx } from "@/lib/sfx";
 
-const W = 300;
-const H = 190;
+const W = 236;
+const H = 214;
 
 function paintFoil(ctx) {
   // Base metálica
@@ -42,7 +42,7 @@ function paintFoil(ctx) {
   ctx.globalAlpha = 1;
   // Leyenda
   ctx.fillStyle = "rgba(60,64,72,.75)";
-  ctx.font = "900 22px system-ui, sans-serif";
+  ctx.font = "900 24px system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText("RASPÁ ACÁ", W / 2, H / 2 - 4);
   ctx.font = "700 12px system-ui, sans-serif";
@@ -51,9 +51,40 @@ function paintFoil(ctx) {
   for (let i = 0; i < 14; i++) {
     ctx.fillStyle = "rgba(70,74,82,.25)";
     ctx.beginPath();
-    ctx.arc(14 + (i % 7) * 46, i < 7 ? 16 : H - 16, 4, 0, Math.PI * 2);
+    ctx.arc(14 + (i % 7) * 35, i < 7 ? 16 : H - 16, 4, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+// Fondo de figurita (rayos) con marco, como las del álbum
+function StickerFrame({ children, band }) {
+  return (
+    <div className="relative h-full w-full overflow-hidden rounded-[inherit]" style={{ background: "repeating-conic-gradient(from 0deg at 50% 45%, #2b4bb0 0 10deg, #1c3380 10deg 20deg)" }}>
+      <div className="absolute inset-[4%] rounded-[10%/7.5%] border-[3px] border-[#c0c6cf]" />
+      {children}
+      <div className="absolute inset-x-[7%] bottom-[5%] rounded-md border-2 border-zinc-900 bg-white py-[3%] text-center">{band}</div>
+    </div>
+  );
+}
+
+const foilBg = { background: "linear-gradient(135deg,#9ea4ad,#eef0f3 35%,#b8bdc5 55%,#e3e6ea 75%,#8e949d)" };
+
+export function ScratchFace({ small }) {
+  return (
+    <StickerFrame
+      band={
+        <>
+          <div className={`font-black leading-none text-zinc-900 ${small ? "text-[9px]" : "text-base"}`}>Raspadita</div>
+          <div className={`font-bold uppercase tracking-wider text-zinc-500 ${small ? "text-[5px]" : "text-[10px]"}`}>código de juego</div>
+        </>
+      }
+    >
+      <div className="absolute inset-x-[12%] top-[12%] bottom-[30%] grid place-items-center rounded-lg shadow-inner" style={foilBg}>
+        <span className={`font-black text-zinc-600 ${small ? "text-[10px]" : "text-xl"}`}>RASPÁ</span>
+      </div>
+      <span className="rf-shine pointer-events-none absolute inset-0" />
+    </StickerFrame>
+  );
 }
 
 export default function ScratchCard({ prize, onClose }) {
@@ -154,43 +185,52 @@ export default function ScratchCard({ prize, onClose }) {
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="rf-scratch-in w-full max-w-sm rounded-3xl bg-gradient-to-br from-[#16275e] via-[#233f8f] to-[#16275e] p-5 text-center text-white shadow-2xl ring-2 ring-[#ffd43b]/60">
-        <div className="text-[11px] font-black tracking-[.3em] text-[#ffd43b]">RASPADITA RIFTEA</div>
-        <div className="mt-1 text-xl font-black">{done ? "¡Ganaste un juego!" : "Raspá y descubrí tu premio"}</div>
+      <div className="rf-scratch-in w-full max-w-[320px] text-center text-white">
+        <div className="text-[11px] font-black tracking-[.3em] text-[#ffd43b]">FIGURITA RASPADITA</div>
+        <div className="mb-3 mt-1 text-xl font-black">{done ? "¡Ganaste un juego!" : "Raspá y descubrí tu premio"}</div>
 
-        <div className="relative mx-auto mt-4 overflow-hidden rounded-2xl" style={{ width: "100%", maxWidth: W, aspectRatio: `${W} / ${H}` }}>
-          {/* Premio */}
-          <div className="absolute inset-0 flex items-center gap-3 bg-white p-3 text-left text-zinc-900">
-            {prize.coverUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={prize.coverUrl} alt="" className="h-full w-[36%] rounded-lg object-cover" />
-            ) : (
-              <div className="grid h-full w-[36%] place-items-center rounded-lg bg-orange-100 text-4xl">🎮</div>
-            )}
-            <div className="min-w-0 flex-1">
-              <div className="text-[10px] font-black uppercase tracking-wider text-orange-600">Código para</div>
-              <div className="line-clamp-2 text-base font-black leading-tight">{prize.title}</div>
-              <div className="mt-2 rounded-lg border-2 border-dashed border-orange-400 bg-orange-50 px-2 py-1 text-center font-mono text-[15px] font-black tracking-wider">{prize.code}</div>
+        {/* La figurita */}
+        <div className="relative mx-auto aspect-[3/4] w-[min(300px,80vw)] rounded-[14px] shadow-[0_0_0_3px_#c0c6cf,0_25px_50px_-12px_rgba(0,0,0,.8)]">
+          <StickerFrame
+            band={
+              <>
+                <div className="text-lg font-black leading-none text-zinc-900">Raspadita</div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">código de juego · Riftea</div>
+              </>
+            }
+          >
+            {/* zona del premio, tapada por la capa para raspar */}
+            <div className="absolute inset-x-[10%] top-[9%] overflow-hidden rounded-xl bg-white" style={{ aspectRatio: `${W} / ${H}` }}>
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 p-2 text-zinc-900">
+                {prize.coverUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={prize.coverUrl} alt="" className="h-[46%] rounded-md object-cover shadow" />
+                ) : (
+                  <div className="text-5xl">🎮</div>
+                )}
+                <div className="line-clamp-1 text-sm font-black leading-tight">{prize.title}</div>
+                <div className="rounded-md border-2 border-dashed border-orange-400 bg-orange-50 px-2 py-0.5 font-mono text-[14px] font-black tracking-wider">{prize.code}</div>
+              </div>
+              <canvas
+                ref={canvasRef}
+                width={W}
+                height={H}
+                onPointerDown={onDown}
+                onPointerMove={onMove}
+                onPointerUp={onUp}
+                onPointerCancel={onUp}
+                className={`absolute inset-0 h-full w-full cursor-pointer touch-none transition-opacity duration-700 ${done ? "pointer-events-none opacity-0" : ""}`}
+              />
+              {dust.map((z) => (
+                <span key={z.id} className="rf-dust pointer-events-none absolute rounded-full bg-[#c9ced6]" style={{ left: z.x, top: z.y, width: z.s, height: z.s, "--dx": `${z.dx}px` }} />
+              ))}
             </div>
-          </div>
-          {/* Capa para raspar */}
-          <canvas
-            ref={canvasRef}
-            width={W}
-            height={H}
-            onPointerDown={onDown}
-            onPointerMove={onMove}
-            onPointerUp={onUp}
-            onPointerCancel={onUp}
-            className={`absolute inset-0 h-full w-full cursor-pointer touch-none transition-opacity duration-700 ${done ? "pointer-events-none opacity-0" : ""}`}
-          />
-          {dust.map((z) => (
-            <span key={z.id} className="rf-dust pointer-events-none absolute rounded-full bg-[#c9ced6]" style={{ left: z.x, top: z.y, width: z.s, height: z.s, "--dx": `${z.dx}px` }} />
-          ))}
+            {done && <span className="rf-shine pointer-events-none absolute inset-0" />}
+          </StickerFrame>
         </div>
 
         {done ? (
-          <div className="mt-4 space-y-2">
+          <div className="mx-auto mt-4 max-w-[300px] space-y-2">
             {redeem === "ok" ? (
               <a href={`/marketplace/${prize.productId}`} className="block rounded-xl bg-[#c6f432] py-3 text-lg font-black text-zinc-900">
                 ▶ ¡Ya es tuyo! Ir a jugar
@@ -212,7 +252,7 @@ export default function ScratchCard({ prize, onClose }) {
             <p className="text-[11px] text-white/70">Sirve una sola vez. También te lo dejamos en las notificaciones.</p>
           </div>
         ) : (
-          <p className="mt-3 text-xs text-white/70">Pasá el dedo fuerte por la parte plateada</p>
+          <p className="mt-4 text-xs text-white/70">Pasá el dedo fuerte por la parte plateada</p>
         )}
         <button onClick={onClose} className="mt-3 text-sm font-semibold text-white/80 underline">
           {done ? "Seguir" : "Raspar después"}
@@ -221,6 +261,8 @@ export default function ScratchCard({ prize, onClose }) {
       <style>{`
 .rf-scratch-in{animation:rfScIn .5s cubic-bezier(.2,1.3,.4,1)}
 @keyframes rfScIn{from{transform:scale(.6) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+.rf-shine{background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 45%,transparent 60%);background-size:250% 100%;animation:rfShineS 2.4s linear infinite}
+@keyframes rfShineS{0%{background-position:150% 0}100%{background-position:-100% 0}}
 .rf-dust{animation:rfDust .7s ease-in forwards}
 @keyframes rfDust{to{transform:translate(var(--dx),60px);opacity:0}}
 `}</style>
