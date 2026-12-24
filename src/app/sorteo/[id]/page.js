@@ -437,7 +437,7 @@ function MediaCarousel({ imageUrl, video, title = "Sorteo" }) {
 
       {/* Miniaturas */}
       {total > 1 && (
-        <div className="flex items-center gap-2 p-2">
+        <div className="hidden md:flex items-center gap-2 p-2">
           {slides.map((s, i) => (
             <button
               key={i}
@@ -497,8 +497,8 @@ function AccordionRow({ id, icon, title, open, onToggle, children }) {
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-4 py-4 text-left text-fg">
         <span className="shrink-0 text-fg/80">{icon}</span>
         <span className="flex-1 text-lg font-semibold">{title}</span>
-        <svg viewBox="0 0 24 24" className={`h-5 w-5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m6 9 6 6 6-6" />
+        <svg viewBox="0 0 24 24" className={`h-5 w-5 shrink-0 transition-transform ${open ? "rotate-90" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m9 6 6 6-6 6" />
         </svg>
       </button>
       {open && <div className="pb-5">{children}</div>}
@@ -1217,7 +1217,7 @@ export default function SorteoPage() {
             </div>
 
             {/* Estado + progreso + participar */}
-            <div className="mt-5 rounded-2xl bg-card p-5 ring-1 ring-line shadow-sm">
+            <div className="mt-5 border-t border-line pt-5 md:rounded-2xl md:border-0 md:bg-card md:p-5 md:ring-1 md:ring-line md:shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-2.5 text-xl font-bold text-fg">
@@ -1256,7 +1256,7 @@ export default function SorteoPage() {
                     <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-black/10 dark:bg-white/15">
                       <div className="h-full min-w-[10px] rounded-full bg-lime-400 transition-[width] duration-700" style={{ width: `${pctFine ?? 0}%` }} />
                     </div>
-                    {pctLabel && <span className="text-sm font-bold tabular-nums text-fg">{pctLabel}</span>}
+                    {pctLabel && <span className="hidden text-sm font-bold tabular-nums text-fg md:inline">{pctLabel}</span>}
                   </div>
                   <p className="mt-2 text-sm text-muted">
                     {isFull ? "¡Cupo completo! El sorteo se hace solo." : "Se sortea al completarse el cupo."}
@@ -1267,7 +1267,7 @@ export default function SorteoPage() {
               {canJoinNow ? (
                 <>
                   {session && myAvailable > 0 && (
-                    <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
+                    <div className="mt-4 hidden items-center justify-between gap-3 border-t border-line pt-4 md:flex">
                       <span className="text-base text-fg">
                         Cantidad de chances
                         <span className="block text-xs text-muted">Tenés {myAvailable} libre{myAvailable === 1 ? "" : "s"}</span>
@@ -1305,9 +1305,9 @@ export default function SorteoPage() {
                     Participar <TicketIcon className="h-6 w-6 -rotate-12" />
                   </button>
                   {showRequiredCount ? (
-                    <p className="mt-2 text-center text-xs text-muted">Requiere {minTicketsRequired} chance{minTicketsRequired > 1 ? "s" : ""}</p>
+                    <p className="mt-2 hidden text-center text-xs text-muted md:block">Requiere {minTicketsRequired} chance{minTicketsRequired > 1 ? "s" : ""}</p>
                   ) : showSuggestedCount ? (
-                    <p className="mt-2 text-center text-xs text-muted">Sugerido: {minTicketsRequired} chance{minTicketsRequired > 1 ? "s" : ""}</p>
+                    <p className="mt-2 hidden text-center text-xs text-muted md:block">Sugerido: {minTicketsRequired} chance{minTicketsRequired > 1 ? "s" : ""}</p>
                   ) : null}
                 </>
               ) : isOwner && !["FINISHED", "COMPLETED", "CANCELLED"].includes(String(raffle?.status)) && !isFull ? (
