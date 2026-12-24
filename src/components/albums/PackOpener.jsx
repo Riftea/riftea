@@ -158,6 +158,10 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, o
                 </>
               )}
               <div className="absolute inset-0 mix-blend-overlay" style={shineStyle} />
+              {/* forma de almohadita: bordes más oscuros, centro con luz */}
+              <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(120% 85% at 50% 45%, transparent 55%, rgba(0,0,0,.38))" }} />
+              <div className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-white/35 to-transparent" />
+              <div className="pointer-events-none absolute inset-y-0 right-0 w-4 bg-gradient-to-l from-black/30 to-transparent" />
               {art ? (
                 <div />
               ) : (

@@ -5,34 +5,81 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { albumArt } from "@/lib/seed-albums";
 
+// Sobres en 3D: arte del álbum, sellos dentados arriba y abajo, brillo metalizado y forma de almohadita
 function MiniPacks({ art }) {
+  const crimp = "repeating-linear-gradient(90deg,#d7dbe2 0 3px,#9aa1ad 3px 5px)";
   return (
-    <div className="relative h-20 w-28 shrink-0">
-      {[-14, 0, 14].map((r, i) => (
+    <div className="relative h-24 w-32 shrink-0" style={{ perspective: "500px" }}>
+      {[-13, 0, 13].map((r, i) => (
         <div
           key={i}
-          className="absolute top-1 h-[72px] w-12 overflow-hidden rounded-[5px] border border-white/40 bg-gradient-to-br from-orange-500 via-rose-500 to-violet-600 shadow-lg"
-          style={{ left: 10 + i * 30, transform: `rotate(${r}deg) translateY(${i === 1 ? -4 : 0}px)`, zIndex: i === 1 ? 2 : 1 }}
+          className="absolute top-2 h-[84px] w-[56px]"
+          style={{ left: 6 + i * 31, transform: `rotate(${r}deg) rotateY(${-r}deg) translateY(${i === 1 ? -5 : 0}px)`, zIndex: i === 1 ? 2 : 1 }}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {art && <img src={art} alt="" className="h-full w-full object-cover" />}
+          <div className="absolute inset-0 overflow-hidden rounded-[3px] bg-gradient-to-br from-orange-500 via-rose-500 to-violet-600 shadow-[0_8px_14px_-4px_rgba(0,0,0,.6)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {art && <img src={art} alt="" className="h-full w-full object-cover" />}
+            <div className="absolute inset-0" style={{ background: "radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0,0,0,.35))" }} />
+            <div className="absolute inset-0 bg-gradient-to-br from-white/40 via-transparent to-white/10 mix-blend-overlay" />
+          </div>
+          <div className="absolute inset-x-0 -top-[3px] h-[7px] rounded-[1px]" style={{ background: crimp }} />
+          <div className="absolute inset-x-0 -bottom-[3px] h-[7px] rounded-[1px]" style={{ background: crimp }} />
         </div>
       ))}
     </div>
   );
 }
 
+// Álbum en 3D: tapa, lomo y el canto de las hojas (al costado y abajo), como un libro de verdad
 function BookCover({ src, fallback, title }) {
+  const T = 22; // grosor
   return (
-    <div className="relative mx-auto w-[78%] max-w-sm" style={{ perspective: "1200px" }}>
-      {/* hojas del costado y de abajo */}
-      <div className="absolute inset-x-[3%] -bottom-[10px] h-full rounded-r-md bg-gradient-to-b from-amber-200 via-sky-300 to-emerald-300" />
-      <div className="absolute inset-x-[2%] -bottom-[6px] h-full rounded-r-md bg-[#f6efe0]" />
-      <div className="relative aspect-[3/4] overflow-hidden rounded-r-md rounded-l-sm shadow-[0_25px_40px_-18px_rgba(0,0,0,.7)] transition duration-300 group-hover:-translate-y-1 group-hover:rotate-[-1deg]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {src || fallback ? <img src={src || fallback} alt={title} className="h-full w-full object-cover" /> : <div className="h-full w-full bg-gradient-to-br from-orange-500 to-violet-600" />}
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-black/40 to-transparent" />
-        <div className="pointer-events-none absolute inset-y-0 left-4 w-px bg-white/20" />
+    <div className="relative mx-auto w-[74%] max-w-sm py-4" style={{ perspective: "1300px" }}>
+      <div className="absolute inset-x-[8%] bottom-1 h-6 rounded-[50%] bg-black/45 blur-xl" />
+      <div
+        className="relative aspect-[3/4] transition-transform duration-500 group-hover:[transform:rotateY(-12deg)_rotateX(6deg)]"
+        style={{ transformStyle: "preserve-3d", transform: "rotateY(-24deg) rotateX(14deg) rotateZ(1.5deg)" }}
+      >
+        {/* canto derecho: hojas */}
+        <div
+          className="absolute top-[1%] h-[98%]"
+          style={{
+            width: T,
+            left: `calc(100% - ${T / 2}px)`,
+            transform: "rotateY(90deg)",
+            background: "repeating-linear-gradient(to right,#f7f1e3 0 2px,#d9cfb9 2px 3px)",
+            boxShadow: "inset 0 0 6px rgba(0,0,0,.25)",
+          }}
+        />
+        {/* canto de abajo: hojas de colores */}
+        <div
+          className="absolute left-[2%] w-[97%]"
+          style={{
+            height: T,
+            top: `calc(100% - ${T / 2}px)`,
+            transform: "rotateX(-90deg)",
+            background: "linear-gradient(to bottom,#f7f1e3 0 25%,#ffd43b 25% 42%,#69db7c 42% 58%,#4dabf7 58% 75%,#f783ac 75% 88%,#e9dfc8 88%)",
+            boxShadow: "inset 0 0 5px rgba(0,0,0,.25)",
+          }}
+        />
+        {/* hojas de colores que asoman abajo, como en el álbum de papel */}
+        {["#f7f1e3", "#4dabf7", "#69db7c", "#ffd43b", "#f7f1e3"].map((c, i) => (
+          <div
+            key={i}
+            className="absolute inset-0 rounded-r-md"
+            style={{ background: c, transform: `translate(${2 + i * 1.2}px, ${3 + i * 2.2}px) translateZ(${T / 2 - 3 - i * 4}px)`, boxShadow: "0 1px 1px rgba(0,0,0,.15)" }}
+          />
+        ))}
+        {/* contratapa */}
+        <div className="absolute inset-0 rounded-r-md bg-[#e9dfc8]" style={{ transform: `translateZ(${-T / 2}px)` }} />
+        {/* tapa */}
+        <div className="absolute inset-0 overflow-hidden rounded-r-md rounded-l-sm" style={{ transform: `translateZ(${T / 2}px)` }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {src || fallback ? <img src={src || fallback} alt={title} className="h-full w-full object-cover" /> : <div className="h-full w-full bg-gradient-to-br from-orange-500 to-violet-600" />}
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-5 bg-gradient-to-r from-black/45 via-white/15 to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 left-[18px] w-px bg-black/25" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/15 via-transparent to-black/20" />
+        </div>
       </div>
     </div>
   );
