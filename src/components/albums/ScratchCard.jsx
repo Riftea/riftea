@@ -247,9 +247,9 @@ export default function ScratchCard({ prize, onClose }) {
               }}
               className="w-full rounded-xl border border-white/30 py-2 text-sm font-bold"
             >
-              {copied ? "✓ Código copiado" : "Copiar código (para regalarlo)"}
+              {copied ? "✓ Código copiado" : "Copiar código"}
             </button>
-            <p className="text-[11px] text-white/70">Sirve una sola vez. También te lo dejamos en las notificaciones.</p>
+            <p className="text-[11px] text-white/70">También te lo dejamos en las notificaciones.</p>
           </div>
         ) : (
           <p className="mt-4 text-xs text-white/70">Pasá el dedo fuerte por la parte plateada</p>

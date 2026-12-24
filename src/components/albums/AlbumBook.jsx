@@ -187,11 +187,94 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
       });
   });
 
-  const go = (d) => {
+  // ---- Tapa en 3D: gira sobre el lomo con perspectiva, grosor, luz y sombra sobre la hoja de abajo ----
+  // cover = { p: 0..1 (0 cerrada, 1 abierta), anim: bool }
+  const [cover, setCover] = useState(null);
+  const coverDrag = useRef(null);
+  const innerNode = () => (twoPages ? nodes[1] : null); // dorso blanco de la tapa (abierto)
+
+  const animateCover = (from, to, done) => {
+    const t0 = performance.now();
+    const dur = 900 * Math.abs(to - from) + 250;
+    const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur);
+      setCover({ p: from + (to - from) * ease(k) });
+      if (k < 1) requestAnimationFrame(step);
+      else done();
+    };
+    requestAnimationFrame(step);
+  };
+
+  const openCover = (from = 0) => {
     const f = flipRef.current;
     if (!f) return;
+    f.turnToPage(1);
+    const inner = innerNode();
+    if (inner) inner.classList.add("rf-hide");
+    setCurrent(1);
+    try {
+      navigator.vibrate?.(12);
+    } catch {}
+    animateCover(from, 1, () => {
+      if (inner) inner.classList.remove("rf-hide");
+      setCover(null);
+    });
+  };
+  const closeCover = (from = 1) => {
+    const f = flipRef.current;
+    if (!f) return;
+    const inner = innerNode();
+    if (inner) inner.classList.add("rf-hide");
+    animateCover(from, 0, () => {
+      f.turnToPage(0);
+      setCurrent(0);
+      if (inner) inner.classList.remove("rf-hide");
+      setCover(null);
+    });
+    setCover({ p: from });
+  };
+
+  const go = (d) => {
+    const f = flipRef.current;
+    if (!f || cover) return;
+    const cur = f.getCurrentPageIndex();
+    if (d > 0 && cur === 0) return openCover();
+    if (d < 0 && (cur === 1 || (twoPages && cur === 2))) return closeCover();
     if (d > 0) f.flipNext();
     else f.flipPrev();
+  };
+
+  // Abrir la tapa arrastrándola con el dedo
+  const onCoverDown = (e) => {
+    coverDrag.current = { x: e.clientX, p: 0 };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    const f = flipRef.current;
+    f?.turnToPage(1);
+    const inner = innerNode();
+    if (inner) inner.classList.add("rf-hide");
+    setCover({ p: 0 });
+  };
+  const onCoverMove = (e) => {
+    if (!coverDrag.current) return;
+    const dx = coverDrag.current.x - e.clientX;
+    const p = Math.max(0, Math.min(1, dx / (size.w * (twoPages ? 1.6 : 1.1))));
+    coverDrag.current.p = p;
+    setCover({ p });
+  };
+  const onCoverUp = () => {
+    const d = coverDrag.current;
+    if (!d) return;
+    coverDrag.current = null;
+    if (d.p > 0.25) openCover(d.p);
+    else
+      animateCover(d.p, 0, () => {
+        flipRef.current?.turnToPage(0);
+        const inner = innerNode();
+        if (inner) inner.classList.remove("rf-hide");
+        setCover(null);
+        setCurrent(0);
+      });
   };
 
   const renderPage = (p, side) => {
@@ -255,7 +338,53 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
   return (
     <div className="select-none">
       <div ref={stageRef} className="flex w-full justify-center" style={{ minHeight: size.h || 400 }}>
-        <div ref={hostRef} className="rf-albhost" style={{ width: twoPages ? size.w * 2 : size.w, height: size.h }} />
+        <div className="relative" style={{ width: twoPages ? size.w * 2 : size.w, height: size.h, perspective: 2200 }}>
+          <div ref={hostRef} className="rf-albhost" style={{ width: twoPages ? size.w * 2 : size.w, height: size.h }} />
+          {/* Tapa cerrada: se agarra y se abre en 3D */}
+          {current === 0 && !cover && size.w > 0 && (
+            <div
+              className="absolute top-0 z-10 cursor-grab touch-none"
+              style={{ left: twoPages ? size.w : 0, width: size.w, height: size.h }}
+              onPointerDown={onCoverDown}
+              onPointerMove={onCoverMove}
+              onPointerUp={onCoverUp}
+              onPointerCancel={onCoverUp}
+            />
+          )}
+          {cover && (
+            <>
+              {/* sombra de la tapa sobre la hoja de abajo */}
+              <div
+                className="pointer-events-none absolute top-0 z-10"
+                style={{
+                  left: twoPages ? size.w : 0,
+                  width: size.w,
+                  height: size.h,
+                  background: `linear-gradient(to right, rgba(0,0,0,${0.55 * (1 - cover.p) * Math.min(1, cover.p * 4)}), rgba(0,0,0,0) ${30 + cover.p * 70}%)`,
+                }}
+              />
+              <div
+                className="absolute top-0 z-20"
+                style={{ left: twoPages ? size.w : 0, width: size.w, height: size.h, transformStyle: "preserve-3d", transformOrigin: "0% 50%", transform: `rotateY(${-180 * cover.p}deg)` }}
+                onPointerMove={onCoverMove}
+                onPointerUp={onCoverUp}
+                onPointerCancel={onCoverUp}
+              >
+                {/* frente (la ilustración) */}
+                <div className="absolute inset-0 overflow-hidden rounded-r-xl" style={{ backfaceVisibility: "hidden", transform: "translateZ(3px)" }}>
+                  {renderPage(pages[0], "R")}
+                  <div className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(to left, rgba(255,255,255,${0.25 * Math.sin(Math.PI * cover.p)}), rgba(0,0,0,${0.5 * cover.p}))` }} />
+                </div>
+                {/* canto de la tapa (cartón) */}
+                <div className="absolute right-0 top-0 h-full bg-[#d9d2c3]" style={{ width: 6, transform: "translateX(3px) rotateY(90deg)", transformOrigin: "50% 50%" }} />
+                {/* dorso blanco */}
+                <div className="absolute inset-0 rounded-l-xl bg-white" style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg) translateZ(3px)" }}>
+                  <div className="pointer-events-none absolute inset-0 rounded-l-xl" style={{ background: `linear-gradient(to left, rgba(0,0,0,${0.35 * (1 - cover.p)}), rgba(0,0,0,0) 60%)` }} />
+                </div>
+              </div>
+            </>
+          )}
+        </div>
       </div>
       {nodes.length === pages.length &&
         pages.map((p, i) => createPortal(<div className="h-full w-full">{renderPage(p, twoPages ? (i % 2 ? "L" : "R") : "R")}</div>, nodes[i], `pg${i}`))}
@@ -270,6 +399,7 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
       <style>{`
 .rf-albpage{background:#fbf6ea;overflow:hidden}
 .rf-albhost .stf__parent{margin:0 auto}
+.rf-hide{visibility:hidden !important}
 .rf-ready{animation:rfReady 1.4s ease-in-out infinite}
 @keyframes rfReady{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
 .rf-stick{animation:rfStick .55s cubic-bezier(.2,1.4,.4,1) both}

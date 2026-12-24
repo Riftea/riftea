@@ -1,46 +1,40 @@
 import "server-only";
-// Raspaditas: algunos sobres traen una carta para raspar con un código de un solo uso para desbloquear
-// un juego. Sin tabla nueva: cada código vive en settings como "prize_code:<CODIGO>".
+// Raspaditas: algunos sobres traen una figurita para raspar con el código de desbloqueo de un juego
+// (el que carga el superadmin en cada juego). Los códigos viejos de un solo uso ("prize_code:") siguen valiendo.
 import crypto from "crypto";
 import prisma from "@/lib/prisma";
 import { ACCESS_STATUSES } from "@/lib/purchase-access";
 import { normCode } from "@/lib/unlock-code.server";
 
 export const SCRATCH_CHANCE = 0.1; // 1 de cada 10 sobres
-const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sin 0/O ni 1/I para que no se confundan
 const key = (c) => `prize_code:${c}`;
 
-function newCode() {
-  const pick = (n) => Array.from({ length: n }, () => ABC[crypto.randomInt(0, ABC.length)]).join("");
-  return `RFT${pick(4)}${pick(4)}`;
-}
-export const prettyCode = (c) => `${c.slice(0, 3)}-${c.slice(3, 7)}-${c.slice(7)}`;
 
-// Elige un juego que el usuario no tenga y le genera un código. null si no toca o no hay juegos.
+// Elige un juego que tenga código de desbloqueo cargado y que el usuario no tenga, y le muestra ese código.
+// null si no toca o no hay juegos con código.
 export async function maybeScratch(userId) {
   if (Math.random() >= SCRATCH_CHANCE) return null;
+  const rows = await prisma.setting.findMany({ where: { key: { startsWith: "unlock_code:" } }, select: { key: true, value: true } });
+  const codes = new Map(rows.map((r) => [r.key.slice("unlock_code:".length), normCode(r.value)]).filter(([, c]) => c));
+  if (!codes.size) return null;
   const owned = await prisma.purchaseItem.findMany({
-    where: { purchase: { userId, status: { in: ACCESS_STATUSES } }, product: { type: "GAME" } },
+    where: { purchase: { userId, status: { in: ACCESS_STATUSES } }, productId: { in: [...codes.keys()] } },
     select: { productId: true },
   });
   const games = await prisma.product.findMany({
     where: {
+      id: { in: [...codes.keys()], notIn: owned.map((o) => o.productId) },
       type: "GAME",
       isActive: true,
       isPrivate: false,
       listingStatus: "APPROVED",
-      priceCents: { gt: 0 },
-      id: { notIn: owned.map((o) => o.productId) },
       NOT: { sellerId: userId },
     },
     select: { id: true, title: true, coverUrl: true },
   });
   if (!games.length) return null;
   const game = games[crypto.randomInt(0, games.length)];
-  const code = newCode();
-  await prisma.setting.create({
-    data: { key: key(code), value: JSON.stringify({ productId: game.id, from: userId, at: new Date().toISOString() }) },
-  });
+  const code = codes.get(game.id);
   await prisma.notification
     .create({
       data: {
@@ -48,12 +42,12 @@ export async function maybeScratch(userId) {
         type: "SYSTEM_ALERT",
         subtype: "PRIZE_CODE",
         title: "🎟️ ¡Te salió una raspadita!",
-        message: `Código para desbloquear "${game.title}": ${prettyCode(code)}`,
+        message: `Código para desbloquear "${game.title}": ${code}`,
         actionUrl: `/marketplace/${game.id}?codigo=${code}`,
       },
     })
     .catch(() => {});
-  return { code: prettyCode(code), productId: game.id, title: game.title, coverUrl: game.coverUrl };
+  return { code, productId: game.id, title: game.title, coverUrl: game.coverUrl };
 }
 
 export async function hasPrizeCodes(productId) {

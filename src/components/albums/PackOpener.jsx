@@ -172,8 +172,9 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
     setResult(res);
     setTimeout(() => {
       setPhase("cards");
-      sfx.whoosh();
-    }, 900);
+      const n = res.stickers.length + (res.scratch ? 1 : 0);
+      for (let k = 0; k < n; k++) setTimeout(() => sfx.whoosh(), 750 + k * 450);
+    }, 1000);
   }, [onOpen]);
 
   // Si se va el puntero de la ventana, soltamos
@@ -272,11 +273,11 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
             onPointerMove={onMove}
             onPointerDown={onDown}
             onPointerLeave={() => !drag.current && setTilt({ x: 0, y: 0 })}
-            className={`relative ${phase === "burst" ? "rf-shake" : "rf-float"}`}
+            className={`relative ${phase === "burst" ? "rf-squash" : "rf-float"}`}
             style={{ width: PW, height: PH, ...tiltStyle, transformStyle: "preserve-3d", transition: drag.current ? "none" : "transform .25s ease-out" }}
           >
             {/* luz que sale de adentro */}
-            {phase === "burst" && <div className="rf-burst pointer-events-none absolute -inset-24 z-0" />}
+            {phase === "burst" && <div className="rf-glow pointer-events-none absolute z-[1]" style={{ left: 20, right: 20, top: (packImg ? LINE : 70) - 18, height: 36 }} />}
 
             {/* Cuerpo del sobre */}
             {packImg ? (
@@ -363,9 +364,9 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
                         width: PW,
                         clipPath: jagPoly(PW, SH, 7),
                         transformOrigin: startLeft ? "100% 100%" : "0% 100%",
-                        transform: `translate(${tearDir * 170}px,-280px) rotate(${tearDir * 45}deg)`,
-                        transition: "transform .7s cubic-bezier(.2,.8,.2,1), opacity .7s",
-                        opacity: 0,
+                        "--d": tearDir,
+                        animation: "rfStripFall 1.3s cubic-bezier(.35,0,.65,1) forwards",
+                        filter: "drop-shadow(0 6px 6px rgba(0,0,0,.35))",
                         ...stripBg(0),
                       }}
                     />
@@ -459,8 +460,8 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
                     perspective: 900,
                     width: cw,
                     marginLeft: -cw / 2,
-                    animationDelay: `${i * 220}ms`,
                     "--x": `${(i - (n - 1) / 2) * (cw + 10)}px`,
+                    animationDelay: `${700 + i * 450}ms`,
                     "--r0": `${(i - 1) * 4}deg`,
                   }}
                   aria-label={on ? s.title || `Figurita ${s.number}` : "Dar vuelta la figurita"}
@@ -557,10 +558,15 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
         @keyframes rfTile{from{transform:scale(.4) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
         .rf-bit{border-radius:1px;animation:rfBit .75s cubic-bezier(.2,.7,.4,1) forwards}
         @keyframes rfBit{0%{transform:translate(0,0) rotate(0);opacity:1}40%{transform:translate(calc(var(--dx) * .5),var(--dy)) rotate(calc(var(--rot) * .5));opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 90px)) rotate(var(--rot));opacity:0}}
-        .rf-out{animation:rfOut 1.5s cubic-bezier(.45,.05,.3,1) both}
-        @keyframes rfOut{0%{transform:translate(0,230px) rotate(var(--r0));opacity:0}8%{opacity:1}45%{transform:translate(0,-6px) rotate(var(--r0))}60%{transform:translate(0,-6px) rotate(var(--r0))}100%{transform:translate(var(--x),0) rotate(0)}}
-        .rf-packout{animation:rfPackOut 2.4s ease both}
-        @keyframes rfPackOut{0%{transform:translateY(40px) scale(.95);opacity:0}12%{transform:none;opacity:1}62%{transform:none;opacity:1}100%{transform:translateY(160px) rotate(6deg);opacity:0}}
+        .rf-out{animation:rfOut 1.8s cubic-bezier(.55,.05,.25,1) both}
+        @keyframes rfOut{0%{transform:translate(0,230px) rotate(var(--r0));opacity:0}6%{opacity:1}20%{transform:translate(0,190px) rotate(var(--r0))}42%{transform:translate(0,-14px) rotate(calc(var(--r0) * -1))}55%{transform:translate(0,-4px) rotate(var(--r0))}100%{transform:translate(var(--x),0) rotate(0)}}
+        .rf-packout{animation:rfPackOut 3.8s ease both}
+        @keyframes rfPackOut{0%{transform:translateY(-125px) scale(1.39)}17%{transform:none}20%{transform:translateY(7px) scaleY(.98)}24%{transform:none}32%{transform:translateY(7px) scaleY(.98)}36%{transform:none}44%{transform:translateY(7px) scaleY(.98)}48%{transform:none}56%{transform:translateY(7px) scaleY(.98)}60%{transform:none;opacity:1}76%{transform:none;opacity:1}100%{transform:translateY(180px) rotate(5deg);opacity:0}}
+        .rf-glow{border-radius:50%;background:radial-gradient(closest-side,rgba(255,250,230,.95),rgba(255,230,160,.5) 50%,transparent);filter:blur(2px);animation:rfGlow .9s ease-out forwards}
+        @keyframes rfGlow{0%{opacity:0;transform:scaleX(.3)}40%{opacity:1}100%{opacity:.7;transform:scaleX(1.05)}}
+        .rf-squash{animation:rfSquash .55s cubic-bezier(.3,1.6,.5,1)}
+        @keyframes rfSquash{0%{transform:scale(1)}30%{transform:scale(1.02,.97)}60%{transform:scale(.99,1.02)}100%{transform:scale(1)}}
+        @keyframes rfStripFall{0%{transform:none;opacity:1}25%{transform:translate(calc(var(--d) * 50px),-70px) rotate(calc(var(--d) * 25deg))}100%{transform:translate(calc(var(--d) * 150px),460px) rotate(calc(var(--d) * 200deg));opacity:0}}
         @keyframes rfLift{0%{scale:1}45%{scale:1.15}100%{scale:1}}
         .rf-cardback{background:repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 6px,transparent 6px 14px),radial-gradient(circle at 50% 40%,#2f4fb0,#16275e 70%)}
         .rf-torn{background:linear-gradient(135deg,transparent 50%,#e9edf5 50%) 0 0/8px 8px,linear-gradient(225deg,transparent 50%,#e9edf5 50%) 0 0/8px 8px}
