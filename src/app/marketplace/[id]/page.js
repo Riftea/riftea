@@ -1,7 +1,7 @@
 "use client";
 // Ficha del producto digital: tapa, detalles, vendedor, comprar ahora / agregar al carrito y compartir.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
@@ -463,8 +463,25 @@ export default function MarketplaceProductDetailPage() {
 // Superadmin: bloquear / desbloquear (distinto de "oculto", que es solo-con-link). Quien ya lo tiene lo sigue usando.
 function ShotViewer({ shots, index, title, onChange }) {
   const n = shots.length;
+  const startX = useRef(null);
+  // Deslizar con el dedo: izquierda = siguiente, derecha = anterior
+  const onTouchStart = (e) => {
+    startX.current = e.touches[0].clientX;
+  };
+  const onTouchEnd = (e) => {
+    if (startX.current === null) return;
+    const dx = e.changedTouches[0].clientX - startX.current;
+    startX.current = null;
+    if (Math.abs(dx) < 40 || n < 2) return;
+    onChange(dx < 0 ? (index + 1) % n : (index + n - 1) % n);
+  };
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4" onClick={() => onChange(null)}>
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4"
+      onClick={() => onChange(null)}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+    >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={shots[index]} alt={`${title}: captura ${index + 1}`} className="max-h-full max-w-full rounded-xl" />
       {n > 1 && (
@@ -474,6 +491,13 @@ function ShotViewer({ shots, index, title, onChange }) {
         </>
       )}
       <button type="button" aria-label="Cerrar" className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/15 text-xl text-white">✕</button>
+      {n > 1 && (
+        <div className="absolute inset-x-0 bottom-6 flex justify-center gap-1.5">
+          {shots.map((u, i) => (
+            <span key={u} className={`h-2 rounded-full transition-all ${i === index ? "w-6 bg-white" : "w-2 bg-white/40"}`} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

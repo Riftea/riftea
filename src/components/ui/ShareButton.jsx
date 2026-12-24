@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSession } from "next-auth/react";
 import { buildStoryImage, buildProductStory, displayUrl } from "@/lib/story-image";
-import { productOgPath } from "@/lib/og-version";
+import { productOgPath, raffleOgPath } from "@/lib/og-version";
 import { FaWhatsapp, FaFacebookF, FaXTwitter, FaTelegram, FaInstagram, FaLink, FaShareNodes, FaQrcode } from "react-icons/fa6";
 
 let cachedRefCode = null;
@@ -48,15 +48,14 @@ export default function ShareButton({ raffle, product, title: titleProp, text: t
       const extra = ""; // los tickets de regalo son sorpresa
       return `Mirá "${title}" en Riftea: se descarga al instante${extra}.`;
     }
-    const progreso = max ? ` (quedan ${Math.max(0, max - applied)} lugares)` : "";
-    return `Participá por "${title}" en Riftea${progreso}. El ganador sale con azar público verificable.`;
+    return `🎁 Sorteo: ${title}. ¡Participá!`;
   }, [title, applied, max, textProp, product]);
 
   // Apenas se ve el botón, dejamos lista la imagen de vista previa en la caché
   useEffect(() => {
     warmPreview();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [product?.id, product?.coverUrl]);
+  }, [product?.id, product?.coverUrl, raffle?.id, raffle?.imageUrl]);
 
   // Precargamos el código de referido para que el menú abra al toque
   useEffect(() => {
@@ -83,8 +82,8 @@ export default function ShareButton({ raffle, product, title: titleProp, text: t
 
   // Genera la imagen de vista previa antes de que WhatsApp/Facebook la pidan (si tarda, mandan el link sin foto)
   function warmPreview() {
-    if (!product?.id) return;
-    fetch(productOgPath(product.id, product.coverUrl), { cache: "no-store" }).catch(() => {});
+    const path = product?.id ? productOgPath(product.id, product.coverUrl) : raffle?.id ? raffleOgPath(raffle.id, raffle.imageUrl) : null;
+    if (path) fetch(path, { cache: "no-store" }).catch(() => {});
   }
 
   async function handleClick(e) {

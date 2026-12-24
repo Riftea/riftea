@@ -7,4 +7,5 @@ export function ogVersion(coverUrl) {
   return h.toString(36);
 }
 
+export const raffleOgPath = (id, imageUrl) => `/sorteo/${id}/og?v=${ogVersion(imageUrl)}`;
 export const productOgPath = (id, coverUrl) => `/marketplace/${id}/og?v=${ogVersion(coverUrl)}`;

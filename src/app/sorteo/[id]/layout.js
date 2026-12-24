@@ -1,25 +1,33 @@
 // Título, descripción e imagen de cada sorteo para cuando se comparte el link
 // (WhatsApp, Facebook, X, Telegram...). La imagen sale de ./opengraph-image.js.
 import { getRaffleShareData, money } from "@/lib/raffle-share";
+import { raffleOgPath } from "@/lib/og-version";
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
   const r = await getRaffleShareData(id);
   if (!r) return {};
 
-  const title = r.finished ? `${r.title} · Sorteo finalizado` : `Sorteo: ${r.title}`;
-  const parts = [];
-  if (r.prizeValue) parts.push(`Premio valuado en ${money(r.prizeValue)}`);
-  if (!r.finished && r.max > 0) parts.push(`quedan ${r.left} lugares`);
+  // Corto y claro: el título y cuánto vale (la imagen dice el resto)
+  const title = r.finished ? `${r.title} · Sorteo terminado` : `🎁 Sorteo: ${r.title}`;
   const description = r.finished
-    ? "Mirá el resultado: el ganador sale con azar público y verificable."
-    : `${parts.join(" · ")}. Participá con tus tickets en Riftea.`;
+    ? "Mirá quién ganó en Riftea."
+    : r.prizeValue
+    ? `Vale ${money(r.prizeValue)}. Participá en Riftea.`
+    : "Participá en Riftea.";
 
   return {
     title,
     description,
-    openGraph: { title, description, type: "website", siteName: "Riftea", locale: "es_AR" },
-    twitter: { card: "summary_large_image", title, description },
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      siteName: "Riftea",
+      locale: "es_AR",
+      images: [{ url: raffleOgPath(id, r.imageUrl), width: 1200, height: 630, type: "image/jpeg", alt: r.title }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [raffleOgPath(id, r.imageUrl)] },
   };
 }
 
