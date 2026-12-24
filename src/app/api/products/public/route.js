@@ -49,7 +49,7 @@ export async function GET(req) {
       ...(category ? { category } : {}),
       AND: [
         ...(base.AND || []),
-        ...(type ? [{ type }] : []),
+        ...(type ? [type.includes(",") ? { type: { in: type.split(",").filter(Boolean).slice(0, 10) } } : { type }] : []),
         ...(withHidden ? [{ OR: [{ isActive: true }, { id: { in: blockedIds } }] }] : []),
       ],
       ...(q

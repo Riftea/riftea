@@ -3,7 +3,7 @@
 // Sin imagen, arma una tapa con el título y colores estables.
 import { typeInfo, categoryLabel, coverGradient, ageInfo, kindLabel } from "@/lib/product-catalog";
 
-export default function ProductCover({ product, className = "", showBadge = true }) {
+export default function ProductCover({ product, className = "", showBadge = true, showAge = true }) {
   const info = typeInfo(product?.type);
   const isBook = info.shape === "book";
   const title = product?.title || "";
@@ -41,7 +41,7 @@ export default function ProductCover({ product, className = "", showBadge = true
           {info.icon} {kindLabel(product)}
         </span>
       )}
-      {product?.ageRange && (
+      {showAge && product?.ageRange && (
         <span className="absolute bottom-2 right-2 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-slate-900">
           {ageInfo(product.ageRange)?.short || product.ageRange}
         </span>

@@ -43,6 +43,20 @@ function MarketplaceContent() {
 
   // UI state
   const [q, setQ] = useState(qParam);
+  const [showFilters, setShowFilters] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [menuFor, setMenuFor] = useState(null);
+  // Cerrar menús al tocar afuera
+  useEffect(() => {
+    if (!menuFor && !moreOpen) return;
+    const close = (e) => {
+      if (e.target.closest?.("[data-menu]")) return;
+      setMenuFor(null);
+      setMoreOpen(false);
+    };
+    document.addEventListener("click", close);
+    return () => document.removeEventListener("click", close);
+  }, [menuFor, moreOpen]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [items, setItems] = useState([]);
@@ -215,27 +229,35 @@ function MarketplaceContent() {
   const sortLabel = SORTS.find((x) => x.value === sortParam)?.label || SORTS[0].label;
   // El tipo se ve en la fila de chips y la categoría en su menú: acá solo la búsqueda
   const activeFilters = [qParam && { key: "q", label: `“${qParam}”` }].filter(Boolean);
-  // Tipos en chips (los más vendidos primero)
-  const TYPE_CHIPS = [{ value: "", label: "Todo", icon: "✨" }, ...["GAME", "KIDS_BOOK", "EBOOK", "PDF_COURSE", "PHOTO", "VIDEO_COURSE", "TEMPLATE", "AUDIO", "FILE"]
+  // Pestañas de tipo: Libros junta ebooks, libros infantiles y cursos en PDF
+  const TABS = [
+    { value: "", label: "Todo" },
+    { value: "GAME", label: "Juegos" },
+    { value: "EBOOK,KIDS_BOOK,PDF_COURSE", label: "Libros" },
+  ];
+  const MORE = ["PHOTO", "VIDEO_COURSE", "TEMPLATE", "AUDIO", "FILE"]
     .map((v) => PRODUCT_TYPES.find((t) => t.value === v))
     .filter(Boolean)
-    .map((t) => ({ value: t.value, label: t.value === "GAME" ? "Juegos" : t.short, icon: t.icon }))];
+    .map((t) => ({ value: t.value, label: t.short, icon: t.icon }));
+  const moreActive = MORE.some((m) => m.value === typeParam);
 
   return (
     <div className="min-h-screen bg-app app-glow text-fg">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-10">
-        {/* Encabezado */}
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3 sm:gap-5">
-          <div>
-            <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">Contenido digital</h1>
-            <p className="mt-1.5 hidden sm:block text-muted max-w-xl">
-              Cursos, libros, juegos, actividades y más. Lo comprás una vez y es tuyo para siempre.
-            </p>
-          </div>
+        {/* Encabezado: título + cantidad */}
+        <div className="flex items-end justify-between gap-3">
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Marketplace</h1>
+          {!loading && !error && (
+            <span className="pb-1 text-sm text-muted">
+              {pagination?.total ?? items.length} {(pagination?.total ?? items.length) === 1 ? "producto" : "productos"}
+            </span>
+          )}
+        </div>
 
-          {/* Buscador */}
+        {/* Buscador + botón de filtros */}
+        <div className="mt-4 flex items-center gap-2">
           <form
-            className="w-full lg:w-[420px] flex items-center gap-2 rounded-2xl bg-card ring-1 ring-line px-3 py-2 shadow-sm focus-within:ring-2 focus-within:ring-orange-500/40"
+            className="flex flex-1 items-center gap-2 rounded-2xl bg-card ring-1 ring-line px-4 py-3 focus-within:ring-2 focus-within:ring-orange-500/40"
             onSubmit={(e) => {
               e.preventDefault();
               goTo({ q, page: 1 });
@@ -245,14 +267,26 @@ function MarketplaceContent() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Buscar cursos, libros, plantillas…"
-              className="flex-1 min-w-0 bg-transparent py-1.5 outline-none placeholder:text-subtle"
+              placeholder="Buscar contenido"
+              enterKeyHint="search"
+              className="flex-1 min-w-0 bg-transparent outline-none placeholder:text-subtle"
               aria-label="Buscar"
             />
-            <button type="submit" className="shrink-0 rounded-xl bg-orange-500 hover:bg-orange-600 px-4 py-1.5 text-sm font-semibold text-white">
-              Buscar
-            </button>
           </form>
+          <button
+            type="button"
+            onClick={() => setShowFilters((v) => !v)}
+            aria-label="Filtros"
+            aria-expanded={showFilters}
+            className={`relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl ring-1 transition ${showFilters ? "bg-fg text-app ring-fg" : "bg-card text-fg ring-line hover:bg-hover"}`}
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+              <circle cx="16" cy="7" r="2" />
+              <circle cx="10" cy="17" r="2" />
+            </svg>
+            {(catParam || sortParam) && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-orange-500" />}
+          </button>
         </div>
 
         {/* Aviso de pago */}
@@ -276,90 +310,95 @@ function MarketplaceContent() {
           </div>
         )}
 
-        {/* Tipos: chips que se deslizan */}
-        <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mt-7 sm:flex-wrap sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {TYPE_CHIPS.map((t) => {
+        {/* Pestañas: Todo · Juegos · Libros · Más */}
+        <div className="mt-4 flex items-center gap-6 border-b border-line">
+          {TABS.map((t) => {
             const on = (typeParam || "") === t.value;
             return (
               <button
                 key={t.value || "all"}
                 onClick={() => goTo({ type: t.value, category: "", page: 1 })}
-                className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${
-                  on ? "bg-fg text-app ring-fg" : "bg-card text-fg ring-line hover:bg-hover"
-                }`}
+                className={`-mb-px border-b-2 pb-2.5 text-[17px] font-semibold transition ${on ? "border-orange-500 text-orange-600 dark:text-orange-400" : "border-transparent text-fg/80 hover:text-fg"}`}
               >
-                <span className="mr-1">{t.icon}</span>
                 {t.label}
               </button>
             );
           })}
+          <div className="relative -mb-px" data-menu>
+            <button
+              type="button"
+              onClick={() => setMoreOpen((v) => !v)}
+              className={`flex items-center gap-1 border-b-2 pb-2.5 text-[17px] font-semibold transition ${moreActive ? "border-orange-500 text-orange-600 dark:text-orange-400" : "border-transparent text-fg/80 hover:text-fg"}`}
+            >
+              {moreActive ? MORE.find((m) => m.value === typeParam)?.label : "Más"}
+              <Icon name="chevronDown" className={`w-4 h-4 transition ${moreOpen ? "rotate-180" : ""}`} />
+            </button>
+            {moreOpen && (
+              <div className="absolute left-0 z-30 mt-2 w-48 overflow-hidden rounded-xl bg-card py-1 shadow-xl ring-1 ring-line" onClick={() => setMoreOpen(false)}>
+                {MORE.map((m) => (
+                  <button key={m.value} onClick={() => goTo({ type: m.value, category: "", page: 1 })} className={`flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-hover ${typeParam === m.value ? "font-bold text-orange-600 dark:text-orange-400" : "text-fg"}`}>
+                    <span>{m.icon}</span> {m.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Categoría + orden + cantidad, en una sola fila */}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Dropdown
-            icon="list"
-            label={catLabel || (typeParam === "GAME" ? "Tipo de juego" : typeParam === "PHOTO" ? "Tipo de imágenes" : "Categoría")}
-            active={!!catParam}
-            wide
-            options={[{ value: "", label: "Todas las categorías", icon: "✨" }, ...categoriesFor(typeParam).map((c) => ({ ...c, icon: CAT_ICONS[c.value] || "•" }))]}
-            value={catParam}
-            onPick={(v) => goTo({ category: v, page: 1 })}
-          />
-          <Dropdown
-            icon="swap"
-            label={sortLabel}
-            active={!!sortParam}
-            align="right"
-            options={SORTS}
-            value={sortParam}
-            onPick={(v) => goTo({ sort: v, page: 1 })}
-          />
+        {/* Filtros (se abren con el botón) */}
+        {showFilters && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-card p-3 ring-1 ring-line">
+            <Dropdown
+              icon="list"
+              label={catLabel || (typeParam === "GAME" ? "Tipo de juego" : typeParam === "PHOTO" ? "Tipo de imágenes" : "Categoría")}
+              active={!!catParam}
+              wide
+              options={[{ value: "", label: "Todas las categorías", icon: "✨" }, ...categoriesFor(typeParam.includes(",") ? "" : typeParam).map((c) => ({ ...c, icon: CAT_ICONS[c.value] || "•" }))]}
+              value={catParam}
+              onPick={(v) => goTo({ category: v, page: 1 })}
+            />
+            <Dropdown icon="swap" label={sortLabel} active={!!sortParam} align="right" options={SORTS} value={sortParam} onPick={(v) => goTo({ sort: v, page: 1 })} />
+            {(catParam || sortParam || qParam) && (
+              <button
+                onClick={() => {
+                  setQ("");
+                  goTo({ category: "", q: "", sort: "", page: 1 });
+                }}
+                className="text-sm text-muted hover:text-fg hover:underline"
+              >
+                Limpiar
+              </button>
+            )}
+            {isSuper && (
+              <Link href="/admin/orden-marketplace" className="ml-auto rounded-full border border-line px-3 py-1.5 text-sm font-semibold hover:bg-hover">
+                📌 Ordenar
+              </Link>
+            )}
+          </div>
+        )}
 
-          {activeFilters.map((f) => (
-            <button
-              key={f.key}
-              onClick={() => {
-                if (f.key === "q") setQ("");
-                goTo({ [f.key]: "", page: 1 });
-              }}
-              className="inline-flex items-center gap-1 rounded-full bg-orange-500/10 px-3 py-1.5 text-sm font-medium text-orange-700 dark:text-orange-300 hover:bg-orange-500/20"
-              title="Quitar filtro"
-            >
-              {f.label} <Icon name="close" className="w-3.5 h-3.5" />
-            </button>
-          ))}
-          {activeFilters.length > 1 && (
+        {qParam && (
+          <div className="mt-3 flex items-center gap-2 text-sm text-muted">
+            Resultados para <b className="text-fg">“{qParam}”</b>
             <button
               onClick={() => {
                 setQ("");
-                goTo({ category: "", type: "", q: "", sort: "", page: 1 });
+                goTo({ q: "", page: 1 });
               }}
-              className="text-sm text-muted hover:text-fg underline-offset-2 hover:underline"
+              className="text-orange-600 hover:underline dark:text-orange-400"
             >
-              Limpiar todo
+              Quitar
             </button>
-          )}
-
-          {isSuper && (
-            <Link href="/admin/orden-marketplace" title="Ordenar el marketplace" className="ml-auto grid h-9 w-9 place-items-center rounded-full border border-line bg-card text-sm hover:bg-hover">
-              📌
-            </Link>
-          )}
-          {!loading && !error && (
-            <span className={`${isSuper ? "" : "ml-auto "}text-sm text-subtle`}>
-              {pagination?.total ?? items.length} {(pagination?.total ?? items.length) === 1 ? "producto" : "productos"}
-            </span>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Grid de productos */}
         <section className="mt-6">
           {loading ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
               {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="rounded-2xl bg-card ring-1 ring-line p-3 animate-pulse">
-                  <div className="aspect-[2/3] rounded-xl bg-hover" />
+                <div key={i} className="animate-pulse">
+                  <div className="aspect-[2/3] rounded-2xl bg-hover" />
                   <div className="mt-3 h-4 w-4/5 rounded bg-hover" />
                   <div className="mt-2 h-4 w-1/3 rounded bg-hover" />
                 </div>
@@ -386,114 +425,87 @@ function MarketplaceContent() {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-7 sm:gap-x-6">
               {items.map((p) => {
                 const inCart = cart.some((c) => c.id === p.id);
                 const mine = session?.user?.id && p.sellerId === session.user.id;
                 const tk = ticketsFor(p.priceCents);
                 return (
-                  <article
-                    key={p.id}
-                    className="group flex flex-col rounded-2xl bg-card ring-1 ring-line p-3 transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-black/5 dark:hover:shadow-black/40 hover:ring-fg/15"
-                  >
-                    <Link href={`/marketplace/${p.id}`} className="relative block">
-                      <ProductCover product={p} />
+                  <article key={p.id} className="group relative flex flex-col">
+                    <Link href={`/marketplace/${p.id}`} className="relative block transition duration-200 group-hover:-translate-y-1">
+                      <ProductCover product={p} showBadge={false} showAge={false} className="!rounded-2xl" />
                       {p.isActive === false ? (
-                        <span className="absolute bottom-2 left-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white shadow">
-                          ⛔ Bloqueado
-                        </span>
+                        <span className="absolute bottom-2 left-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white shadow">⛔ Bloqueado</span>
                       ) : p.isPrivate ? (
-                        <span className="absolute bottom-2 left-2 rounded-full bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold text-white shadow">
-                          🔗 Oculto
-                        </span>
+                        <span className="absolute bottom-2 left-2 rounded-full bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold text-white shadow">🔗 Oculto</span>
                       ) : null}
                       {owned.has(p.id) && (
-                        <span className="absolute top-2 left-2 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white shadow">
-                          ✓ Ya lo tenés
-                        </span>
+                        <span className="absolute top-2 left-2 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white shadow">✓ Ya lo tenés</span>
                       )}
                     </Link>
 
-                    <Link href={`/marketplace/${p.id}`} className="mt-3 flex-1">
-                      <div className="text-[11px] font-medium uppercase tracking-wide text-subtle">{kindLabel(p)}</div>
-                      {isSuper && p.createdAt && (
-                        <div className="text-[10px] text-subtle" title={p.updatedAt ? `Actualizado: ${new Date(p.updatedAt).toLocaleString("es-AR")}` : undefined}>
-                          🗓 {new Date(p.createdAt).toLocaleDateString("es-AR")}
-                          {p.updatedAt && new Date(p.updatedAt) - new Date(p.createdAt) > 60000 ? ` · act. ${new Date(p.updatedAt).toLocaleDateString("es-AR")}` : ""}
-                        </div>
-                      )}
-                      <h3 className="mt-0.5 text-[15px] font-semibold leading-snug line-clamp-2 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
-                        {p.title}
-                      </h3>
-                    </Link>
-                    {p.seller && (
-                      <Link href={`/tienda/${p.seller.id}`} className="mt-1 text-xs text-muted hover:text-orange-600 dark:hover:text-orange-400 truncate">
-                        por {p.seller.name}
-                        {p.seller.verified && <VerifiedBadge compact className="ml-1 h-3.5 w-3.5 text-[8px]" />}
+                    <div className="mt-2.5 flex items-start gap-1">
+                      <Link href={`/marketplace/${p.id}`} className="min-w-0 flex-1">
+                        <h3 className="truncate text-[17px] font-semibold leading-snug group-hover:text-orange-600 dark:group-hover:text-orange-400">{p.title}</h3>
+                        <div className="text-xl font-extrabold tabular-nums">{formatARS(p.priceCents)}</div>
                       </Link>
-                    )}
-
-                    {p.rating?.avg != null && (
-                      <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-300">
-                        ★ {p.rating.avg.toFixed(1)} <span className="font-normal text-muted">({p.rating.count})</span>
-                      </div>
-                    )}
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                      <span className="text-lg font-bold tabular-nums">{formatARS(p.priceCents)}</span>
-
+                      <button
+                        type="button"
+                        data-menu
+                        onClick={() => setMenuFor((v) => (v === p.id ? null : p.id))}
+                        aria-label="Más opciones"
+                        className="-mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-xl leading-none text-muted hover:bg-hover hover:text-fg"
+                      >
+                        ⋮
+                      </button>
                     </div>
 
-                    <div className="mt-3 flex items-center gap-2">
-                      {mine ? (
-                        <Link
-                          href={`/ventas/publicar?id=${p.id}`}
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-hover hover:bg-black/10 dark:hover:bg-white/10 px-3 py-2 text-sm font-semibold"
-                        >
-                          <Icon name="edit" className="w-4 h-4" /> Editar
-                        </Link>
-                      ) : owned.has(p.id) ? (
-                        <>
-                          <Link
-                            href="/mis-compras"
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3 py-2 text-sm font-semibold text-white"
-                          >
+                    {menuFor === p.id && (
+                      <div data-menu className="absolute right-0 top-full z-30 -mt-2 w-56 overflow-hidden rounded-xl bg-card py-1 text-sm shadow-xl ring-1 ring-line">
+                        {mine ? (
+                          <Link href={`/ventas/publicar?id=${p.id}`} className="flex items-center gap-2 px-4 py-2.5 hover:bg-hover">
+                            <Icon name="edit" className="w-4 h-4" /> Editar
+                          </Link>
+                        ) : owned.has(p.id) ? (
+                          <Link href="/mis-compras" className="flex items-center gap-2 px-4 py-2.5 hover:bg-hover">
                             <Icon name="download" className="w-4 h-4" /> Descargar
                           </Link>
-                        </>
-                      ) : (
-                        <button
-                          onClick={() => addToCart(p)}
-                          className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
-                            inCart
-                              ? "bg-orange-500/15 text-orange-700 dark:text-orange-300 hover:bg-orange-500/25"
-                              : "bg-orange-500 hover:bg-orange-600 text-white shadow-sm shadow-orange-500/20"
-                          }`}
-                        >
-                          <Icon name={inCart ? "check" : "cart"} className="w-4 h-4" />
-                          {inCart ? "En el carrito" : "Agregar"}
-                        </button>
-                      )}
-                      {isSuper &&
-                        (confirmDel === p.id ? (
-                          <span className="flex items-center gap-1">
-                            <button onClick={() => superDeleteProduct(p)} className="rounded-lg bg-red-600 px-2 py-1.5 text-xs font-bold text-white">
-                              Sí
-                            </button>
-                            <button onClick={() => setConfirmDel(null)} className="rounded-lg border border-line px-2 py-1.5 text-xs">
-                              No
-                            </button>
-                          </span>
                         ) : (
                           <button
-                            onClick={() => setConfirmDel(p.id)}
-                            title="Eliminar (solo superadmin)"
-                            aria-label="Eliminar producto"
-                            className="rounded-xl px-2.5 py-2 text-subtle hover:text-red-500 hover:bg-red-500/10"
+                            onClick={() => {
+                              addToCart(p);
+                              setMenuFor(null);
+                            }}
+                            className="flex w-full items-center gap-2 px-4 py-2.5 text-left hover:bg-hover"
                           >
-                            <Icon name="trash" className="w-4 h-4" />
+                            <Icon name={inCart ? "check" : "cart"} className="w-4 h-4" /> {inCart ? "Ya está en el carrito" : "Agregar al carrito"}
                           </button>
-                        ))}
-                    </div>
+                        )}
+                        {p.seller && (
+                          <Link href={`/tienda/${p.seller.id}`} className="flex items-center gap-2 px-4 py-2.5 hover:bg-hover">
+                            <Icon name="user" className="w-4 h-4" /> Más de {p.seller.name}
+                          </Link>
+                        )}
+                        {isSuper && p.createdAt && (
+                          <div className="border-t border-line px-4 py-2 text-xs text-muted">
+                            🗓 Subido {new Date(p.createdAt).toLocaleDateString("es-AR")}
+                            {p.updatedAt && new Date(p.updatedAt) - new Date(p.createdAt) > 60000 ? ` · act. ${new Date(p.updatedAt).toLocaleDateString("es-AR")}` : ""}
+                          </div>
+                        )}
+                        {isSuper &&
+                          (confirmDel === p.id ? (
+                            <div className="flex items-center gap-2 border-t border-line px-4 py-2">
+                              <span className="flex-1 text-xs">¿Eliminar?</span>
+                              <button onClick={() => superDeleteProduct(p)} className="rounded-lg bg-red-600 px-2.5 py-1 text-xs font-bold text-white">Sí</button>
+                              <button onClick={() => setConfirmDel(null)} className="rounded-lg border border-line px-2.5 py-1 text-xs">No</button>
+                            </div>
+                          ) : (
+                            <button onClick={() => setConfirmDel(p.id)} className="flex w-full items-center gap-2 border-t border-line px-4 py-2.5 text-left text-red-600 hover:bg-hover dark:text-red-400">
+                              <Icon name="trash" className="w-4 h-4" /> Eliminar
+                            </button>
+                          ))}
+                      </div>
+                    )}
                   </article>
                 );
               })}
