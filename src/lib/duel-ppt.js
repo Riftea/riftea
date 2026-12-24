@@ -12,7 +12,7 @@ export const PPT = "ppt";
 export const PPT_GOAL = 3;
 export const PPT_PICK_MS = 10000;
 export const PPT_GRACE_MS = 1500;
-export const PPT_SHOW_MS = 4200;
+export const PPT_SHOW_MS = 3000;
 
 /** ¿Quién gana la ronda? "h", "g" o null si empatan. Una mano null = no eligió a tiempo. */
 export function roundWinner(h, g) {
