@@ -1300,9 +1300,9 @@ export default function SorteoPage() {
                   )}
                   <button
                     onClick={participateAction}
-                    className="mt-4 hidden w-full items-center justify-center gap-3 rounded-2xl bg-lime-400 py-4 text-2xl font-extrabold text-slate-950 shadow-sm transition hover:bg-lime-300 active:scale-[.99] lg:flex"
+                    className="mt-4 hidden w-full items-center justify-center gap-2 rounded-2xl bg-lime-400 py-3 text-xl font-extrabold text-slate-950 shadow-sm transition hover:bg-lime-300 active:scale-[.99] lg:flex"
                   >
-                    Participar <TicketIcon className="h-7 w-7 -rotate-12" />
+                    Participar <TicketIcon className="h-6 w-6 -rotate-12" />
                   </button>
                   {showRequiredCount ? (
                     <p className="mt-2 text-center text-xs text-muted">Requiere {minTicketsRequired} chance{minTicketsRequired > 1 ? "s" : ""}</p>
@@ -1684,7 +1684,7 @@ export default function SorteoPage() {
               <div className="bg-app/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
                 <button
                   onClick={participateAction}
-                  className="relative flex w-full items-center justify-center gap-3 rounded-2xl bg-lime-400 py-4 text-2xl font-extrabold text-slate-950 active:scale-[.99]"
+                  className="relative flex w-full items-center justify-center gap-2 rounded-2xl bg-lime-400 py-3 text-xl font-extrabold text-slate-950 active:scale-[.99]"
                   aria-label={
                     showRequiredCount
                       ? `Participar, requiere ${minTicketsRequired} chance${minTicketsRequired > 1 ? "s" : ""}`
@@ -1693,7 +1693,7 @@ export default function SorteoPage() {
                 >
                   <span>Participar</span>
                   <span className="inline-flex items-center">
-                    <TicketIcon className="-rotate-12 w-7 h-7" />
+                    <TicketIcon className="-rotate-12 w-6 h-6" />
                     {showRequiredCount && (
                       <span className="ml-1 font-extrabold">{minTicketsRequired}</span>
                     )}
@@ -1705,9 +1705,9 @@ export default function SorteoPage() {
               <div className="bg-app/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
                 <button
                   onClick={() => signIn(undefined, { callbackUrl: typeof window !== "undefined" ? window.location.href : `/sorteo/${id}` })}
-                  className="flex w-full items-center justify-center gap-3 rounded-2xl bg-lime-400 py-4 text-2xl font-extrabold text-slate-950"
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-lime-400 py-3 text-xl font-extrabold text-slate-950"
                 >
-                  Participar <TicketIcon className="h-7 w-7 -rotate-12" />
+                  Participar <TicketIcon className="h-6 w-6 -rotate-12" />
                 </button>
               </div>
             ) : null}
