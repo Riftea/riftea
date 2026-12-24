@@ -17,6 +17,9 @@ export const SHOOT_MS = 12000;
 export const SHOW_MS = 4500;
 export const READY_MS = 3500;
 export const WAIT_MS = 15 * 60 * 1000; // la invitación vence a los 15 minutos
+// Salas para invitados sin cuenta (Ludo Burbuja): el link dura 2 horas. La marca "open" la pone el servidor al crear.
+export const OPEN_WAIT_MS = 2 * 60 * 60 * 1000;
+export const inviteMs = (state) => (state?.open === true ? OPEN_WAIT_MS : WAIT_MS);
 // Abandono: cada celu "da señales" al consultar la partida. Si uno no da señales por un rato, se fue.
 export const SEEN_EVERY_MS = 2000; // cada cuánto se anota que sigue conectado
 export const AWAY_MS = 5000; // desde acá se le avisa al otro que se desconectó

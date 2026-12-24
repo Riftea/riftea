@@ -61,18 +61,21 @@ function Jugar() {
   const safeBack = back.startsWith("/") && !back.startsWith("//") ? back : "/mis-compras";
   const { data: session, status } = useSession();
   const router = useRouter();
+  // Invitado sin cuenta: si el link es de una sala para invitados, juega directo. "login" = esa sala pide cuenta.
+  const [needLogin, setNeedLogin] = useState(false);
+  const asGuest = status === "unauthenticated" && duelCode.length === 4 && !needLogin;
   // Sin sesión: a la ficha del juego (ahí puede comprarlo o iniciar sesión)
   useEffect(() => {
     // Muestra "Iniciá sesión para jugar"; si venía con un duelo, después de entrar vuelve a la partida
-    if (status === "unauthenticated") {
+    if (status === "unauthenticated" && !asGuest) {
       const next = duelCode.length === 4 ? `&next=${encodeURIComponent(`/jugar/${id}?duel=${duelCode}`)}` : "";
       router.replace(`/marketplace/${id}?login=1${next}`);
     }
-  }, [status, id, router, duelCode]);
+  }, [status, id, router, duelCode, asGuest]);
   const userId = session?.user?.id || null;
   const frameRef = useRef(null);
   const wrapRef = useRef(null);
-  const [game, setGame] = useState(null); // { title, html }
+  const [game, setGame] = useState(null); // { title, html, guest }
   const [packToast, setPackToast] = useState(false); // "🎁 Ganaste un sobre"
   const [err, setErr] = useState("");
   const [played, setPlayed] = useState(false); // ya jugó: habilita calificar
@@ -81,14 +84,14 @@ function Jugar() {
   const [offSaved, setOffSaved] = useState(null); // null = guardando, true/false
   // Al abrir el juego con internet queda guardado en el celu para jugarlo sin conexión
   useEffect(() => {
-    if (!game || !userId) return;
+    if (!game || !userId || game.guest) return; // al invitado no le queda copia
     saveOfflineGame({ userId, productId: id, title: game.title, html: game.html }).then(setOffSaved);
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, [game, userId, id]);
   const [rateKey, setRateKey] = useState(0);
   const playedRef = useRef(false);
   const markPlayed = () => {
-    if (playedRef.current) return;
+    if (playedRef.current || !userId) return;
     playedRef.current = true;
     fetch(`/api/products/${id}/engagement`, {
       method: "POST",
@@ -110,15 +113,16 @@ function Jugar() {
     return () => clearTimeout(t);
   }, [game]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const saveKey = userId ? `juego:${userId}:${id}` : null;
+  const saveKey = userId ? `juego:${userId}:${id}` : asGuest ? `juego:invitado:${id}` : null;
 
   useEffect(() => {
-    if (status !== "authenticated") return;
+    if (status !== "authenticated" && !asGuest) return;
     let alive = true;
     (async () => {
       try {
         const r = await fetch(`/api/play/${id}${duelCode.length === 4 ? `?duel=${duelCode}` : ""}`, { cache: "no-store" });
         const j = await r.json().catch(() => ({}));
+        if (asGuest && r.status === 401) return alive ? setNeedLogin(true) : undefined; // esta sala pide cuenta
         if (r.status === 401 || r.status === 403) {
           router.replace(`/marketplace/${id}`); // no lo tiene: a la ficha para comprarlo
           return;
@@ -131,7 +135,7 @@ function Jugar() {
           if (!f.ok) throw new Error("No se pudo abrir el juego");
           html = await f.text();
         }
-        if (alive) setGame({ title: j.title, html });
+        if (alive) setGame({ title: j.title, html, guest: !!j.duelGuest });
       } catch (e) {
         if (alive) setErr(e.message);
       }
@@ -139,7 +143,7 @@ function Jugar() {
     return () => {
       alive = false;
     };
-  }, [id, status, router, duelCode]);
+  }, [id, status, router, duelCode, asGuest]);
 
   // Guardar lo que manda el juego
   useEffect(() => {
@@ -195,7 +199,7 @@ function Jugar() {
       }
       let url = "/api/duel";
       let init = { method: "POST", headers: { "Content-Type": "application/json" } };
-      if (d.op === "create") init.body = JSON.stringify({ action: "create", productId: id, game: ["ppt", "pio"].includes(d.game) ? d.game : undefined });
+      if (d.op === "create") init.body = JSON.stringify({ action: "create", productId: id, game: ["ppt", "pio"].includes(d.game) ? d.game : undefined, guests: d.guests === true });
       else if (d.op === "join") init.body = JSON.stringify({ action: "join", code: String(d.code || "") });
       else if (d.op === "mine") init.body = JSON.stringify({ action: "mine", productId: id });
       else if (!mid) return reply({ ok: false, error: "Falta la partida" });
@@ -308,7 +312,7 @@ function Jugar() {
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   };
 
-  if (status === "unauthenticated") {
+  if (status === "unauthenticated" && !asGuest) {
     return (
       <div className="min-h-screen bg-app pt-28 px-4 text-center text-fg">
         <p className="mb-4">Iniciá sesión para jugar.</p>
@@ -327,11 +331,11 @@ function Jugar() {
         </div>
       )}
       <div className="flex items-center gap-2 px-3 py-2 bg-black/30">
-        <Link href={safeBack} className="h-9 rounded-lg bg-white/10 px-3 text-sm font-semibold leading-9 hover:bg-white/20">‹ Volver</Link>
+        <Link href={userId ? safeBack : "/"} className="h-9 rounded-lg bg-white/10 px-3 text-sm font-semibold leading-9 hover:bg-white/20">‹ Volver</Link>
         <div className="min-w-0 flex-1 truncate text-sm font-semibold">🎮 {game?.title || "Cargando…"}</div>
-        <button onClick={() => setOffOpen((v) => !v)} disabled={!game} className="h-9 rounded-lg bg-white/10 px-3 text-sm font-semibold hover:bg-white/20 disabled:opacity-40" title="Jugar sin conexión">
+        {!game?.guest && <button onClick={() => setOffOpen((v) => !v)} disabled={!game} className="h-9 rounded-lg bg-white/10 px-3 text-sm font-semibold hover:bg-white/20 disabled:opacity-40" title="Jugar sin conexión">
           📲 <span className="hidden sm:inline">Sin conexión</span>
-        </button>
+        </button>}
         {played && (
           <button onClick={() => { setRateOpen((v) => !v); setOffOpen(false); }} className="h-9 rounded-lg bg-amber-400 px-3 text-sm font-bold text-zinc-900 hover:bg-amber-300">
             ⭐ <span className="hidden sm:inline">Calificar</span>
@@ -339,7 +343,7 @@ function Jugar() {
         )}
         <button onClick={fullscreen} className="h-9 w-9 rounded-lg bg-white/10 hover:bg-white/20" title="Pantalla completa" aria-label="Pantalla completa">⛶</button>
       </div>
-      {offOpen && (
+      {offOpen && !game?.guest && (
         <div className="absolute right-3 top-14 z-10 w-80 rounded-2xl bg-card p-4 text-fg shadow-2xl ring-1 ring-line space-y-3 text-sm">
           <div className="font-bold">📲 Jugar sin conexión</div>
           {offSaved === false ? (

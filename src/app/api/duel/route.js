@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 // POST /api/duel
 //   { action: "create", productId, game? } → crea una partida (solo quien tiene el juego) y devuelve el código
 //                                     game: "ppt" = Piedra, Papel o Tiketito; "pio" = Pío Pop; sin game = penales
+//                                     guests: true = los invitados entran con el link sin tener cuenta (2 horas)
 //   { action: "join", code }        → un amigo con cuenta en Riftea se une con el código (o el anfitrión vuelve)
 //   { action: "mine", productId }   → la partida en curso de este jugador, para volver a entrar
 import { NextResponse } from "next/server";
@@ -10,7 +11,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { ACCESS_STATUSES } from "@/lib/purchase-access";
-import { newState, WAIT_MS, HOST_AWAY_MS } from "@/lib/duel";
+import { newState, WAIT_MS, inviteMs, HOST_AWAY_MS } from "@/lib/duel";
 import { PPT } from "@/lib/duel-ppt";
 import { PIO } from "@/lib/duel-pio";
 
@@ -45,10 +46,10 @@ export async function POST(req) {
     for (let i = 0; i < 10; i++) {
       try {
         const m = await prisma.duelMatch.create({
-          data: { code: makeCode(), productId, hostId: userId, status: "waiting", state: newState([PPT, PIO].includes(body.game) ? body.game : null) },
+          data: { code: makeCode(), productId, hostId: userId, status: "waiting", state: { ...newState([PPT, PIO].includes(body.game) ? body.game : null), ...(body.guests === true ? { open: true } : {}) } },
           select: { id: true, code: true },
         });
-        return NextResponse.json({ ok: true, id: m.id, code: m.code });
+        return NextResponse.json({ ok: true, id: m.id, code: m.code, guests: body.guests === true });
       } catch (e) {
         if (e?.code !== "P2002") throw e; // código repetido: probar otro
       }
@@ -68,7 +69,7 @@ export async function POST(req) {
     }
     if (m.guestId === userId && m.status !== "waiting") return NextResponse.json({ ok: true, id: m.id }); // volvió a entrar
     if (m.status !== "waiting") return bad("Esa partida ya empezó o terminó");
-    if (now - new Date(m.createdAt).getTime() > WAIT_MS) {
+    if (now - new Date(m.createdAt).getTime() > inviteMs(m.state)) {
       await prisma.duelMatch.update({ where: { id: m.id }, data: { status: "cancelled" } });
       return bad("Ese código ya venció, pedile uno nuevo");
     }

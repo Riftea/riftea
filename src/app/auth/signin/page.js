@@ -111,6 +111,16 @@ function SignInContent() {
   const { status } = useSession();
   const target = safeTarget(sp.get("callbackUrl"));
   const error = sp.get("error");
+  // Google puede tardar unos segundos en abrir: se avisa, así no parece que el botón no anda
+  const [opening, setOpening] = useState(false);
+  const google = async () => {
+    setOpening(true);
+    try {
+      await signIn("google", { callbackUrl: target });
+    } finally {
+      setTimeout(() => setOpening(false), 8000);
+    }
+  };
 
   // Ya con sesión: directo a donde iba
   useEffect(() => {
@@ -136,10 +146,11 @@ function SignInContent() {
 
       <div className="space-y-3">
         <button
-          onClick={() => signIn("google", { callbackUrl: target })}
-          className="w-full rounded-xl border border-line bg-card hover:bg-hover text-fg px-4 py-2.5 transition"
+          onClick={google}
+          disabled={opening}
+          className="w-full disabled:opacity-70 rounded-xl border border-line bg-card hover:bg-hover text-fg px-4 py-2.5 transition"
         >
-          Continuar con Google
+          {opening ? "Abriendo Google…" : "Continuar con Google"}
         </button>
         <EmailCode target={target} />
       </div>
