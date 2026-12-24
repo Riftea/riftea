@@ -2,7 +2,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // GET  /api/duel/:id → cómo está la partida (el juego lo pregunta cada medio segundo)
 // POST /api/duel/:id
-//   { action: "pick", zone: 0..2 }          → el arquero elige dónde tirarse
+//   { action: "pick", zone: 0..2 }          → el arquero elige dónde tirarse (en Piedra, Papel o Tiketito: la mano)
 //   { action: "shot", x, y, c, b, v }       → el que patea manda su tiro; el servidor decide el resultado
 //   { action: "look", k, s, u, n }        → camiseta, pelota, número y nombre que eligió en el juego (solo estética)
 //   { action: "cancel" }                    → salir de la partida (si ya empezó, pierde el que se va)
@@ -12,6 +12,7 @@ import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { grantPack } from "@/lib/stickers.server";
 import { advance, view, cleanShot, finalPoint, resolvePenalty, PICK_MS, PICK_GRACE_MS, SEEN_EVERY_MS, ABANDON_MS, NOSHOW_MS, bothIn } from "@/lib/duel";
+import { PPT, pptPick, pptScore, pptFairWin } from "@/lib/duel-ppt";
 
 const bad = (error, status = 400) => NextResponse.json({ ok: false, error }, { status });
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -35,6 +36,12 @@ async function save(m, state, extra = {}) {
   return r.count ? { ...m, ...extra, state, version: m.version + 1 } : null;
 }
 
+// Cómo se nombra el juego en los avisos
+const labels = (m) =>
+  m.state?.kind === PPT
+    ? { game: "Piedra, Papel o Tiketito", duel: "duelo" }
+    : { game: "Pateador de Barrio", duel: "duelo de penales" };
+
 async function names(m) {
   const us = await prisma.user.findMany({ where: { id: { in: [m.hostId, m.guestId].filter(Boolean) } }, select: { id: true, name: true } });
   const by = Object.fromEntries(us.map((u) => [u.id, first(u.name)]));
@@ -50,24 +57,27 @@ async function finish(m, winner, forfeit = false) {
   const nm = await names(m);
   const wName = winner === "h" ? nm.h : nm.g;
   const lName = winner === "h" ? nm.g : nm.h;
+  const ppt = m.state?.kind === PPT;
   const sc = m.state?.rounds ? m.state.rounds : [];
-  const goals = (side) => sc.filter((r) => r.s === side && r.res === "goal").length;
+  const goals = (side) => (ppt ? pptScore(sc)[side] : sc.filter((r) => r.s === side && r.res === "goal").length);
   const res = winner === "h" ? `${goals("h")} a ${goals("g")}` : `${goals("g")} a ${goals("h")}`;
+  const { game, duel } = labels(m);
   try {
     await prisma.notification.createMany({
       data: forfeit
         ? [
-            { userId: winnerId, type: "SYSTEM_ALERT", subtype: "DUEL_WON", title: "Ganaste el duelo por abandono", message: `${lName} dejó la partida de Pateador de Barrio. Armá otra y pasale el código a quien quieras.` },
-            { userId: loserId, type: "SYSTEM_ALERT", subtype: "DUEL_LOST", title: "Dejaste el duelo de penales", message: `Saliste de la partida y ganó ${wName}. ¡Pedile la revancha!` },
+            { userId: winnerId, type: "SYSTEM_ALERT", subtype: "DUEL_WON", title: "Ganaste el duelo por abandono", message: `${lName} dejó la partida de ${game}. Armá otra y pasale el código a quien quieras.` },
+            { userId: loserId, type: "SYSTEM_ALERT", subtype: "DUEL_LOST", title: `Dejaste el ${duel}`, message: `Saliste de la partida y ganó ${wName}. ¡Pedile la revancha!` },
           ]
         : [
-            { userId: winnerId, type: "SYSTEM_ALERT", subtype: "DUEL_WON", title: "¡Ganaste el duelo de penales!", message: `Le ganaste ${res} a ${lName} en Pateador de Barrio.` },
-            { userId: loserId, type: "SYSTEM_ALERT", subtype: "DUEL_LOST", title: "Perdiste el duelo de penales", message: `${wName} te ganó ${res} en Pateador de Barrio. ¡Pedile la revancha!` },
+            { userId: winnerId, type: "SYSTEM_ALERT", subtype: "DUEL_WON", title: `¡Ganaste el ${duel}!`, message: `Le ganaste ${res} a ${lName} en ${game}.` },
+            { userId: loserId, type: "SYSTEM_ALERT", subtype: "DUEL_LOST", title: `Perdiste el ${duel}`, message: `${wName} te ganó ${res} en ${game}. ¡Pedile la revancha!` },
           ],
     });
   } catch {}
   // Premio: un sobre de figuritas al ganador (no si ganó porque el otro se fue: eso se podría hacer a propósito)
-  if (!forfeit) await grantPack(winnerId, "duel", `duel:${m.id}`, { reason: `Ganaste el duelo ${res}` }).catch(() => {});
+  const played = !ppt || pptFairWin(sc, winner);
+  if (!forfeit && played) await grantPack(winnerId, "duel", `duel:${m.id}`, { reason: `Ganaste el duelo ${res}` }).catch(() => {});
 }
 
 // Uno de los dos nunca entró: se cancela sin ganador y se avisa a los dos
@@ -77,11 +87,12 @@ async function noShow(m, present) {
   const presentId = present === "h" ? m.hostId : m.guestId;
   const absentName = present === "h" ? nm.g : nm.h;
   const presentName = present === "h" ? nm.h : nm.g;
+  const { game, duel } = labels(m);
   try {
     await prisma.notification.createMany({
       data: [
-        presentId && { userId: presentId, type: "SYSTEM_ALERT", subtype: "DUEL_CANCELLED", title: "Se canceló el duelo de penales", message: `${absentName} no entró a tiempo a Pateador de Barrio. Armá otra partida cuando quieras.` },
-        absentId && { userId: absentId, type: "SYSTEM_ALERT", subtype: "DUEL_CANCELLED", title: "Te perdiste el duelo de penales", message: `${presentName} te esperó pero no entraste a tiempo. ¡Desafialo de nuevo!` },
+        presentId && { userId: presentId, type: "SYSTEM_ALERT", subtype: "DUEL_CANCELLED", title: `Se canceló el ${duel}`, message: `${absentName} no entró a tiempo a ${game}. Armá otra partida cuando quieras.` },
+        absentId && { userId: absentId, type: "SYSTEM_ALERT", subtype: "DUEL_CANCELLED", title: `Te perdiste el ${duel}`, message: `${presentName} te esperó pero no entraste a tiempo. ¡Desafialo de nuevo!` },
       ].filter(Boolean),
     });
   } catch {}
@@ -180,7 +191,7 @@ export async function POST(req, { params }) {
         for (let k = 0; k < 10 && !created; k++) {
           try {
             created = await prisma.duelMatch.create({
-              data: { code: makeCode(), productId: m.productId, hostId: m.hostId, guestId: m.guestId, status: "playing", state: { phase: "ready", phaseAt: Date.now(), round: 0, zone: null, rounds: [], look: m.state?.look || {} } },
+              data: { code: makeCode(), productId: m.productId, hostId: m.hostId, guestId: m.guestId, status: "playing", state: { ...(m.state?.kind ? { kind: m.state.kind } : {}), phase: "ready", phaseAt: Date.now(), round: 0, zone: null, rounds: [], look: m.state?.look || {} } },
               select: { id: true },
             });
           } catch (e) {
@@ -233,6 +244,16 @@ async function act(m0, me, body) {
   let m = await catchUp(m0);
   if (m.status !== "playing") return NextResponse.json(view(m, me, await names(m)));
   const st = m.state;
+
+  if (st.kind === PPT) {
+    if (body.action !== "pick") return bad("Acción desconocida");
+    const next = pptPick(st, me, Number(body.zone));
+    if (!next) return bad("Ahora no se puede elegir", 409);
+    const saved = await save(m, next);
+    if (!saved) return RETRY;
+    return NextResponse.json(view(saved, me, await names(saved)));
+  }
+
   const shooter = st.round % 2 === 0 ? "h" : "g";
   const now = Date.now();
 

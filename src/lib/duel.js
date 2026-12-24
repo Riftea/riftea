@@ -8,6 +8,8 @@
 //   shoot → suena el silbato en el celu del que patea; tiene 12 s para patear
 //   show  → los dos celus muestran la jugada (4,5 s) y arranca el penal siguiente
 
+import { PPT, pptAdvance, pptView } from "./duel-ppt";
+
 export const PICK_MS = 5000;
 export const PICK_GRACE_MS = 1500; // lo que tarda en llegar la elección por internet
 export const SHOOT_MS = 12000;
@@ -102,13 +104,15 @@ export function winnerOf(rounds) {
   return null;
 }
 
-export function newState() {
-  return { phase: "waiting", phaseAt: Date.now(), round: 0, zone: null, rounds: [] };
+// kind: "ppt" = Piedra, Papel o Tiketito; sin kind = penales
+export function newState(kind = null) {
+  return { ...(kind ? { kind } : {}), phase: "waiting", phaseAt: Date.now(), round: 0, zone: null, rounds: [] };
 }
 
 // Avanza las fases que ya vencieron. Devuelve { state, done, winner } si cambió algo, o null.
 export function advance(match, now = Date.now()) {
   if (match.status !== "playing") return null;
+  if (match.state?.kind === PPT) return pptAdvance(match, now);
   let st = JSON.parse(JSON.stringify(match.state || newState()));
   if (st.phase === "ready" && !bothIn(st)) return null; // espera a que entren los dos
   let changed = false;
@@ -145,6 +149,7 @@ export function advance(match, now = Date.now()) {
 
 // Lo que ve cada jugador: al que patea no se le muestra dónde se tiró el arquero hasta que patea
 export function view(match, me, names, now = Date.now()) {
+  if (match.state?.kind === PPT) return pptView(match, me, names, now);
   const st = match.state || newState();
   const shooter = shooterOf(st.round);
   const myRole = st.phase === "waiting" ? null : shooter === me ? "shooter" : "keeper";

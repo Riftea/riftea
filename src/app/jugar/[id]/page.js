@@ -186,7 +186,7 @@ function Jugar() {
       }
       let url = "/api/duel";
       let init = { method: "POST", headers: { "Content-Type": "application/json" } };
-      if (d.op === "create") init.body = JSON.stringify({ action: "create", productId: id });
+      if (d.op === "create") init.body = JSON.stringify({ action: "create", productId: id, game: d.game === "ppt" ? "ppt" : undefined });
       else if (d.op === "join") init.body = JSON.stringify({ action: "join", code: String(d.code || "") });
       else if (d.op === "mine") init.body = JSON.stringify({ action: "mine", productId: id });
       else if (!mid) return reply({ ok: false, error: "Falta la partida" });
