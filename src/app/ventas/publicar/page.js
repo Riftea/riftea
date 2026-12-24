@@ -13,7 +13,8 @@ import { useSession, signIn } from "next-auth/react";
 import useRaffleConfig from "@/hooks/useRaffleConfig";
 import ProductCover from "@/components/products/ProductCover";
 import { PRODUCT_TYPES, AGE_OPTIONS, MAX_PREVIEWS, categoriesFor, categoryFieldLabel } from "@/lib/product-catalog";
-import { uploadPrivateFile, uploadPublicImage } from "@/lib/upload-client";
+import { uploadPrivateFile, uploadPublicImage, shrinkImage } from "@/lib/upload-client";
+import { MAX_SHOTS } from "@/lib/game-shots";
 import { makePreview } from "@/lib/preview-image";
 import ImageFramer from "@/components/ui/ImageFramer";
 import { getDraft, saveDraft, deleteDraft } from "@/lib/draft-store";
@@ -68,6 +69,8 @@ function PublicarProductoForm() {
   const [packFiles, setPackFiles] = useState([]); // [{ id, file, url, blurred }]
   const [blurAll, setBlurAll] = useState(true);
   const [previews, setPreviews] = useState([]); // guardadas: [{ url, blurred }]
+  const [shots, setShots] = useState([]); // capturas del juego (urls ya subidas)
+  const [shotBusy, setShotBusy] = useState(false);
   const [packStep, setPackStep] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
   const [listingLocked, setListingLocked] = useState(false); // la moderación lo dejó sin listar
@@ -214,6 +217,7 @@ function PublicarProductoForm() {
         setFileName(p.filePath ? "Archivo actual (subí otro para reemplazarlo)" : "");
         setBonusFilePath(p.bonusFilePath || "");
         setPreviews(Array.isArray(p.previews) ? p.previews : []);
+        setShots(Array.isArray(p.shots) ? p.shots : []);
         setIsPrivate(!!p.isPrivate);
         setListingLocked(!!p.listingLocked);
       } catch (e) {
@@ -487,6 +491,7 @@ function PublicarProductoForm() {
           bonusFilePath: finalBonusPath || null,
           isActive: true,
           isPrivate,
+          ...(type === "GAME" ? { shots } : {}),
         }),
       });
       const j = await res.json().catch(() => ({}));
@@ -702,6 +707,60 @@ function PublicarProductoForm() {
               <span className="block text-sm font-semibold mb-2">Título</span>
               <input value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => setTitle((t) => titleCase(t))} maxLength={160} placeholder="Ej. Cuaderno de actividades: los animales" className={inputCls} />
             </label>
+
+            {type === "GAME" && (
+              <div className="rounded-xl border border-line bg-card p-3">
+                <span className="block text-sm font-semibold">📸 Capturas del juego <span className="font-normal text-muted">(hasta {MAX_SHOTS})</span></span>
+                <span className="block text-xs text-muted mb-2">
+                  Momentos llamativos de la partida. Se ven en la página del juego, en &quot;Así se juega&quot;, antes de comprarlo.
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {shots.map((u, i) => (
+                    <div key={u} className="relative h-28 w-20 overflow-hidden rounded-lg ring-1 ring-line bg-hover">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={u} alt={`Captura ${i + 1}`} className="h-full w-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setShots((l) => l.filter((x) => x !== u))}
+                        className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-black/70 text-xs text-white"
+                        aria-label="Quitar captura"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                  {shots.length < MAX_SHOTS && (
+                    <label className={`grid h-28 w-20 cursor-pointer place-items-center rounded-lg border-2 border-dashed border-line text-center text-xs text-muted hover:bg-hover ${shotBusy ? "opacity-50" : ""}`}>
+                      {shotBusy ? "Subiendo…" : "＋ Agregar"}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        multiple
+                        hidden
+                        disabled={shotBusy}
+                        onChange={async (e) => {
+                          const files = [...(e.target.files || [])].slice(0, MAX_SHOTS - shots.length);
+                          e.target.value = "";
+                          if (!files.length) return;
+                          setShotBusy(true);
+                          try {
+                            for (const f of files) {
+                              const small = await shrinkImage(f, 1400, 0.85);
+                              const url = await uploadPublicImage(small, "captura.jpg");
+                              setShots((l) => (l.length < MAX_SHOTS ? [...l, url] : l));
+                            }
+                          } catch (err) {
+                            setMsg({ type: "error", text: err.message });
+                          } finally {
+                            setShotBusy(false);
+                          }
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
+            )}
 
             <label className="block">
               <span className="block text-sm font-semibold mb-2">Descripción</span>

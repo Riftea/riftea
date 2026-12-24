@@ -3,6 +3,8 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 import { titleCase } from '@/lib/title-case';
+import { saveShots } from '@/lib/game-shots.server';
+import { cleanShots } from '@/lib/game-shots';
 import { isOwnPrivatePath, checkPrivateFile } from '@/lib/private-storage';
 import { normalizeExternalUrl, EXTERNAL_HOSTS_TEXT } from '@/lib/external-link';
 import { NextResponse } from 'next/server';
@@ -120,6 +122,12 @@ export async function POST(req) {
       },
       select: { id: true, listingStatus: true },
     });
+
+    // Capturas del juego (opcional)
+    if (body.shots) {
+      const sh = cleanShots(body.shots);
+      if (!sh.error && sh.value.length) await saveShots(created.id, sh.value).catch(() => {});
+    }
 
     // Avisos (best-effort): al vendedor y a los admins
     if (created.listingStatus === 'PENDING') {

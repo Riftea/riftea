@@ -385,6 +385,9 @@ export default function MarketplaceProductDetailPage() {
                 </div>
               </div>
 
+              {/* Capturas del juego: así se ve antes de comprarlo */}
+              {Array.isArray(p.shots) && p.shots.length > 0 && <GameShots shots={p.shots} title={p.title} />}
+
               {/* Vistas previas del pack */}
               {Array.isArray(p.previews) && p.previews.length > 0 && (
                 <div className="rounded-2xl border border-line bg-card p-5">
@@ -447,6 +450,36 @@ export default function MarketplaceProductDetailPage() {
 }
 
 // Superadmin: bloquear / desbloquear (distinto de "oculto", que es solo-con-link). Quien ya lo tiene lo sigue usando.
+function GameShots({ shots, title }) {
+  const [open, setOpen] = useState(null);
+  return (
+    <div className="rounded-2xl border border-line bg-card p-5">
+      <h2 className="mb-3 font-bold">🎮 Así se juega</h2>
+      <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {shots.map((u, i) => (
+          <button key={u} type="button" onClick={() => setOpen(i)} className="shrink-0 snap-start overflow-hidden rounded-xl ring-1 ring-line hover:ring-orange-500">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={u} alt={`${title}: captura ${i + 1}`} loading="lazy" className="h-64 w-auto max-w-[80vw] object-contain bg-black sm:h-80" />
+          </button>
+        ))}
+      </div>
+      {open !== null && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4" onClick={() => setOpen(null)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={shots[open]} alt={`${title}: captura ${open + 1}`} className="max-h-full max-w-full rounded-xl" />
+          {shots.length > 1 && (
+            <>
+              <button type="button" aria-label="Anterior" onClick={(e) => { e.stopPropagation(); setOpen((open + shots.length - 1) % shots.length); }} className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-2xl text-white">‹</button>
+              <button type="button" aria-label="Siguiente" onClick={(e) => { e.stopPropagation(); setOpen((open + 1) % shots.length); }} className="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-2xl text-white">›</button>
+            </>
+          )}
+          <button type="button" aria-label="Cerrar" className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/15 text-xl text-white">✕</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function fmtDate(d) {
   if (!d) return "—";
   return new Date(d).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Argentina/Buenos_Aires" });

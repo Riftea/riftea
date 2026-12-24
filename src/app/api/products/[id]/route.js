@@ -4,6 +4,8 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 import { isAdminUnlisted, unlistedNote, LOCKED_MSG } from "@/lib/listing-lock";
+import { getShots, saveShots } from "@/lib/game-shots.server";
+import { cleanShots } from "@/lib/game-shots";
 import { titleCase } from "@/lib/title-case";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
@@ -95,6 +97,7 @@ export async function GET(_req, { params }) {
     // Entrega por link: se muestra el servicio (Mega, Drive…), el link solo lo ve el vendedor/admin
     product.deliveryLink = product.externalUrl ? externalLabel(product.externalUrl) : null;
     product.hasBonus = !!product.bonusFilePath;
+    product.shots = String(product.type || "").toUpperCase() === "GAME" ? await getShots(id) : [];
     product.seller = product.seller ? toPublicUser(product.seller) : null;
     product.salesCount = await prisma.purchaseItem
       .count({ where: { productId: id, purchase: { status: { in: ["approved", "paid"] } } } })
@@ -240,6 +243,13 @@ export async function PATCH(req, { params }) {
       data.listingStatus = "PENDING";
       // Si estaba "sin listar" por la moderación, queda la marca para que el admin lo vea al revisar
       data.listingReason = isAdminUnlisted(existing) ? existing.listingReason : null;
+    }
+
+    // Capturas del juego (se guardan aparte, no vuelven a revisión)
+    if (body.shots !== undefined) {
+      const sh = cleanShots(body.shots);
+      if (sh.error) return NextResponse.json({ error: sh.error }, { status: 400 });
+      await saveShots(id, sh.value);
     }
 
     const updated = await prisma.product.update({
