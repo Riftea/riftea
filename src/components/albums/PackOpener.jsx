@@ -16,7 +16,8 @@ const buzz = (p) => {
   } catch {}
 };
 
-export default function PackOpener({ albumTitle = "Riftea Arcade", onOpen, onDone, remaining = 0 }) {
+export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, onOpen, onDone, remaining = 0 }) {
+  const artBg = art ? { backgroundImage: `url(${art})`, backgroundSize: "cover", backgroundPosition: "center bottom" } : null;
   // fase: pack -> tearing -> burst -> cards -> done
   const [phase, setPhase] = useState("pack");
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
@@ -148,9 +149,18 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", onOpen, onDon
 
             {/* Cuerpo del sobre */}
             <div className="absolute inset-x-0 bottom-0 top-[64px] overflow-hidden rounded-b-[22px] shadow-[0_30px_60px_-15px_rgba(0,0,0,.6)]">
-              <div className="absolute inset-0 bg-gradient-to-br from-[#ff6b00] via-[#f03e3e] to-[#7048e8]" />
-              <div className="absolute inset-0 opacity-30 rf-pattern" />
+              {art ? (
+                <div className="absolute inset-0" style={artBg} />
+              ) : (
+                <>
+                  <div className="absolute inset-0 bg-gradient-to-br from-[#ff6b00] via-[#f03e3e] to-[#7048e8]" />
+                  <div className="absolute inset-0 opacity-30 rf-pattern" />
+                </>
+              )}
               <div className="absolute inset-0 mix-blend-overlay" style={shineStyle} />
+              {art ? (
+                <div />
+              ) : (
               <div className="relative flex h-full flex-col items-center justify-center px-6 text-center text-white">
                 <div className="text-[11px] font-black tracking-[0.35em] opacity-90">RIFTEA</div>
                 <div className="mt-1 text-4xl font-black leading-none drop-shadow-[0_3px_0_rgba(0,0,0,.35)]">SOBRE</div>
@@ -160,6 +170,7 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", onOpen, onDon
                 </div>
                 <div className="mt-5 rounded-full bg-black/30 px-3 py-1 text-xs font-bold">3 figuritas · {albumTitle}</div>
               </div>
+              )}
               {/* dientes de abajo */}
               <div className="absolute inset-x-0 bottom-0 h-3 rf-teeth" />
             </div>
@@ -177,7 +188,8 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", onOpen, onDon
                 transformOrigin: tearDir > 0 ? "100% 100%" : "0% 100%",
               }}
             >
-              <div className="absolute inset-0 overflow-hidden rounded-t-[22px] bg-gradient-to-r from-[#ff922b] via-[#ff6b6b] to-[#9775fa]">
+              <div className={`absolute inset-0 overflow-hidden rounded-t-[22px] ${art ? "bg-gradient-to-r from-[#16275e] via-[#233f8f] to-[#16275e]" : "bg-gradient-to-r from-[#ff922b] via-[#ff6b6b] to-[#9775fa]"}`}>
+                {art && <div className="absolute inset-x-0 top-[24px] text-center text-[11px] font-black tracking-[.25em] text-[#ffd43b]">SOBRE · 3 FIGURITAS</div>}
                 <div className="absolute inset-0 mix-blend-overlay" style={shineStyle} />
                 <div className="absolute inset-x-0 top-0 h-3 rf-teeth rotate-180" />
               </div>

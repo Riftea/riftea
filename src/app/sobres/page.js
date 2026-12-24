@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import PackOpener from "@/components/albums/PackOpener";
+import { albumArt } from "@/lib/seed-albums";
 
 export default function SobresPage() {
   const { status } = useSession();
@@ -79,6 +80,7 @@ export default function SobresPage() {
                 <PackOpener
                   key={`${round}-${albumId}`}
                   albumTitle={albums.find((a) => a.id === albumId)?.title}
+                  art={albumArt(albums.find((a) => a.id === albumId)?.title)}
                   remaining={Math.max(0, packs.length - 1)}
                   onOpen={openPack}
                   onDone={(what, id) => {

@@ -2,6 +2,7 @@
 // Álbum tipo libro: hojas con espacios numerados para pegar las figuritas y efecto de pasar página.
 // En el celu se ve una hoja por vez; en pantallas grandes, el álbum abierto (dos hojas).
 import { useEffect, useMemo, useRef, useState } from "react";
+import { albumArt } from "@/lib/seed-albums";
 
 const PER_PAGE = 6;
 const FLIP_MS = 750;
@@ -133,6 +134,15 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
 
   const renderPage = (p, side) => {
     if (!p) return <div className="h-full w-full" />;
+    if (p.kind === "cover" && albumArt(album.title))
+      return (
+        <div className="relative h-full w-full overflow-hidden rounded-r-xl bg-zinc-900">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={albumArt(album.title)} alt={album.title} className="h-full w-full object-cover" draggable={false} />
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-5 bg-gradient-to-r from-black/35 to-transparent" />
+          <div className="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-black text-white backdrop-blur-sm">{have}/{total}</div>
+        </div>
+      );
     if (p.kind === "cover")
       return (
         <div className="relative flex h-full w-full flex-col items-center justify-between overflow-hidden rounded-r-xl bg-gradient-to-br from-orange-500 via-rose-500 to-violet-600 p-6 text-white shadow-inner">

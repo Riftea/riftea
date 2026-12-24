@@ -49,3 +49,7 @@ export const seedAlbumPayload = (slug, origin = "https://www.riftea.com") => {
     stickers: a.stickers.map((s) => ({ title: s.title, rarity: s.rarity, imageUrl: `${base}/${s.file}.webp`, thumbUrl: `${base}/${s.file}_t.webp` })),
   };
 };
+
+// Arte de tapa (y de los sobres) de los álbumes oficiales
+const ALBUM_ART = { "Riftea Arcade": "/figuritas/riftea-arcade/tapa" };
+export const albumArt = (title, thumb = false) => (ALBUM_ART[title] ? `${ALBUM_ART[title]}${thumb ? "_t" : ""}.webp` : null);
