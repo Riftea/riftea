@@ -126,7 +126,7 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
   }, [allFlipped]);
 
   const tiltStyle = {
-    transform: `perspective(900px) rotateY(${tilt.x * 14}deg) rotateX(${-tilt.y * 12}deg)`,
+    transform: `perspective(800px) rotateY(${tilt.x * 22}deg) rotateX(${-tilt.y * 16}deg)`,
   };
   const shineStyle = {
     background: `radial-gradient(circle at ${50 + tilt.x * 40}% ${50 + tilt.y * 40}%, rgba(255,255,255,.55), rgba(255,255,255,0) 45%),
@@ -156,7 +156,15 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
             {packImg ? (
               <div className="absolute inset-x-0 bottom-0 overflow-hidden shadow-[0_30px_60px_-15px_rgba(0,0,0,.7)]" style={{ top: LINE, ...img(LINE) }}>
                 <div className="absolute inset-0 mix-blend-overlay" style={shineStyle} />
-                <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(120% 85% at 50% 45%, transparent 60%, rgba(0,0,0,.3))" }} />
+                {/* volumen: bordes que se hunden, brillo de plástico que sigue la inclinación */}
+                <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(130% 90% at 50% 42%, transparent 50%, rgba(0,0,0,.45))" }} />
+                <div className="pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-black/40 via-white/10 to-transparent" />
+                <div className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-black/45 via-white/10 to-transparent" />
+                <div
+                  className="pointer-events-none absolute inset-y-0 w-24 mix-blend-screen"
+                  style={{ left: `${30 + tilt.x * 45}%`, background: "linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent)", transform: "skewX(-12deg)" }}
+                />
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-white/15 to-transparent" />
               </div>
             ) : (
             <div className="absolute inset-x-0 bottom-0 top-[64px] overflow-hidden rounded-b-[22px] shadow-[0_30px_60px_-15px_rgba(0,0,0,.6)]">
@@ -249,11 +257,26 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
         </div>
       )}
 
-      {/* ---------- FIGURITAS ---------- */}
+      {/* ---------- FIGURITAS: salen del sobre boca abajo y se dan vuelta tocándolas ---------- */}
       {(phase === "cards" || phase === "done") && result && (
         <div className="flex w-full flex-col items-center">
-          <p className="mb-4 text-sm font-semibold text-muted">{allFlipped ? result.album.title : "Tocá cada figurita para darla vuelta"}</p>
-          <div className="flex items-end justify-center gap-3">
+          <p className="mb-2 h-5 text-sm font-semibold text-muted">{allFlipped ? result.album.title : "Tocá cada figurita para darla vuelta"}</p>
+          <div className="relative w-full" style={{ height: phase === "done" ? 250 : 470, transition: "height .6s ease" }}>
+            {/* El sobre abierto, del que salen las figuritas */}
+            <div
+              className="rf-packout pointer-events-none absolute left-1/2 z-[2]"
+              style={{ top: 205, width: PW * 0.72, height: (PH - LINE) * 0.72, marginLeft: -(PW * 0.72) / 2 }}
+            >
+              <div
+                className="absolute inset-0 overflow-hidden shadow-[0_25px_40px_-12px_rgba(0,0,0,.6)]"
+                style={packImg ? { ...img(LINE), backgroundSize: `${PW * 0.72}px ${PH * 0.72}px`, backgroundPosition: `0 ${-LINE * 0.72}px` } : { background: "linear-gradient(135deg,#ff6b00,#f03e3e,#7048e8)" }}
+              >
+                <div className="absolute inset-0" style={{ background: "radial-gradient(120% 85% at 50% 45%, transparent 55%, rgba(0,0,0,.35))" }} />
+              </div>
+              {/* boca del sobre: borde rasgado y adentro oscuro */}
+              <div className="absolute inset-x-1 -top-[6px] h-4 rounded-[50%] bg-gradient-to-b from-black/80 to-black/30" />
+              <div className="rf-torn absolute inset-x-0 -top-[2px] h-[6px]" />
+            </div>
             {result.stickers.map((s, i) => {
               const on = flipped.includes(i);
               const r = RAR[s.rarity] || RAR.COMMON;
@@ -262,13 +285,19 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
                   key={i}
                   type="button"
                   onClick={() => flip(i)}
-                  className="rf-rise relative w-[104px] sm:w-[128px]"
-                  style={{ perspective: 900, animationDelay: `${i * 120}ms` }}
+                  className="rf-out absolute left-1/2 top-[24px] z-[1] w-[104px]"
+                  style={{
+                    perspective: 900,
+                    marginLeft: -52,
+                    animationDelay: `${i * 220}ms`,
+                    "--x": `${(i - (result.stickers.length - 1) / 2) * 116}px`,
+                    "--r0": `${(i - 1) * 4}deg`,
+                  }}
                   aria-label={on ? s.title || `Figurita ${s.number}` : "Dar vuelta la figurita"}
                 >
                   <div
                     className="relative aspect-[3/4] w-full"
-                    style={{ transformStyle: "preserve-3d", transition: "transform .7s cubic-bezier(.3,1.4,.4,1)", transform: on ? "rotateY(0deg)" : "rotateY(180deg)" }}
+                    style={{ transformStyle: "preserve-3d", transition: "transform .8s cubic-bezier(.3,1.3,.4,1)", transform: on ? "rotateY(0deg)" : "rotateY(180deg)", animation: on ? "rfLift .8s ease" : undefined }}
                   >
                     {/* Frente */}
                     <div
@@ -282,11 +311,17 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
                     </div>
                     {/* Dorso */}
                     <div
-                      className="absolute inset-0 grid place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-[#ff6b00] to-[#7048e8] ring-2 ring-white/70"
+                      className="rf-cardback absolute inset-0 overflow-hidden rounded-xl shadow-[0_10px_18px_-6px_rgba(0,0,0,.6)]"
                       style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
                     >
-                      <div className="absolute inset-0 opacity-30 rf-pattern" />
-                      <span className="relative text-3xl font-black text-white drop-shadow">?</span>
+                      <div className="absolute inset-[5px] rounded-lg border-2 border-[#ffd43b]/70" />
+                      <div className="absolute inset-0 grid place-items-center">
+                        <div className="text-center">
+                          <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-orange-500 text-2xl font-black text-white shadow-lg ring-2 ring-white/80">?</div>
+                          <div className="mt-2 text-[9px] font-black tracking-[.25em] text-[#ffd43b]">RIFTEA</div>
+                        </div>
+                      </div>
+                      <div className="absolute inset-0 bg-gradient-to-br from-white/25 via-transparent to-black/25" />
                     </div>
                   </div>
                   {on && (
@@ -335,6 +370,13 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
         .rf-teeth{background:linear-gradient(135deg,transparent 50%,rgba(0,0,0,.18) 50%) 0 0/12px 12px,linear-gradient(225deg,transparent 50%,rgba(0,0,0,.18) 50%) 0 0/12px 12px}
         .rf-burst{background:radial-gradient(circle at 50% 18%,rgba(255,255,255,1) 0,rgba(255,236,153,.9) 12%,rgba(255,170,60,.45) 30%,transparent 60%);animation:rfBurst .9s ease-out forwards}
         @keyframes rfBurst{0%{opacity:0;transform:scale(.4)}30%{opacity:1}100%{opacity:0;transform:scale(1.6)}}
+        .rf-out{animation:rfOut 1.5s cubic-bezier(.45,.05,.3,1) both}
+        @keyframes rfOut{0%{transform:translate(0,230px) rotate(var(--r0));opacity:0}8%{opacity:1}45%{transform:translate(0,-6px) rotate(var(--r0))}60%{transform:translate(0,-6px) rotate(var(--r0))}100%{transform:translate(var(--x),0) rotate(0)}}
+        .rf-packout{animation:rfPackOut 2.4s ease both}
+        @keyframes rfPackOut{0%{transform:translateY(40px) scale(.95);opacity:0}12%{transform:none;opacity:1}62%{transform:none;opacity:1}100%{transform:translateY(160px) rotate(6deg);opacity:0}}
+        @keyframes rfLift{0%{scale:1}45%{scale:1.15}100%{scale:1}}
+        .rf-cardback{background:repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 6px,transparent 6px 14px),radial-gradient(circle at 50% 40%,#2f4fb0,#16275e 70%)}
+        .rf-torn{background:linear-gradient(135deg,transparent 50%,#e9edf5 50%) 0 0/8px 8px,linear-gradient(225deg,transparent 50%,#e9edf5 50%) 0 0/8px 8px}
         .rf-rise{animation:rfRise .7s cubic-bezier(.2,1.3,.3,1) both}
         @keyframes rfRise{0%{opacity:0;transform:translateY(160px) scale(.6) rotate(-8deg)}100%{opacity:1;transform:none}}
         .rf-pulse{animation:rfPulse 1.6s ease-in-out infinite}
@@ -348,7 +390,7 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
         @keyframes rfFlash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
         .rf-fadein{animation:rfFade .5s ease-out both}
         @keyframes rfFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-        @media (prefers-reduced-motion: reduce){.rf-float,.rf-hint,.rf-holo,.rf-shine,.rf-pulse{animation:none}}
+        @media (prefers-reduced-motion: reduce){.rf-out,.rf-packout,.rf-float,.rf-hint,.rf-holo,.rf-shine,.rf-pulse{animation:none}.rf-out{transform:translateX(var(--x))}.rf-packout{display:none}}
       `}</style>
     </div>
   );
