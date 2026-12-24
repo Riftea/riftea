@@ -13,7 +13,7 @@ import { ACCESS_STATUSES } from "@/lib/purchase-access";
 import { newState, WAIT_MS, HOST_AWAY_MS } from "@/lib/duel";
 import { PPT } from "@/lib/duel-ppt";
 
-const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ"; // solo letras, sin I, L ni O para no confundir
+const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sin 0/O ni 1/I para no confundir
 const makeCode = () => Array.from({ length: 4 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join("");
 const bad = (error, status = 400) => NextResponse.json({ ok: false, error }, { status });
 
