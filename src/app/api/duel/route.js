@@ -59,7 +59,7 @@ export async function POST(req) {
   if (body.action === "join") {
     const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
     if (code.length !== 4) return bad("El código tiene 4 letras y números");
-    const m = await prisma.duelMatch.findUnique({ where: { code } });
+    let m = await prisma.duelMatch.findUnique({ where: { code } });
     if (!m || m.status === "cancelled") return bad("No encontramos esa partida", 404);
     if (m.hostId === userId) {
       if (m.status === "playing") return NextResponse.json({ ok: true, id: m.id }); // el anfitrión vuelve a su partida
@@ -72,15 +72,25 @@ export async function POST(req) {
       await prisma.duelMatch.update({ where: { id: m.id }, data: { status: "cancelled" } });
       return bad("Ese código ya venció, pedile uno nuevo");
     }
-    // Si el anfitrión está mirando la pantalla del código, ya cuenta como presente
-    const hostHere = now - (m.state?.hostSeen || 0) < HOST_AWAY_MS;
+    // Mientras el anfitrión espera, su señal de conexión cambia la partida cada 2 segundos. Si justo se cruzan,
+    // se vuelve a intentar: "alguien se unió antes" es solo cuando de verdad entró otra persona.
     const kind = m.state?.kind || null;
-    const st = { ...(kind ? { kind } : {}), phase: "ready", phaseAt: now, startAt: now, round: 0, zone: null, rounds: [], look: m.state?.look || {}, seen: hostHere ? { h: m.state.hostSeen } : {} };
-    const r = await prisma.duelMatch.updateMany({
-      where: { id: m.id, status: "waiting", version: m.version },
-      data: { guestId: userId, status: "playing", state: st, version: m.version + 1 },
-    });
-    if (!r.count) return bad("Alguien se unió antes que vos", 409);
+    let hostHere = false;
+    let joined = false;
+    for (let i = 0; i < 6 && !joined; i++) {
+      if (i) m = await prisma.duelMatch.findUnique({ where: { id: m.id } });
+      if (m?.guestId === userId) return NextResponse.json({ ok: true, id: m.id });
+      if (m?.status !== "waiting") return bad("Alguien se unió antes que vos", 409);
+      // Si el anfitrión está mirando la pantalla del código, ya cuenta como presente
+      hostHere = now - (m.state?.hostSeen || 0) < HOST_AWAY_MS;
+      const st = { ...(kind ? { kind } : {}), phase: "ready", phaseAt: now, startAt: now, round: 0, zone: null, rounds: [], look: m.state?.look || {}, seen: hostHere ? { h: m.state.hostSeen } : {} };
+      const r = await prisma.duelMatch.updateMany({
+        where: { id: m.id, status: "waiting", version: m.version },
+        data: { guestId: userId, status: "playing", state: st, version: m.version + 1 },
+      });
+      joined = r.count > 0;
+    }
+    if (!joined) return bad("No se pudo entrar, probá de nuevo", 409);
     if (!hostHere) {
       // El anfitrión no está en el juego: se le avisa (también al celu) con el link para volver directo
       const guest = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } }).catch(() => null);
