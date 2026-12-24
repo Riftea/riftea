@@ -176,41 +176,32 @@ export default function MarketplaceProductDetailPage() {
         )}
 
         {p && (
-          <div className={`grid gap-8 items-start ${hasShots ? "md:grid-cols-[minmax(0,1.15fr)_1fr]" : "md:grid-cols-[280px_1fr]"}`}>
-            {(() => {
-              const cover = (
-                <button
-                  type="button"
-                  onClick={onCoverTap}
-                  className={`relative block text-left ${hasShots ? "w-56 md:w-[260px] shrink-0 snap-start" : "w-56 md:w-full mx-auto"}`}
-                  aria-label={p.type === "GAME" ? "Jugar" : "Ver contenido"}
-                >
-                  <ProductCover product={p} className="w-full" />
-                  <span className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full bg-black/70 px-4 py-2 text-sm font-extrabold text-white shadow-lg backdrop-blur">
-                    {p.type === "GAME" ? "▶ Tocá para jugar" : isOwned || isMine ? "📖 Abrir" : "👀 Ver contenido"}
-                  </span>
-                </button>
-              );
-              if (!hasShots) return cover;
-              // Portada + capturas una al lado de la otra (se deslizan)
-              return (
-                <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  {cover}
+          <div className="grid md:grid-cols-[280px_1fr] gap-8 items-start">
+            <div className="mx-auto w-56 md:w-full">
+              <button type="button" onClick={onCoverTap} className="relative block w-full text-left" aria-label={p.type === "GAME" ? "Jugar" : "Ver contenido"}>
+                <ProductCover product={p} className="w-full" />
+                <span className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full bg-black/70 px-4 py-2 text-sm font-extrabold text-white shadow-lg backdrop-blur">
+                  {p.type === "GAME" ? "▶ Tocá para jugar" : isOwned || isMine ? "📖 Abrir" : "👀 Ver contenido"}
+                </span>
+              </button>
+              {/* Capturas en miniatura abajo de la portada */}
+              {hasShots && (
+                <div className="mt-3 flex justify-center gap-2">
                   {p.shots.map((u, i) => (
                     <button
                       key={u}
                       type="button"
                       onClick={() => setShotOpen(i)}
-                      className="h-[336px] shrink-0 snap-start overflow-hidden rounded-2xl bg-black ring-1 ring-line md:h-[390px]"
+                      className="h-20 min-w-0 flex-1 overflow-hidden rounded-lg bg-black ring-1 ring-line hover:ring-2 hover:ring-orange-500 md:h-24"
                       aria-label={`Ver captura ${i + 1}`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={u} alt={`${p.title}: captura ${i + 1}`} loading="lazy" className="h-full w-auto max-w-[85vw] object-contain" />
+                      <img src={u} alt={`${p.title}: captura ${i + 1}`} loading="lazy" className="h-full w-full object-cover" />
                     </button>
                   ))}
                 </div>
-              );
-            })()}
+              )}
+            </div>
             {hasShots && shotOpen !== null && (
               <ShotViewer shots={p.shots} index={shotOpen} title={p.title} onChange={setShotOpen} />
             )}
@@ -254,10 +245,20 @@ export default function MarketplaceProductDetailPage() {
                 )}
               </div>
 
+              {/* Ya es tuyo: botón grande para usarlo */}
+              {(isOwned || isMine) && (p.playable || p.fileFormat === "PDF") && (
+                <Link
+                  href={p.playable ? `/jugar/${p.id}?from=/marketplace/${p.id}` : `/leer/${p.id}?from=/marketplace/${p.id}`}
+                  className="flex w-full items-center justify-center gap-3 rounded-2xl bg-orange-500 py-5 text-2xl font-extrabold text-white shadow-lg shadow-orange-500/25 hover:bg-orange-600 active:scale-[.99]"
+                >
+                  {p.playable ? "▶ Jugar" : "📖 Leer"}
+                </Link>
+              )}
+
               {/* Precio + acciones */}
               <div className="rounded-2xl border border-line bg-card p-5 space-y-4">
                 <div className="flex items-end justify-between gap-3">
-                  <div className="text-3xl font-extrabold tabular-nums">{formatARS(p.priceCents)}</div>
+                  <div className={`${isOwned || isMine ? "text-lg text-muted" : "text-3xl"} font-extrabold tabular-nums`}>{formatARS(p.priceCents)}</div>
                 </div>
 
                 {isMine ? (
@@ -272,33 +273,13 @@ export default function MarketplaceProductDetailPage() {
                       <Link href="/ventas" className="text-center px-4 py-3 rounded-xl bg-hover hover:bg-hover font-semibold">
                         Ver mis ventas
                       </Link>
-                      {p.fileFormat === "PDF" && (
-                        <Link href={`/leer/${p.id}?from=/marketplace/${p.id}`} className="text-center px-4 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold">
-                          📖 Ver como lo lee el comprador
-                        </Link>
-                      )}
-                      {p.playable && (
-                        <Link href={`/jugar/${p.id}?from=/marketplace/${p.id}`} className="text-center px-4 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold">
-                          🎮 Probar el juego
-                        </Link>
-                      )}
                     </div>
                   </div>
                 ) : isOwned ? (
                   <div className="space-y-2">
                     <p className="text-sm text-emerald-800 dark:text-emerald-200">✓ Ya lo tenés.</p>
                     <RateBox productId={p.id} />
-                    {p.fileFormat === "PDF" && (
-                      <Link href={`/leer/${p.id}?from=/marketplace/${p.id}`} className="block text-center px-4 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold">
-                        📖 Leer acá
-                      </Link>
-                    )}
-                    {p.playable && (
-                      <Link href={`/jugar/${p.id}?from=/marketplace/${p.id}`} className="block text-center px-4 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold">
-                        🎮 Jugar
-                      </Link>
-                    )}
-                    <Link href="/mis-compras" className="block text-center px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-bold">
+                    <Link href="/mis-compras" className="block text-center px-4 py-2.5 rounded-xl bg-hover hover:opacity-90 text-sm font-semibold">
                       ⬇ Descargar
                     </Link>
                   </div>
