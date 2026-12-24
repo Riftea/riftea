@@ -158,7 +158,7 @@ function Jugar() {
   }, [saveKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Duelo online: el juego no puede usar la sesión (está aislado), así que le pide a esta página
-  // que hable con Riftea. Mensajes: { riftea: "duel", rid, op: create|join|mine|get|pick|shot|cancel|look|rematch, ... }
+  // que hable con Riftea. Mensajes: { riftea: "duel", rid, op: create|join|mine|get|pick|shot|step|cancel|look|rematch, ... }
   // Respuesta: { riftea: "duelr", rid, ...json }
   useEffect(() => {
     if (!game) return;
@@ -168,7 +168,7 @@ function Jugar() {
       if (!d || d.riftea !== "duel" || typeof d.op !== "string") return;
       const reply = (j) => frameRef.current?.contentWindow?.postMessage({ riftea: "duelr", rid: d.rid, ...j }, "*");
       const mid = String(d.id || "").replace(/[^a-z0-9]/gi, "");
-      if (d.op === "ping") return reply({ ok: true, invite: duelCode.length === 4 ? duelCode : null });
+      if (d.op === "ping") return reply({ ok: true, invite: duelCode.length === 4 ? duelCode : null, games: ["penales", "ppt", "pio"] });
       if (d.op === "invite") return reply({ ok: true, code: duelCode.length === 4 ? duelCode : null });
       if (d.op === "share") {
         const text = String(d.text || "").slice(0, 300);
@@ -184,7 +184,8 @@ function Jugar() {
           }
         }
         try {
-          if (navigator.share) await navigator.share({ text, url: link });
+          // via: "wa" = directo a WhatsApp; si no, el menú de compartir del celu
+          if (navigator.share && d.via !== "wa") await navigator.share({ text, url: link });
           else window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + link)}`, "_blank", "noopener");
           return reply({ ok: true });
         } catch {
@@ -194,13 +195,14 @@ function Jugar() {
       }
       let url = "/api/duel";
       let init = { method: "POST", headers: { "Content-Type": "application/json" } };
-      if (d.op === "create") init.body = JSON.stringify({ action: "create", productId: id, game: d.game === "ppt" ? "ppt" : undefined });
+      if (d.op === "create") init.body = JSON.stringify({ action: "create", productId: id, game: ["ppt", "pio"].includes(d.game) ? d.game : undefined });
       else if (d.op === "join") init.body = JSON.stringify({ action: "join", code: String(d.code || "") });
       else if (d.op === "mine") init.body = JSON.stringify({ action: "mine", productId: id });
       else if (!mid) return reply({ ok: false, error: "Falta la partida" });
-      else if (d.op === "get") { url = `/api/duel/${mid}`; init = { cache: "no-store" }; }
+      else if (d.op === "get") { url = `/api/duel/${mid}${d.since ? `?since=${Math.floor(+d.since) || 0}` : ""}`; init = { cache: "no-store" }; }
       else if (d.op === "pick") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "pick", zone: Number(d.zone) }); }
       else if (d.op === "shot") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "shot", x: +d.x, y: +d.y, c: +d.c, b: +d.b, v: +d.v }); }
+      else if (d.op === "step") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "step", since: +d.since || 0, moves: (Array.isArray(d.moves) ? d.moves : []).slice(0, 60).map((m) => [+m?.[0], +m?.[1], +m?.[2]]) }); }
       else if (d.op === "cancel") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "cancel" }); }
       else if (d.op === "look") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "look", k: +d.k, s: +d.s, u: +d.u, n: String(d.n || "") }); }
       else if (d.op === "rematch") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "rematch" }); }

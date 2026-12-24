@@ -2,7 +2,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // POST /api/duel
 //   { action: "create", productId, game? } → crea una partida (solo quien tiene el juego) y devuelve el código
-//                                     game: "ppt" = Piedra, Papel o Tiketito; sin game = penales
+//                                     game: "ppt" = Piedra, Papel o Tiketito; "pio" = Pío Pop; sin game = penales
 //   { action: "join", code }        → un amigo con cuenta en Riftea se une con el código (o el anfitrión vuelve)
 //   { action: "mine", productId }   → la partida en curso de este jugador, para volver a entrar
 import { NextResponse } from "next/server";
@@ -12,6 +12,7 @@ import prisma from "@/lib/prisma";
 import { ACCESS_STATUSES } from "@/lib/purchase-access";
 import { newState, WAIT_MS, HOST_AWAY_MS } from "@/lib/duel";
 import { PPT } from "@/lib/duel-ppt";
+import { PIO } from "@/lib/duel-pio";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sin 0/O ni 1/I para no confundir
 const makeCode = () => Array.from({ length: 4 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join("");
@@ -44,7 +45,7 @@ export async function POST(req) {
     for (let i = 0; i < 10; i++) {
       try {
         const m = await prisma.duelMatch.create({
-          data: { code: makeCode(), productId, hostId: userId, status: "waiting", state: newState(body.game === PPT ? PPT : null) },
+          data: { code: makeCode(), productId, hostId: userId, status: "waiting", state: newState([PPT, PIO].includes(body.game) ? body.game : null) },
           select: { id: true, code: true },
         });
         return NextResponse.json({ ok: true, id: m.id, code: m.code });
@@ -73,8 +74,8 @@ export async function POST(req) {
     }
     // Si el anfitrión está mirando la pantalla del código, ya cuenta como presente
     const hostHere = now - (m.state?.hostSeen || 0) < HOST_AWAY_MS;
-    const ppt = m.state?.kind === PPT;
-    const st = { ...(ppt ? { kind: PPT } : {}), phase: "ready", phaseAt: now, startAt: now, round: 0, zone: null, rounds: [], look: m.state?.look || {}, seen: hostHere ? { h: m.state.hostSeen } : {} };
+    const kind = m.state?.kind || null;
+    const st = { ...(kind ? { kind } : {}), phase: "ready", phaseAt: now, startAt: now, round: 0, zone: null, rounds: [], look: m.state?.look || {}, seen: hostHere ? { h: m.state.hostSeen } : {} };
     const r = await prisma.duelMatch.updateMany({
       where: { id: m.id, status: "waiting", version: m.version },
       data: { guestId: userId, status: "playing", state: st, version: m.version + 1 },
@@ -85,7 +86,7 @@ export async function POST(req) {
       const guest = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } }).catch(() => null);
       const gName = String(guest?.name || "Tu amigo").trim().split(/\s+/)[0].slice(0, 14);
       await prisma.notification
-        .create({ data: { userId: m.hostId, type: "SYSTEM_ALERT", subtype: "DUEL_JOINED", title: ppt ? `¡${gName} aceptó tu duelo!` : `¡${gName} aceptó tu duelo de penales!`, message: ppt ? "Entrá ya a Piedra, Papel o Tiketito: arranca cuando estén los dos." : "Entrá ya a Pateador de Barrio: la tanda arranca cuando estén los dos.", actionUrl: `/jugar/${m.productId}?duel=${m.code}` } })
+        .create({ data: { userId: m.hostId, type: "SYSTEM_ALERT", subtype: "DUEL_JOINED", title: kind ? `¡${gName} aceptó tu duelo!` : `¡${gName} aceptó tu duelo de penales!`, message: kind ? `Entrá ya a ${kind === PIO ? "Pío Pop" : "Piedra, Papel o Tiketito"}: arranca cuando estén los dos.` : "Entrá ya a Pateador de Barrio: la tanda arranca cuando estén los dos.", actionUrl: `/jugar/${m.productId}?duel=${m.code}` } })
         .catch(() => {});
     }
     return NextResponse.json({ ok: true, id: m.id });

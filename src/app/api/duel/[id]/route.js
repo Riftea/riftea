@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 // POST /api/duel/:id
 //   { action: "pick", zone: 0..2 }          → el arquero elige dónde tirarse (en Piedra, Papel o Tiketito: la mano)
 //   { action: "shot", x, y, c, b, v }       → el que patea manda su tiro; el servidor decide el resultado
+//   { action: "step", moves, since }        → Pío Pop: movimientos [[número, casilla, momento], …]; devuelve los nuevos desde "since"
 //   { action: "look", k, s, u, n }        → camiseta, pelota, número y nombre que eligió en el juego (solo estética)
 //   { action: "cancel" }                    → salir de la partida (si ya empezó, pierde el que se va)
 import { NextResponse } from "next/server";
@@ -13,6 +14,7 @@ import prisma from "@/lib/prisma";
 import { grantPack } from "@/lib/stickers.server";
 import { advance, view, cleanShot, finalPoint, resolvePenalty, PICK_MS, PICK_GRACE_MS, SEEN_EVERY_MS, ABANDON_MS, NOSHOW_MS, bothIn } from "@/lib/duel";
 import { PPT, pptPick, pptScore, pptFairWin } from "@/lib/duel-ppt";
+import { PIO, pioMoves, pioScore, pioFairWin } from "@/lib/duel-pio";
 
 const bad = (error, status = 400) => NextResponse.json({ ok: false, error }, { status });
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -40,6 +42,8 @@ async function save(m, state, extra = {}) {
 const labels = (m) =>
   m.state?.kind === PPT
     ? { game: "Piedra, Papel o Tiketito", duel: "duelo" }
+    : m.state?.kind === PIO
+    ? { game: "Pío Pop", duel: "duelo" }
     : { game: "Pateador de Barrio", duel: "duelo de penales" };
 
 async function names(m) {
@@ -58,8 +62,9 @@ async function finish(m, winner, forfeit = false) {
   const wName = winner === "h" ? nm.h : nm.g;
   const lName = winner === "h" ? nm.g : nm.h;
   const ppt = m.state?.kind === PPT;
+  const pio = m.state?.kind === PIO;
   const sc = m.state?.rounds ? m.state.rounds : [];
-  const goals = (side) => (ppt ? pptScore(sc)[side] : sc.filter((r) => r.s === side && r.res === "goal").length);
+  const goals = (side) => (ppt ? pptScore(sc)[side] : pio ? pioScore(sc)[side] : sc.filter((r) => r.s === side && r.res === "goal").length);
   const res = winner === "h" ? `${goals("h")} a ${goals("g")}` : `${goals("g")} a ${goals("h")}`;
   const { game, duel } = labels(m);
   try {
@@ -76,7 +81,7 @@ async function finish(m, winner, forfeit = false) {
     });
   } catch {}
   // Premio: un sobre de figuritas al ganador (no si ganó porque el otro se fue: eso se podría hacer a propósito)
-  const played = !ppt || pptFairWin(sc, winner);
+  const played = pio ? pioFairWin(m.state, winner) : !ppt || pptFairWin(sc, winner);
   if (!forfeit && played) await grantPack(winnerId, "duel", `duel:${m.id}`, { reason: `Ganaste el duelo ${res}` }).catch(() => {});
 }
 
@@ -154,7 +159,8 @@ export async function GET(_req, { params }) {
   if (error) return error;
   let m = await catchUp(m0);
   m = await heartbeat(m, me);
-  return NextResponse.json(view(m, me, await names(m)), { headers: { "Cache-Control": "no-store" } });
+  const since = Number(new URL(_req.url).searchParams.get("since")) || 0; // Pío Pop: solo los movimientos nuevos
+  return NextResponse.json(view(m, me, await names(m), Date.now(), since), { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(req, { params }) {
@@ -231,7 +237,7 @@ export async function POST(req, { params }) {
 
   // Si justo otro cambio (por ejemplo la señal de conexión del rival) se guardó a la vez, se reintenta
   let m = m0;
-  for (let tries = 0; tries < 4; tries++) {
+  for (let tries = 0; tries < 6; tries++) {
     if (tries) m = await prisma.duelMatch.findUnique({ where: { id: m0.id } });
     const r = await act(m, me, body);
     if (r !== RETRY) return r;
@@ -252,6 +258,15 @@ async function act(m0, me, body) {
     const saved = await save(m, next);
     if (!saved) return RETRY;
     return NextResponse.json(view(saved, me, await names(saved)));
+  }
+
+  if (st.kind === PIO) {
+    if (body.action !== "step") return bad("Acción desconocida");
+    const since = Number(body.since) || 0;
+    const next = pioMoves(st, me, body.moves);
+    const saved = next ? await save(m, next) : m;
+    if (!saved) return RETRY;
+    return NextResponse.json(view(saved, me, await names(saved), Date.now(), since));
   }
 
   const shooter = st.round % 2 === 0 ? "h" : "g";
