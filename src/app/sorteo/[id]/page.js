@@ -879,6 +879,18 @@ export default function SorteoPage() {
     return "/favicon.ico";
   };
 
+  // Al abrir el sorteo, empezar siempre arriba (con la foto), salvo que el link pida otra parte
+  const scrolledTop = useRef(false);
+  useEffect(() => {
+    if (scrolledTop.current || !raffle) return;
+    scrolledTop.current = true;
+    if (typeof window === "undefined" || window.location.hash) return;
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get("tab") || sp.get("highlight")) return;
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => window.scrollTo(0, 0));
+  }, [raffle]);
+
   const { minTicketsRequired, minTicketsIsMandatory } = useMemo(() => {
     const fieldMin = Number(raffle?.minTicketsPerParticipant);
     const fieldMandatory = Boolean(raffle?.minTicketsIsMandatory);
@@ -892,6 +904,14 @@ export default function SorteoPage() {
     raffle?.minTicketsIsMandatory,
     raffle?.description,
   ]);
+
+  // La cantidad arranca en lo sugerido u obligatorio, si tiene esas chances
+  const presetCount = useRef(false);
+  useEffect(() => {
+    if (presetCount.current || myAvailable == null) return;
+    presetCount.current = true;
+    if (minTicketsRequired > 1 && myAvailable > 0) setWantCount(Math.min(minTicketsRequired, myAvailable));
+  }, [myAvailable, minTicketsRequired]);
 
   const showRequiredCount =
     !!minTicketsIsMandatory && Number.isFinite(minTicketsRequired) && minTicketsRequired >= 1;
@@ -1680,17 +1700,6 @@ export default function SorteoPage() {
                   </span>
                 </button>
 
-                {!showRequiredCount && showSuggestedCount && (
-                  <div className="mt-1.5 flex items-center justify-center gap-2
-                                  px-3 py-1.5 rounded-lg bg-lime-400/15 ring-1 ring-lime-300/40">
-                    <TicketIcon className="-rotate-12 w-4 h-4 text-lime-700 dark:text-lime-300" />
-                    <span className="text-lime-900 dark:text-lime-100 text-xs dark:drop-shadow-[0_1px_1px_rgba(0,0,0,0.8)]">
-                      <span className="font-semibold">Sugerido:</span>{" "}
-                      <span className="font-extrabold">{minTicketsRequired}</span>{" "}
-                      chance{minTicketsRequired > 1 ? "s" : ""}
-                    </span>
-                  </div>
-                )}
               </div>
             ) : !session && canPurchase && !isFull ? (
               <div className="bg-app/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
