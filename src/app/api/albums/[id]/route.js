@@ -6,6 +6,7 @@ import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { publicName, PUBLIC_USER_SELECT } from "@/lib/public-user";
+import { getPasted } from "@/lib/album-paste.server";
 
 export async function GET(_req, { params }) {
   const session = await getServerSession(authOptions);
@@ -27,14 +28,17 @@ export async function GET(_req, { params }) {
   const count = Object.fromEntries(mine.map((m) => [m.stickerId, m.count]));
   // Las que no tenés se mandan sin imagen (así no se ven antes de conseguirlas), salvo al artista o al superadmin
   const reveal = a.artistId === userId || isSuper;
-  const stickers = a.stickers.map((s) =>
-    count[s.id] || reveal ? { ...s, count: count[s.id] || 0 } : { id: s.id, number: s.number, rarity: s.rarity, count: 0 }
-  );
+  const pastedSet = new Set(await getPasted(userId, a.id));
+  const stickers = a.stickers.map((s) => {
+    const base = count[s.id] || reveal ? { ...s, count: count[s.id] || 0 } : { id: s.id, number: s.number, rarity: s.rarity, count: 0 };
+    return { ...base, pasted: !!count[s.id] && pastedSet.has(s.id) };
+  });
   return Response.json({
     ok: true,
     album: { ...a, stickers, artist: artist ? publicName(artist) : "Artista", artistProfile: `/tienda/${a.artistId}` },
     progress: { have: mine.length, total: a.stickers.length },
     canReview: isSuper,
+    canPreview: reveal,
   });
 }
 

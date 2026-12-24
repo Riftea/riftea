@@ -1,10 +1,11 @@
 "use client";
-// Un álbum: los lugares de todas las figuritas; las que tengo a color, las que me faltan en gris
-import { useEffect, useState } from "react";
+// Un álbum tipo libro: hojas con espacios numerados; las figuritas que conseguís las pegás vos
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import StickerCard, { RARITY } from "@/components/albums/StickerCard";
+import { RARITY } from "@/components/albums/StickerCard";
+import AlbumBook from "@/components/albums/AlbumBook";
 
 export default function AlbumPage() {
   const { id } = useParams();
@@ -13,6 +14,10 @@ export default function AlbumPage() {
   const [error, setError] = useState("");
   const [zoom, setZoom] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [fresh, setFresh] = useState(() => new Set());
+  const [pasting, setPasting] = useState(false);
+  const goTo = useRef(null);
 
   const load = () =>
     fetch(`/api/albums/${id}`, { cache: "no-store" })
@@ -34,15 +39,31 @@ export default function AlbumPage() {
     load();
   }
 
+  // Pegar: va a la hoja de la figurita, la pega con animación y la guarda
+  async function paste(list) {
+    if (pasting || !list.length) return;
+    setPasting(true);
+    for (const st of list) {
+      if (goTo.current) await goTo.current(st.id);
+      setData((d) => ({ ...d, album: { ...d.album, stickers: d.album.stickers.map((x) => (x.id === st.id ? { ...x, pasted: true } : x)) } }));
+      setFresh((f) => new Set(f).add(st.id));
+      if (navigator.vibrate) navigator.vibrate(25);
+      await new Promise((r) => setTimeout(r, list.length > 1 ? 380 : 650));
+    }
+    fetch(`/api/albums/${id}/paste`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stickerIds: list.map((x) => x.id) }) }).catch(() => {});
+    setPasting(false);
+  }
+
   if (error) return <div className="min-h-screen bg-app p-8 text-center text-muted">{error}</div>;
   if (!data) return <div className="min-h-screen bg-app p-8 text-center text-muted">Cargando…</div>;
   const a = data.album;
   const { have, total } = data.progress;
-  const done = total > 0 && have === total;
+  const toPaste = a.stickers.filter((x) => x.count > 0 && !x.pasted);
+  const repeated = a.stickers.reduce((n, x) => n + Math.max(0, (x.count || 0) - 1), 0);
 
   return (
     <div className="min-h-screen bg-app app-glow text-fg">
-      <div className="mx-auto max-w-5xl space-y-5 px-4 py-8 pb-24">
+      <div className="mx-auto max-w-5xl space-y-4 px-4 py-8 pb-24">
         <Link href="/albumes" className="text-sm text-muted hover:underline">← Álbumes</Link>
 
         {a.status !== "APPROVED" && (
@@ -61,27 +82,51 @@ export default function AlbumPage() {
           <div>
             <h1 className="text-3xl font-extrabold">{a.title}</h1>
             <p className="text-sm text-muted">
-              de <Link href={a.artistProfile} className="font-semibold hover:underline">{a.artist}</Link>
+              de <Link href={a.artistProfile} className="font-semibold hover:underline">{a.artist}</Link> · {have}/{total} figuritas
             </p>
-            {a.description && <p className="mt-2 max-w-2xl text-sm text-muted">{a.description}</p>}
           </div>
-          <div className="text-right">
-            <div className="text-2xl font-black">{have}/{total}</div>
-            {done ? <div className="text-sm font-bold text-amber-600">🏆 ¡Completo!</div> : <div className="text-xs text-muted">figuritas</div>}
+          {data.canPreview && (
+            <button onClick={() => setPreview((v) => !v)} className="rounded-xl border border-line bg-card px-3 py-1.5 text-xs font-bold">
+              {preview ? "🙈 Ocultar figuritas" : "👁 Ver todas (admin)"}
+            </button>
+          )}
+        </div>
+
+        {status !== "authenticated" && <p className="text-sm text-muted">Iniciá sesión para pegar tus figuritas.</p>}
+
+        {toPaste.length > 0 && (
+          <div className="rounded-2xl border border-orange-300 bg-orange-50 p-3 dark:bg-orange-500/10">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="text-sm font-bold">📥 Para pegar ({toPaste.length})</span>
+              <button disabled={pasting} onClick={() => paste(toPaste)} className="rounded-xl bg-orange-500 px-3 py-1.5 text-sm font-bold text-white disabled:opacity-60">
+                Pegar todas
+              </button>
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {toPaste.map((st) => (
+                <button key={st.id} disabled={pasting} onClick={() => paste([st])} className="relative w-16 shrink-0 overflow-hidden rounded-md bg-white p-[2px] shadow" aria-label={`Pegar la ${st.number}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={st.thumbUrl || st.imageUrl} alt="" className="aspect-[3/4] w-full rounded object-cover" />
+                  <span className="absolute left-0.5 top-0.5 rounded bg-black/70 px-1 text-[9px] font-black text-white">{st.number}</span>
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 text-[11px] text-muted">Tocá una figurita (o su espacio en el álbum) para pegarla.</p>
           </div>
-        </div>
-        <div className="h-3 overflow-hidden rounded-full bg-hover">
-          <div className="h-full rounded-full bg-gradient-to-r from-orange-400 to-amber-400" style={{ width: `${total ? (have / total) * 100 : 0}%` }} />
-        </div>
+        )}
 
-        {status !== "authenticated" && <p className="text-sm text-muted">Iniciá sesión para ver tus figuritas.</p>}
+        <AlbumBook
+          album={a}
+          have={have}
+          total={total}
+          preview={preview}
+          freshIds={fresh}
+          goToRef={goTo}
+          onPaste={(st) => paste([st])}
+          onZoom={setZoom}
+        />
 
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-8">
-          {a.stickers.map((s) => (
-            <StickerCard key={s.id} s={s} onClick={s.imageUrl ? () => setZoom(s) : undefined} />
-          ))}
-        </div>
-
+        {repeated > 0 && <p className="text-center text-xs text-muted">Tenés {repeated} repetida{repeated > 1 ? "s" : ""}.</p>}
         <p className="text-xs text-muted">Los sobres se ganan jugando: 1 por duelo ganado y hasta 1 por juego por día.</p>
       </div>
 

@@ -31,7 +31,7 @@ export default function AdminAlbumes() {
         <Link href="/admin" className="text-sm text-muted hover:underline">← Panel</Link>
         <h1 className="text-3xl font-extrabold">📒 Álbumes de figuritas</h1>
         <p className="text-sm text-muted">Entrá a cada álbum para ver las figuritas y aprobarlo o rechazarlo.</p>
-        {items && !hasArcade && (
+        {items && !hasArcade && !msg.startsWith("✅") && (
           <div className="rounded-xl border border-orange-400/50 bg-orange-500/10 p-3 text-sm">
             <b>Riftea Arcade</b>: 30 figuritas de los juegos de Riftea, listas para publicar.
             <button onClick={seed} disabled={seeding} className="ml-2 rounded-lg bg-orange-500 px-3 py-1.5 font-bold text-white disabled:opacity-60">
