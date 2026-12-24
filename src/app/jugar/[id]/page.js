@@ -175,6 +175,14 @@ function Jugar() {
         // Con el código en el link, el amigo entra directo a la partida (aunque no tenga el juego)
         const sc = String(d.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
         const link = `${window.location.origin}/jugar/${id}${sc.length === 4 ? `?duel=${sc}` : ""}`;
+        // El juego puede pedir ir directo a WhatsApp; si el navegador lo bloquea, sigue con el menú de compartir
+        if (d.via === "whatsapp") {
+          const w = window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + link)}`, "_blank");
+          if (w) {
+            w.opener = null;
+            return reply({ ok: true });
+          }
+        }
         try {
           if (navigator.share) await navigator.share({ text, url: link });
           else window.open(`https://wa.me/?text=${encodeURIComponent(text + " " + link)}`, "_blank", "noopener");
