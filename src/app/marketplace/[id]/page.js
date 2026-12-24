@@ -621,7 +621,7 @@ function LoginPrompt({ reason, type, onClose }) {
             const next = u.searchParams.get("next") || "";
             u.searchParams.delete("login");
             u.searchParams.delete("next");
-            signIn("google", { callbackUrl: /^\/jugar\/[A-Za-z0-9]+\?duel=[A-Z0-9]{6}$/.test(next) ? next : u.toString() });
+            signIn("google", { callbackUrl: /^\/jugar\/[A-Za-z0-9]+\?duel=[A-Z0-9]{4}$/.test(next) ? next : u.toString() });
           }}
           className="mt-5 flex w-full items-center justify-center gap-3 rounded-2xl bg-white px-4 py-3.5 text-base font-bold text-zinc-900 shadow ring-1 ring-zinc-300 hover:bg-zinc-50"
         >
@@ -639,7 +639,7 @@ function LoginPrompt({ reason, type, onClose }) {
             const next = u.searchParams.get("next") || "";
             u.searchParams.delete("login");
             u.searchParams.delete("next");
-            const cb = /^\/jugar\/[A-Za-z0-9]+\?duel=[A-Z0-9]{6}$/.test(next) ? next : u.pathname + u.search;
+            const cb = /^\/jugar\/[A-Za-z0-9]+\?duel=[A-Z0-9]{4}$/.test(next) ? next : u.pathname + u.search;
             window.location.assign(`/auth/signin?callbackUrl=${encodeURIComponent(cb)}`);
           }}
           className="mt-3 block w-full text-sm font-semibold text-orange-600 hover:underline dark:text-orange-400"
