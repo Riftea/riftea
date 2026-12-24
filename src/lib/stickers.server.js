@@ -2,7 +2,7 @@
 import crypto from "node:crypto";
 import prisma from "@/lib/prisma";
 
-export const PACK_SIZE = 5; // figuritas por sobre
+export const PACK_SIZE = 3; // figuritas por sobre
 export const ALBUM_MIN = 6;
 export const ALBUM_MAX = 60;
 export const RARITIES = ["COMMON", "RARE", "LEGENDARY"];
