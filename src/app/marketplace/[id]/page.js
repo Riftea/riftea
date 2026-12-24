@@ -553,6 +553,12 @@ function UnlockWithCode({ productId, loggedIn, onNeedLogin }) {
       .then((r) => r.json())
       .then((j) => setHasCode(!!j.hasCode))
       .catch(() => {});
+    // Viene de una raspadita: el código ya cargado
+    const c = new URLSearchParams(window.location.search).get("codigo");
+    if (c) {
+      setCode(c.slice(0, 24));
+      setOpen(true);
+    }
   }, [productId]);
   if (!hasCode) return null;
 

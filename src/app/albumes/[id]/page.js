@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { RARITY } from "@/components/albums/StickerCard";
 import AlbumBook from "@/components/albums/AlbumBook";
+import { sfx } from "@/lib/sfx";
 
 export default function AlbumPage() {
   const { id } = useParams();
@@ -47,8 +48,9 @@ export default function AlbumPage() {
       if (goTo.current) await goTo.current(st.id);
       setData((d) => ({ ...d, album: { ...d.album, stickers: d.album.stickers.map((x) => (x.id === st.id ? { ...x, pasted: true } : x)) } }));
       setFresh((f) => new Set(f).add(st.id));
+      sfx.stick();
       if (navigator.vibrate) navigator.vibrate(25);
-      await new Promise((r) => setTimeout(r, list.length > 1 ? 380 : 650));
+      await new Promise((r) => setTimeout(r, 650));
     }
     fetch(`/api/albums/${id}/paste`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stickerIds: list.map((x) => x.id) }) }).catch(() => {});
     setPasting(false);
@@ -98,9 +100,7 @@ export default function AlbumPage() {
           <div className="rounded-2xl border border-orange-300 bg-orange-50 p-3 dark:bg-orange-500/10">
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="text-sm font-bold">📥 Para pegar ({toPaste.length})</span>
-              <button disabled={pasting} onClick={() => paste(toPaste)} className="rounded-xl bg-orange-500 px-3 py-1.5 text-sm font-bold text-white disabled:opacity-60">
-                Pegar todas
-              </button>
+
             </div>
             <div className="flex gap-2 overflow-x-auto pb-1">
               {toPaste.map((st) => (
@@ -111,7 +111,7 @@ export default function AlbumPage() {
                 </button>
               ))}
             </div>
-            <p className="mt-1 text-[11px] text-muted">Tocá una figurita (o su espacio en el álbum) para pegarla.</p>
+            <p className="mt-1 text-[11px] text-muted">Tocá cada figurita (o su espacio en el álbum) y pegala vos.</p>
           </div>
         )}
 

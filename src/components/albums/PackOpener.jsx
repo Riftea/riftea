@@ -3,12 +3,29 @@
 // sale una luz y las figuritas quedan boca abajo. Se dan vuelta tocándolas, una por una; las raras brillan
 // en celeste y las legendarias explotan en dorado.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { sfx } from "@/lib/sfx";
+import ScratchCard from "@/components/albums/ScratchCard";
 
 const RAR = {
   COMMON: { label: "Común", glow: "rgba(255,255,255,.55)", ring: "#ffffff" },
   RARE: { label: "Rara", glow: "rgba(116,192,252,.9)", ring: "#74c0fc" },
   LEGENDARY: { label: "Legendaria", glow: "rgba(255,212,59,1)", ring: "#ffd43b" },
 };
+
+// Borde de abajo dentado e irregular (papel roto) para clip-path
+function jagPoly(w, h, step) {
+  const pts = ["0px 0px", `${w}px 0px`];
+  let x = w;
+  let i = 0;
+  while (x > 0) {
+    const y = h - (i % 2 ? 0 : 3 + ((i * 7919) % 5));
+    pts.push(`${Math.max(0, x).toFixed(1)}px ${y}px`);
+    x -= step - 2 + ((i * 31) % 5);
+    i++;
+  }
+  pts.push(`0px ${h - 2}px`);
+  return `polygon(${pts.join(",")})`;
+}
 
 const buzz = (p) => {
   try {
@@ -35,6 +52,26 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
   const packRef = useRef(null);
   const drag = useRef(null);
   const resultP = useRef(null);
+  const [bits, setBits] = useState([]);
+  const [scratchOpen, setScratchOpen] = useState(false);
+  const [confetti, setConfetti] = useState([]);
+  const bitId = useRef(0);
+  // Pedacitos de papel que saltan al romper
+  const spawnBits = (x) => {
+    const colors = ["#e9edf5", "#c9d3e6", "#ffd43b", "#3b5bdb", "#ffffff"];
+    const nb = Array.from({ length: 4 }, () => ({
+      id: ++bitId.current,
+      x: x + (Math.random() * 10 - 5),
+      dx: (Math.random() * 2 - 1) * 60,
+      dy: -30 - Math.random() * 70,
+      r: Math.random() * 540 - 270,
+      w: 3 + Math.random() * 5,
+      h: 2 + Math.random() * 4,
+      c: colors[Math.floor(Math.random() * colors.length)],
+    }));
+    setBits((b) => [...b.slice(-40), ...nb]);
+    setTimeout(() => setBits((b) => b.filter((q) => !nb.includes(q))), 800);
+  };
 
   // Inclinación del sobre siguiendo el puntero
   const onMove = (e) => {
@@ -47,9 +84,11 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
     if (drag.current) {
       const dx = (e.clientX - drag.current.x) * drag.current.dir;
       const p = Math.max(0, Math.min(1, dx / (r.width * 0.9)));
-      if (p > drag.current.max + 0.06) {
+      if (p > drag.current.max + 0.045) {
         drag.current.max = p;
-        buzz(8);
+        buzz(10);
+        sfx.rip();
+        spawnBits(drag.current.dir > 0 ? p * r.width : r.width - p * r.width);
       }
       setTear(p);
       if (p >= 0.92) finishTear();
@@ -85,6 +124,7 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
     drag.current = null;
     setTear(1);
     setPhase("burst");
+    sfx.pop();
     buzz([30, 40, 60]);
     const res = await (resultP.current || onOpen());
     if (!res || res.error) {
@@ -95,7 +135,10 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
       return;
     }
     setResult(res);
-    setTimeout(() => setPhase("cards"), 900);
+    setTimeout(() => {
+      setPhase("cards");
+      sfx.whoosh();
+    }, 900);
   }, [onOpen]);
 
   // Si se va el puntero de la ventana, soltamos
@@ -105,15 +148,36 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
     return () => window.removeEventListener("pointerup", up);
   });
 
+  const party = (n = 70) => {
+    const cs = ["#ffd43b", "#ff6b00", "#4dabf7", "#69db7c", "#f783ac", "#ffffff"];
+    const list = Array.from({ length: n }, (_, k) => ({
+      id: Date.now() + k,
+      x: Math.random() * 100,
+      w: 6 + Math.random() * 6,
+      h: 8 + Math.random() * 10,
+      c: cs[k % cs.length],
+      d: Math.random() * 400,
+      t: 1600 + Math.random() * 1400,
+      s: (Math.random() - 0.5) * 160,
+      r: Math.random() * 900 - 450,
+    }));
+    setConfetti(list);
+    setTimeout(() => setConfetti([]), 3400);
+  };
+
   const flip = (i) => {
     if (flipped.includes(i) || !result) return;
     const s = result.stickers[i];
     setFlipped((f) => [...f, i]);
+    sfx.flip();
     if (s.rarity === "LEGENDARY") {
+      setTimeout(() => sfx.legendary(), 250);
+      setTimeout(() => party(90), 300);
       setFlash("gold");
       buzz([60, 40, 120, 40, 200]);
       setTimeout(() => setFlash(null), 1300);
     } else if (s.rarity === "RARE") {
+      setTimeout(() => sfx.rare(), 250);
       setFlash("blue");
       buzz([40, 30, 80]);
       setTimeout(() => setFlash(null), 900);
@@ -122,7 +186,15 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
 
   const allFlipped = result && flipped.length >= result.stickers.length;
   useEffect(() => {
-    if (allFlipped) setTimeout(() => setPhase("done"), 700);
+    if (!allFlipped) return;
+    setTimeout(() => {
+      setPhase("done");
+      if (result?.completed) {
+        sfx.win();
+        party(120);
+      } else if (result?.scratch) sfx.rare();
+    }, 700);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allFlipped]);
 
   const tiltStyle = {
@@ -135,6 +207,15 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
 
   return (
     <div className="rf-pack-stage relative mx-auto flex min-h-[560px] w-full max-w-md select-none flex-col items-center justify-center" style={{ touchAction: "none" }}>
+      {scratchOpen && result?.scratch && <ScratchCard prize={result.scratch} onClose={() => setScratchOpen(false)} />}
+      {/* Papelitos de festejo */}
+      {confetti.length > 0 && (
+        <div className="pointer-events-none fixed inset-0 z-[60] overflow-hidden">
+          {confetti.map((c) => (
+            <span key={c.id} className="rf-conf absolute top-[-20px] block" style={{ left: `${c.x}%`, width: c.w, height: c.h, background: c.c, animationDelay: `${c.d}ms`, animationDuration: `${c.t}ms`, "--sway": `${c.s}px`, "--rot": `${c.r}deg` }} />
+          ))}
+        </div>
+      )}
       {/* Destello de rareza en toda la pantalla */}
       {flash && <div className={`pointer-events-none fixed inset-0 z-50 rf-flash-${flash}`} />}
 
@@ -199,45 +280,80 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
             </div>
             )}
 
-            {/* Tira de arriba (la que se arranca) */}
-            <div
-              className="absolute inset-x-0 top-0 origin-bottom"
-              style={{
-                height: packImg ? LINE : 70,
-                transform:
-                  phase === "burst"
-                    ? `translate(${tearDir * 160}px,-260px) rotate(${tearDir * 38}deg)`
-                    : `translateY(${-tear * 10}px) rotate(${tearDir * tear * 4}deg)`,
-                transition: phase === "burst" ? "transform .7s cubic-bezier(.2,.8,.2,1), opacity .7s" : "none",
-                opacity: phase === "burst" ? 0 : 1,
-                transformOrigin: tearDir > 0 ? "100% 100%" : "0% 100%",
-              }}
-            >
-              {packImg ? (
-                <div className="absolute inset-0 overflow-hidden" style={img(0)}>
-                  <div className="absolute inset-0 mix-blend-overlay" style={shineStyle} />
-                </div>
-              ) : (
-              <div className={`absolute inset-0 overflow-hidden rounded-t-[22px] ${art ? "bg-gradient-to-r from-[#16275e] via-[#233f8f] to-[#16275e]" : "bg-gradient-to-r from-[#ff922b] via-[#ff6b6b] to-[#9775fa]"}`}>
-                {art && <div className="absolute inset-x-0 top-[24px] text-center text-[11px] font-black tracking-[.25em] text-[#ffd43b]">SOBRE · 3 FIGURITAS</div>}
-                <div className="absolute inset-0 mix-blend-overlay" style={shineStyle} />
-                <div className="absolute inset-x-0 top-0 h-3 rf-teeth rotate-180" />
-              </div>
-              )}
-            </div>
-
-            {/* Línea para rasgar */}
-            <div className="absolute inset-x-3 h-0 border-t-[3px] border-dashed border-white/80" style={{ top: LINE }} />
-            <div
-              className="absolute h-[10px] rounded-full bg-white shadow-[0_0_18px_6px_rgba(255,255,255,.9)]"
-              style={{
-                top: LINE - 4,
-                width: `${tear * 100}%`,
-                left: tearDir > 0 ? 0 : "auto",
-                right: tearDir < 0 ? 0 : "auto",
-                opacity: tear > 0 ? 1 : 0,
-              }}
-            />
+            {/* Tira de arriba: se va rompiendo detrás del dedo. La parte rota se levanta desde el punto
+                de rotura, con borde dentado irregular, y quedan pedacitos volando */}
+            {(() => {
+              const SH = packImg ? LINE : 70;
+              const tw = Math.max(0, Math.min(1, tear)) * PW; // ancho ya roto
+              const startLeft = tearDir > 0;
+              const front = startLeft ? tw : PW - tw; // dónde está la rotura
+              const stripBg = (x) =>
+                packImg
+                  ? { ...img(0), backgroundPosition: `${-x}px 0` }
+                  : { background: art ? "linear-gradient(90deg,#16275e,#233f8f,#16275e)" : "linear-gradient(90deg,#ff922b,#ff6b6b,#9775fa)", backgroundSize: `${PW}px 100%`, backgroundPosition: `${-x}px 0` };
+              const flying = phase === "burst";
+              const angle = flying ? 0 : 4 + tear * 26;
+              return (
+                <>
+                  {/* parte rota (o toda, cuando sale volando) */}
+                  {(tw > 0 || flying) && (
+                    <div
+                      className="absolute top-0 z-[3]"
+                      style={{
+                        height: SH,
+                        width: flying ? PW : tw,
+                        left: flying || startLeft ? 0 : front,
+                        clipPath: jagPoly(flying ? PW : tw, SH, 7),
+                        transformOrigin: startLeft ? "100% 100%" : "0% 100%",
+                        transform: flying
+                          ? `translate(${tearDir * 170}px,-280px) rotate(${tearDir * 45}deg)`
+                          : `translateY(${-2 - tear * 8}px) rotate(${(startLeft ? -1 : 1) * angle}deg)`,
+                        transition: flying ? "transform .7s cubic-bezier(.2,.8,.2,1), opacity .7s" : "none",
+                        opacity: flying ? 0 : 1,
+                        filter: "drop-shadow(0 4px 4px rgba(0,0,0,.35))",
+                        ...stripBg(flying || startLeft ? 0 : front),
+                      }}
+                    >
+                      {/* dorso plateado del sobre que se ve al doblarse */}
+                      <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(230,235,245,.85), rgba(230,235,245,0) 45%)" }} />
+                      <div className="absolute inset-0 mix-blend-overlay" style={shineStyle} />
+                    </div>
+                  )}
+                  {/* parte todavía sana */}
+                  {!flying && tw < PW && (
+                    <div
+                      className={`absolute top-0 overflow-hidden ${packImg ? "" : startLeft ? "rounded-tr-[22px]" : "rounded-tl-[22px]"}`}
+                      style={{ height: SH, width: PW - tw, left: startLeft ? tw : 0, ...stripBg(startLeft ? tw : 0) }}
+                    >
+                      <div className="absolute inset-0 mix-blend-overlay" style={shineStyle} />
+                      {!packImg && art && <div className="absolute top-[24px] whitespace-nowrap text-[11px] font-black tracking-[.25em] text-[#ffd43b]" style={{ left: 66 - (startLeft ? tw : 0) }}>SOBRE · 3 FIGURITAS</div>}
+                    </div>
+                  )}
+                  {/* borde rasgado que queda en el cuerpo */}
+                  {tw > 0 && !flying && (
+                    <div className="rf-torn absolute z-[2] h-[7px]" style={{ top: SH - 3, width: tw, left: startLeft ? 0 : front }} />
+                  )}
+                  {/* línea punteada en lo que falta rasgar */}
+                  {!flying && (
+                    <div
+                      className="absolute h-0 border-t-[3px] border-dashed border-white/80"
+                      style={{ top: LINE, left: startLeft ? Math.max(12, tw) : 12, right: startLeft ? 12 : Math.max(12, tw) }}
+                    />
+                  )}
+                  {/* chispa en el punto de rotura */}
+                  {phase === "tearing" && tw > 0 && (
+                    <div className="pointer-events-none absolute z-[4] h-5 w-5 rounded-full bg-white blur-[3px]" style={{ top: SH - 10, left: front - 10, boxShadow: "0 0 18px 8px rgba(255,255,255,.8)" }} />
+                  )}
+                  {bits.map((b) => (
+                    <span
+                      key={b.id}
+                      className="rf-bit pointer-events-none absolute z-[4]"
+                      style={{ top: SH - 4, left: b.x, background: b.c, "--dx": `${b.dx}px`, "--dy": `${b.dy}px`, "--rot": `${b.r}deg`, width: b.w, height: b.h }}
+                    />
+                  ))}
+                </>
+              );
+            })()}
 
             {/* Indicación */}
             {phase === "pack" && (
@@ -341,6 +457,25 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
           {phase === "done" && (
             <div className="rf-fadein mt-8 space-y-3 text-center">
               {result.completed && <p className="text-2xl font-black text-amber-500">🏆 ¡Completaste el álbum!</p>}
+              {result.scratch && (
+                <button
+                  onClick={() => {
+                    sfx.flip();
+                    setScratchOpen(true);
+                  }}
+                  className="rf-scratch-tile relative mx-auto flex w-full max-w-xs items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-br from-[#16275e] via-[#2b4bb0] to-[#16275e] p-3 text-left text-white shadow-xl ring-2 ring-[#ffd43b]"
+                >
+                  <span className="grid h-14 w-20 shrink-0 place-items-center rounded-lg text-[10px] font-black text-zinc-700" style={{ background: "linear-gradient(135deg,#9ea4ad,#eef0f3 40%,#b8bdc5 60%,#e3e6ea)" }}>
+                    RASPÁ
+                  </span>
+                  <span>
+                    <span className="block text-[10px] font-black tracking-[.25em] text-[#ffd43b]">¡SORPRESA!</span>
+                    <span className="block text-base font-black leading-tight">Te salió una raspadita</span>
+                    <span className="block text-xs text-white/75">Tocala y raspala</span>
+                  </span>
+                  <span className="rf-shine pointer-events-none absolute inset-0" />
+                </button>
+              )}
               <p className="text-sm text-muted">
                 {result.stickers.filter((s) => s.isNew).length} nuevas · llevás {result.progress.have} de {result.progress.total}
               </p>
@@ -370,6 +505,12 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
         .rf-teeth{background:linear-gradient(135deg,transparent 50%,rgba(0,0,0,.18) 50%) 0 0/12px 12px,linear-gradient(225deg,transparent 50%,rgba(0,0,0,.18) 50%) 0 0/12px 12px}
         .rf-burst{background:radial-gradient(circle at 50% 18%,rgba(255,255,255,1) 0,rgba(255,236,153,.9) 12%,rgba(255,170,60,.45) 30%,transparent 60%);animation:rfBurst .9s ease-out forwards}
         @keyframes rfBurst{0%{opacity:0;transform:scale(.4)}30%{opacity:1}100%{opacity:0;transform:scale(1.6)}}
+        .rf-conf{border-radius:2px;animation-name:rfConf;animation-timing-function:cubic-bezier(.3,.6,.6,1);animation-fill-mode:forwards}
+        @keyframes rfConf{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--sway),110vh) rotate(var(--rot))}}
+        .rf-scratch-tile{animation:rfTile .6s cubic-bezier(.2,1.4,.4,1) both}
+        @keyframes rfTile{from{transform:scale(.4) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+        .rf-bit{border-radius:1px;animation:rfBit .75s cubic-bezier(.2,.7,.4,1) forwards}
+        @keyframes rfBit{0%{transform:translate(0,0) rotate(0);opacity:1}40%{transform:translate(calc(var(--dx) * .5),var(--dy)) rotate(calc(var(--rot) * .5));opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 90px)) rotate(var(--rot));opacity:0}}
         .rf-out{animation:rfOut 1.5s cubic-bezier(.45,.05,.3,1) both}
         @keyframes rfOut{0%{transform:translate(0,230px) rotate(var(--r0));opacity:0}8%{opacity:1}45%{transform:translate(0,-6px) rotate(var(--r0))}60%{transform:translate(0,-6px) rotate(var(--r0))}100%{transform:translate(var(--x),0) rotate(0)}}
         .rf-packout{animation:rfPackOut 2.4s ease both}
@@ -390,7 +531,7 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, p
         @keyframes rfFlash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
         .rf-fadein{animation:rfFade .5s ease-out both}
         @keyframes rfFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-        @media (prefers-reduced-motion: reduce){.rf-out,.rf-packout,.rf-float,.rf-hint,.rf-holo,.rf-shine,.rf-pulse{animation:none}.rf-out{transform:translateX(var(--x))}.rf-packout{display:none}}
+        @media (prefers-reduced-motion: reduce){.rf-conf,.rf-bit,.rf-out,.rf-packout,.rf-float,.rf-hint,.rf-holo,.rf-shine,.rf-pulse{animation:none}.rf-out{transform:translateX(var(--x))}.rf-packout{display:none}}
       `}</style>
     </div>
   );

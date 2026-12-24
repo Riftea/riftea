@@ -1,6 +1,7 @@
 // Álbumes de figuritas: sobres que se ganan jugando y figuritas que salen al azar según su rareza.
 import crypto from "node:crypto";
 import prisma from "@/lib/prisma";
+import { maybeScratch } from "@/lib/prize-code.server";
 
 export const PACK_SIZE = 3; // figuritas por sobre
 export const ALBUM_MIN = 6;
@@ -115,7 +116,8 @@ export async function openPack(userId, packId, albumId) {
       })
       .catch(() => {});
   }
-  return { ok: true, album: { id: album.id, title: album.title }, stickers: result, completed, progress: { have: haveNow.size, total: ids.length } };
+  const scratch = await maybeScratch(userId).catch(() => null);
+  return { ok: true, album: { id: album.id, title: album.title }, stickers: result, completed, progress: { have: haveNow.size, total: ids.length }, scratch };
 }
 
 /** Progreso del usuario en varios álbumes: { [albumId]: { have, total } } */

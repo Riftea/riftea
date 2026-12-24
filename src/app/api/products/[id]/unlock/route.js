@@ -9,12 +9,14 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { ACCESS_STATUSES } from "@/lib/purchase-access";
 import { getUnlockCode, normCode } from "@/lib/unlock-code.server";
+import { claimPrizeCode, hasPrizeCodes } from "@/lib/prize-code.server";
 
 const MAX_FAILS = 8;
 
 export async function GET(_req, { params }) {
   const id = String((await params)?.id || "");
-  return Response.json({ ok: true, hasCode: !!(await getUnlockCode(id)) }, { headers: { "Cache-Control": "no-store" } });
+  const hasCode = !!(await getUnlockCode(id)) || (await hasPrizeCodes(id));
+  return Response.json({ ok: true, hasCode }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(req, { params }) {
@@ -26,7 +28,6 @@ export async function POST(req, { params }) {
   if (!product || product.type === "TICKET") return Response.json({ ok: false, error: "No encontrado" }, { status: 404 });
 
   const real = await getUnlockCode(id);
-  if (!real) return Response.json({ ok: false, error: "Este contenido no tiene código" }, { status: 404 });
 
   const fails = await prisma.auditLog.count({
     where: { action: "unlock_code_fail", userId, createdAt: { gte: new Date(Date.now() - 3600 * 1000) } },
@@ -34,7 +35,13 @@ export async function POST(req, { params }) {
   if (fails >= MAX_FAILS) return Response.json({ ok: false, error: "Probaste muchas veces. Esperá una hora." }, { status: 429 });
 
   const body = await req.json().catch(() => ({}));
-  if (normCode(body.code) !== real) {
+  const ownedNow =
+    product.sellerId === userId ||
+    !!(await prisma.purchaseItem.findFirst({ where: { productId: id, purchase: { userId, status: { in: ACCESS_STATUSES } } }, select: { id: true } }));
+  if (ownedNow) return Response.json({ ok: true, already: true });
+  // Raspadita: código de un solo uso
+  const prize = !(real && normCode(body.code) === real) && (await claimPrizeCode(body.code, id, userId));
+  if (!prize && (!real || normCode(body.code) !== real)) {
     await prisma.auditLog.create({ data: { action: "unlock_code_fail", userId, targetType: "product", targetId: id } }).catch(() => {});
     return Response.json({ ok: false, error: "Ese código no es correcto" }, { status: 400 });
   }
