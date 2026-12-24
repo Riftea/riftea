@@ -1,7 +1,7 @@
 "use client";
 // Álbum tipo libro: hojas con espacios numerados para pegar las figuritas y efecto de pasar página.
 // En el celu se ve una hoja por vez; en pantallas grandes, el álbum abierto (dos hojas).
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { albumArt } from "@/lib/seed-albums";
 
@@ -66,12 +66,19 @@ function Paper({ page, side, children }) {
 // siguen al dedo; soltás y terminan de pasar o vuelven.
 export default function AlbumBook({ album, have, total, preview, onPaste, onZoom, freshIds, goToRef }) {
   const stickers = album.stickers;
-  const pages = useMemo(() => {
-    const out = [{ kind: "cover" }];
-    for (let i = 0; i < stickers.length; i += PER_PAGE) out.push({ kind: "slots", items: stickers.slice(i, i + PER_PAGE), n: out.length });
-    out.push({ kind: "back" });
-    return out;
-  }, [stickers]);
+  // Abierto (dos hojas) lleva el dorso blanco de la tapa y de la contratapa, como el de papel
+  const pagesFor = useCallback(
+    (two) => {
+      const out = [{ kind: "cover" }];
+      if (two) out.push({ kind: "white" });
+      for (let i = 0, n = 1; i < stickers.length; i += PER_PAGE, n++) out.push({ kind: "slots", items: stickers.slice(i, i + PER_PAGE), n });
+      if (two) out.push({ kind: "white" });
+      out.push({ kind: "back" });
+      return out;
+    },
+    [stickers]
+  );
+  const [pages, setPages] = useState(() => pagesFor(false));
 
   const stageRef = useRef(null);
   const hostRef = useRef(null);
@@ -92,6 +99,7 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
     pw = Math.floor(pw);
     const ph = Math.floor(pw * 1.35);
     const keep = flipRef.current?.getCurrentPageIndex?.() || 0;
+    const pages = pagesFor(two);
     try {
       flipRef.current?.destroy();
     } catch {}
@@ -106,6 +114,7 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
       book.appendChild(el);
       return el;
     });
+    setPages(pages);
     setNodes(els);
     setTwoPages(two);
     setSize({ w: pw, h: ph });
@@ -131,10 +140,10 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
       setCurrent(e.data);
       if (navigator.vibrate) navigator.vibrate(8);
     });
-    if (keep) flip.turnToPage(Math.min(keep, count - 1));
+    if (keep) flip.turnToPage(Math.min(keep, pages.length - 1));
     flipRef.current = flip;
     setCurrent(flip.getCurrentPageIndex());
-  }, [pages, count]);
+  }, [pagesFor]);
 
   useEffect(() => {
     build();
@@ -168,7 +177,7 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
         const f = flipRef.current;
         const idx = stickers.findIndex((x) => x.id === stickerId);
         if (!f || idx < 0) return resolve();
-        const pageIdx = Math.floor(idx / PER_PAGE) + 1;
+        const pageIdx = pages.findIndex((pg) => pg.kind === "slots" && pg.items.some((x) => x.id === stickerId));
         const cur = f.getCurrentPageIndex();
         const left = cur % 2 ? cur : cur - 1;
         const visible = !twoPages ? [cur] : cur === 0 ? [0] : [left, left + 1];
@@ -215,15 +224,13 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
           </div>
         </div>
       );
+    if (p.kind === "white") return <div className="h-full w-full bg-white" />;
     if (p.kind === "back")
       return (
-        <Paper side={side}>
-          <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-[#8a7a5c]">
-            <div className="text-5xl">{have === total && total ? "🏆" : "📒"}</div>
-            <div className="font-black">{have === total && total ? "¡Álbum completo!" : `Te faltan ${total - have}`}</div>
-            <div className="text-xs">Los sobres se ganan jugando en Riftea.</div>
-          </div>
-        </Paper>
+        <div className="flex h-full w-full flex-col items-center justify-end bg-white pb-6">
+          <div className="text-sm font-black tracking-wide text-orange-500">Riftea</div>
+          <div className="text-[10px] text-zinc-400">riftea.com</div>
+        </div>
       );
     return (
       <Paper side={side} page={p.n}>
@@ -239,14 +246,11 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
   };
 
 
+  const shown = twoPages && current > 0 ? [current % 2 ? current : current - 1].flatMap((l) => [pages[l], pages[l + 1]]) : [pages[current]];
+  const nums = shown.filter((pg) => pg?.kind === "slots").map((pg) => pg.n);
   const label =
-    current === 0
-      ? "Tapa"
-      : current >= count - 1
-        ? "Contratapa"
-        : twoPages
-          ? `Hojas ${current % 2 ? current : current - 1}–${current % 2 ? current + 1 : current}`.replace(`–${count - 1}`, "")
-          : `Hoja ${current}`;
+    current === 0 ? "Tapa" : nums.length ? (nums.length > 1 ? `Hojas ${nums[0]}–${nums[1]}` : `Hoja ${nums[0]}`) : "Contratapa";
+  const atEnd = shown.includes(pages[count - 1]);
 
   return (
     <div className="select-none">
@@ -259,7 +263,7 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
       <div className="mt-4 flex items-center justify-center gap-4">
         <button onClick={() => go(-1)} disabled={current === 0} className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card text-xl font-bold disabled:opacity-30" aria-label="Hoja anterior">‹</button>
         <span className="min-w-24 text-center text-sm font-semibold text-muted">{label}</span>
-        <button onClick={() => go(1)} disabled={current >= count - 1} className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card text-xl font-bold disabled:opacity-30" aria-label="Hoja siguiente">›</button>
+        <button onClick={() => go(1)} disabled={atEnd} className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card text-xl font-bold disabled:opacity-30" aria-label="Hoja siguiente">›</button>
       </div>
       <p className="mt-1 text-center text-[11px] text-muted">Agarrá la hoja de la esquina y arrastrala</p>
 
