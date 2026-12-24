@@ -8,12 +8,18 @@
 //   shoot → suena el silbato en el celu del que patea; tiene 12 s para patear
 //   show  → los dos celus muestran la jugada (4,5 s) y arranca el penal siguiente
 
+import { PPT, pptAdvance, pptView } from "./duel-ppt";
+import { PIO, pioAdvance, pioView } from "./duel-pio";
+
 export const PICK_MS = 5000;
 export const PICK_GRACE_MS = 1500; // lo que tarda en llegar la elección por internet
 export const SHOOT_MS = 12000;
 export const SHOW_MS = 4500;
 export const READY_MS = 3500;
 export const WAIT_MS = 15 * 60 * 1000; // la invitación vence a los 15 minutos
+// Salas para invitados sin cuenta (Ludo Burbuja): el link dura 2 horas. La marca "open" la pone el servidor al crear.
+export const OPEN_WAIT_MS = 2 * 60 * 60 * 1000;
+export const inviteMs = (state) => (state?.open === true ? OPEN_WAIT_MS : WAIT_MS);
 // Abandono: cada celu "da señales" al consultar la partida. Si uno no da señales por un rato, se fue.
 export const SEEN_EVERY_MS = 2000; // cada cuánto se anota que sigue conectado
 export const AWAY_MS = 5000; // desde acá se le avisa al otro que se desconectó
@@ -102,13 +108,16 @@ export function winnerOf(rounds) {
   return null;
 }
 
-export function newState() {
-  return { phase: "waiting", phaseAt: Date.now(), round: 0, zone: null, rounds: [] };
+// kind: "ppt" = Piedra, Papel o Tiketito; "pio" = Pío Pop de a 2; sin kind = penales
+export function newState(kind = null) {
+  return { ...(kind ? { kind } : {}), phase: "waiting", phaseAt: Date.now(), round: 0, zone: null, rounds: [] };
 }
 
 // Avanza las fases que ya vencieron. Devuelve { state, done, winner } si cambió algo, o null.
 export function advance(match, now = Date.now()) {
   if (match.status !== "playing") return null;
+  if (match.state?.kind === PPT) return pptAdvance(match, now);
+  if (match.state?.kind === PIO) return pioAdvance(match, now);
   let st = JSON.parse(JSON.stringify(match.state || newState()));
   if (st.phase === "ready" && !bothIn(st)) return null; // espera a que entren los dos
   let changed = false;
@@ -144,7 +153,9 @@ export function advance(match, now = Date.now()) {
 }
 
 // Lo que ve cada jugador: al que patea no se le muestra dónde se tiró el arquero hasta que patea
-export function view(match, me, names, now = Date.now()) {
+export function view(match, me, names, now = Date.now(), since = 0) {
+  if (match.state?.kind === PPT) return pptView(match, me, names, now);
+  if (match.state?.kind === PIO) return pioView(match, me, names, now, since);
   const st = match.state || newState();
   const shooter = shooterOf(st.round);
   const myRole = st.phase === "waiting" ? null : shooter === me ? "shooter" : "keeper";

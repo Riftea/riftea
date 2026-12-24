@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 // GET /api/play/:productId → el código del juego (.html) para correrlo dentro de Riftea.
 // Solo para quien lo compró (o se lo regalaron), el vendedor o un admin.
 // Excepción: ?duel=CODIGO → un amigo invitado a un duelo online puede abrir el juego para esa partida.
+// Si la sala es para invitados sin cuenta (state.open), alcanza con el link: no hace falta iniciar sesión.
 // La página lo carga en un iframe aislado (sandbox sin acceso a la cuenta ni a las cookies).
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
@@ -11,12 +12,14 @@ import prisma from "@/lib/prisma";
 import { readPrivateFile, privateFileInfo, signedUrl } from "@/lib/private-storage";
 import { ACCESS_STATUSES } from "@/lib/purchase-access";
 import { isGamePath } from "@/lib/product-catalog";
-import { WAIT_MS } from "@/lib/duel";
+import { inviteMs } from "@/lib/duel";
 
 export async function GET(req, { params }) {
   const session = await getServerSession(authOptions);
-  const userId = session?.user?.id;
-  if (!userId) return NextResponse.json({ ok: false, error: "Iniciá sesión para jugar" }, { status: 401 });
+  const userId = session?.user?.id || null;
+  const code = String(new URL(req.url).searchParams.get("duel") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+  const needLogin = () => NextResponse.json({ ok: false, error: "Iniciá sesión para jugar" }, { status: 401 });
+  if (!userId && code.length !== 4) return needLogin();
 
   const id = String((await params)?.id || "");
   const product = await prisma.product.findUnique({
@@ -28,9 +31,9 @@ export async function GET(req, { params }) {
     return NextResponse.json({ ok: false, error: "Este contenido no es un juego" }, { status: 400 });
   }
 
-  const role = String(session.user.role || "").toUpperCase();
-  let allowed = product.sellerId === userId || role === "ADMIN" || role === "SUPERADMIN";
-  if (!allowed) {
+  const role = String(session?.user?.role || "").toUpperCase();
+  let allowed = !!userId && (product.sellerId === userId || role === "ADMIN" || role === "SUPERADMIN");
+  if (!allowed && userId) {
     const bought = await prisma.purchaseItem.findFirst({
       where: { productId: id, purchase: { userId, status: { in: ACCESS_STATUSES } } },
       select: { id: true },
@@ -38,20 +41,23 @@ export async function GET(req, { params }) {
     allowed = !!bought;
   }
   let duelGuest = false;
+  let openRoom = false; // sala para invitados sin cuenta
   if (!allowed) {
-    const code = String(new URL(req.url).searchParams.get("duel") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
     if (code.length === 4) {
       const m = await prisma.duelMatch.findUnique({
         where: { code },
-        select: { productId: true, hostId: true, guestId: true, status: true, createdAt: true },
+        select: { productId: true, hostId: true, guestId: true, status: true, createdAt: true, state: true },
       });
       const open = m && m.productId === id && m.hostId !== userId;
-      const invited = open && m.status === "waiting" && !m.guestId && Date.now() - new Date(m.createdAt).getTime() <= WAIT_MS;
-      const joined = open && m.guestId === userId && m.status === "playing";
+      const invited = open && m.status === "waiting" && !m.guestId && Date.now() - new Date(m.createdAt).getTime() <= inviteMs(m.state);
+      const joined = open && !!userId && m.guestId === userId && m.status === "playing";
+      openRoom = !!open && m.state?.open === true;
+      if (!userId && !openRoom) return needLogin(); // los demás duelos piden cuenta, como siempre
       duelGuest = !!(invited || joined);
       allowed = duelGuest;
     }
   }
+  if (!allowed && openRoom) return NextResponse.json({ ok: false, expired: true, error: "Esta invitación ya venció. Pedile a tu amigo un link nuevo." }, { status: 410 });
   if (!allowed) return NextResponse.json({ ok: false, error: "Este juego es para quienes lo compraron" }, { status: 403 });
 
   // Juegos grandes (con imágenes y música adentro): Vercel no deja devolver más de ~4,5 MB desde el servidor,

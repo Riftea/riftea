@@ -1,7 +1,9 @@
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // POST /api/duel
-//   { action: "create", productId } → crea una partida (solo quien tiene el juego) y devuelve el código
+//   { action: "create", productId, game? } → crea una partida (solo quien tiene el juego) y devuelve el código
+//                                     game: "ppt" = Piedra, Papel o Tiketito; "pio" = Pío Pop; sin game = penales
+//                                     guests: true = los invitados entran con el link sin tener cuenta (2 horas)
 //   { action: "join", code }        → un amigo con cuenta en Riftea se une con el código (o el anfitrión vuelve)
 //   { action: "mine", productId }   → la partida en curso de este jugador, para volver a entrar
 import { NextResponse } from "next/server";
@@ -9,7 +11,9 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { ACCESS_STATUSES } from "@/lib/purchase-access";
-import { newState, WAIT_MS, HOST_AWAY_MS } from "@/lib/duel";
+import { newState, WAIT_MS, inviteMs, HOST_AWAY_MS } from "@/lib/duel";
+import { PPT } from "@/lib/duel-ppt";
+import { PIO } from "@/lib/duel-pio";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sin 0/O ni 1/I para no confundir
 const makeCode = () => Array.from({ length: 4 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join("");
@@ -42,10 +46,10 @@ export async function POST(req) {
     for (let i = 0; i < 10; i++) {
       try {
         const m = await prisma.duelMatch.create({
-          data: { code: makeCode(), productId, hostId: userId, status: "waiting", state: newState() },
+          data: { code: makeCode(), productId, hostId: userId, status: "waiting", state: { ...newState([PPT, PIO].includes(body.game) ? body.game : null), ...(body.guests === true ? { open: true } : {}) } },
           select: { id: true, code: true },
         });
-        return NextResponse.json({ ok: true, id: m.id, code: m.code });
+        return NextResponse.json({ ok: true, id: m.id, code: m.code, guests: body.guests === true });
       } catch (e) {
         if (e?.code !== "P2002") throw e; // código repetido: probar otro
       }
@@ -56,7 +60,7 @@ export async function POST(req) {
   if (body.action === "join") {
     const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
     if (code.length !== 4) return bad("El código tiene 4 letras y números");
-    const m = await prisma.duelMatch.findUnique({ where: { code } });
+    let m = await prisma.duelMatch.findUnique({ where: { code } });
     if (!m || m.status === "cancelled") return bad("No encontramos esa partida", 404);
     if (m.hostId === userId) {
       if (m.status === "playing") return NextResponse.json({ ok: true, id: m.id }); // el anfitrión vuelve a su partida
@@ -65,24 +69,35 @@ export async function POST(req) {
     }
     if (m.guestId === userId && m.status !== "waiting") return NextResponse.json({ ok: true, id: m.id }); // volvió a entrar
     if (m.status !== "waiting") return bad("Esa partida ya empezó o terminó");
-    if (now - new Date(m.createdAt).getTime() > WAIT_MS) {
+    if (now - new Date(m.createdAt).getTime() > inviteMs(m.state)) {
       await prisma.duelMatch.update({ where: { id: m.id }, data: { status: "cancelled" } });
       return bad("Ese código ya venció, pedile uno nuevo");
     }
-    // Si el anfitrión está mirando la pantalla del código, ya cuenta como presente
-    const hostHere = now - (m.state?.hostSeen || 0) < HOST_AWAY_MS;
-    const st = { phase: "ready", phaseAt: now, startAt: now, round: 0, zone: null, rounds: [], look: m.state?.look || {}, seen: hostHere ? { h: m.state.hostSeen } : {} };
-    const r = await prisma.duelMatch.updateMany({
-      where: { id: m.id, status: "waiting", version: m.version },
-      data: { guestId: userId, status: "playing", state: st, version: m.version + 1 },
-    });
-    if (!r.count) return bad("Alguien se unió antes que vos", 409);
+    // Mientras el anfitrión espera, su señal de conexión cambia la partida cada 2 segundos. Si justo se cruzan,
+    // se vuelve a intentar: "alguien se unió antes" es solo cuando de verdad entró otra persona.
+    const kind = m.state?.kind || null;
+    let hostHere = false;
+    let joined = false;
+    for (let i = 0; i < 6 && !joined; i++) {
+      if (i) m = await prisma.duelMatch.findUnique({ where: { id: m.id } });
+      if (m?.guestId === userId) return NextResponse.json({ ok: true, id: m.id });
+      if (m?.status !== "waiting") return bad("Alguien se unió antes que vos", 409);
+      // Si el anfitrión está mirando la pantalla del código, ya cuenta como presente
+      hostHere = now - (m.state?.hostSeen || 0) < HOST_AWAY_MS;
+      const st = { ...(kind ? { kind } : {}), phase: "ready", phaseAt: now, startAt: now, round: 0, zone: null, rounds: [], look: m.state?.look || {}, seen: hostHere ? { h: m.state.hostSeen } : {} };
+      const r = await prisma.duelMatch.updateMany({
+        where: { id: m.id, status: "waiting", version: m.version },
+        data: { guestId: userId, status: "playing", state: st, version: m.version + 1 },
+      });
+      joined = r.count > 0;
+    }
+    if (!joined) return bad("No se pudo entrar, probá de nuevo", 409);
     if (!hostHere) {
       // El anfitrión no está en el juego: se le avisa (también al celu) con el link para volver directo
       const guest = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } }).catch(() => null);
       const gName = String(guest?.name || "Tu amigo").trim().split(/\s+/)[0].slice(0, 14);
       await prisma.notification
-        .create({ data: { userId: m.hostId, type: "SYSTEM_ALERT", subtype: "DUEL_JOINED", title: `¡${gName} aceptó tu duelo de penales!`, message: "Entrá ya a Pateador de Barrio: la tanda arranca cuando estén los dos.", actionUrl: `/jugar/${m.productId}?duel=${m.code}` } })
+        .create({ data: { userId: m.hostId, type: "SYSTEM_ALERT", subtype: "DUEL_JOINED", title: kind ? `¡${gName} aceptó tu duelo!` : `¡${gName} aceptó tu duelo de penales!`, message: kind ? `Entrá ya a ${kind === PIO ? "Pío Pop" : "Piedra, Papel o Tiketito"}: arranca cuando estén los dos.` : "Entrá ya a Pateador de Barrio: la tanda arranca cuando estén los dos.", actionUrl: `/jugar/${m.productId}?duel=${m.code}` } })
         .catch(() => {});
     }
     return NextResponse.json({ ok: true, id: m.id });
