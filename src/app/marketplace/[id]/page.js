@@ -22,6 +22,7 @@ export default function MarketplaceProductDetailPage() {
   const { data: session, status } = useSession();
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
+  const [shotOpen, setShotOpen] = useState(null);
   const [p, setP] = useState(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -109,6 +110,7 @@ export default function MarketplaceProductDetailPage() {
       setAccessBusy(false);
     }
   }
+  const hasShots = Array.isArray(p?.shots) && p.shots.length > 0;
   const tickets = p && ticketPrice ? Math.floor(p.priceCents / (ticketPrice * 100)) : 0;
 
   function onAdd() {
@@ -174,13 +176,44 @@ export default function MarketplaceProductDetailPage() {
         )}
 
         {p && (
-          <div className="grid md:grid-cols-[280px_1fr] gap-8 items-start">
-            <button type="button" onClick={onCoverTap} className="relative w-56 md:w-full mx-auto block text-left" aria-label={p.type === "GAME" ? "Jugar" : "Ver contenido"}>
-              <ProductCover product={p} className="w-full" />
-              <span className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full bg-black/70 px-4 py-2 text-sm font-extrabold text-white shadow-lg backdrop-blur">
-                {p.type === "GAME" ? "▶ Tocá para jugar" : isOwned || isMine ? "📖 Abrir" : "👀 Ver contenido"}
-              </span>
-            </button>
+          <div className={`grid gap-8 items-start ${hasShots ? "md:grid-cols-[minmax(0,1.15fr)_1fr]" : "md:grid-cols-[280px_1fr]"}`}>
+            {(() => {
+              const cover = (
+                <button
+                  type="button"
+                  onClick={onCoverTap}
+                  className={`relative block text-left ${hasShots ? "w-56 md:w-[260px] shrink-0 snap-start" : "w-56 md:w-full mx-auto"}`}
+                  aria-label={p.type === "GAME" ? "Jugar" : "Ver contenido"}
+                >
+                  <ProductCover product={p} className="w-full" />
+                  <span className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full bg-black/70 px-4 py-2 text-sm font-extrabold text-white shadow-lg backdrop-blur">
+                    {p.type === "GAME" ? "▶ Tocá para jugar" : isOwned || isMine ? "📖 Abrir" : "👀 Ver contenido"}
+                  </span>
+                </button>
+              );
+              if (!hasShots) return cover;
+              // Portada + capturas una al lado de la otra (se deslizan)
+              return (
+                <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {cover}
+                  {p.shots.map((u, i) => (
+                    <button
+                      key={u}
+                      type="button"
+                      onClick={() => setShotOpen(i)}
+                      className="h-[336px] shrink-0 snap-start overflow-hidden rounded-2xl bg-black ring-1 ring-line md:h-[390px]"
+                      aria-label={`Ver captura ${i + 1}`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={u} alt={`${p.title}: captura ${i + 1}`} loading="lazy" className="h-full w-auto max-w-[85vw] object-contain" />
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
+            {hasShots && shotOpen !== null && (
+              <ShotViewer shots={p.shots} index={shotOpen} title={p.title} onChange={setShotOpen} />
+            )}
 
             <div className="space-y-5">
               <div className="space-y-2">
@@ -385,9 +418,6 @@ export default function MarketplaceProductDetailPage() {
                 </div>
               </div>
 
-              {/* Capturas del juego: así se ve antes de comprarlo */}
-              {Array.isArray(p.shots) && p.shots.length > 0 && <GameShots shots={p.shots} title={p.title} />}
-
               {/* Vistas previas del pack */}
               {Array.isArray(p.previews) && p.previews.length > 0 && (
                 <div className="rounded-2xl border border-line bg-card p-5">
@@ -450,32 +480,19 @@ export default function MarketplaceProductDetailPage() {
 }
 
 // Superadmin: bloquear / desbloquear (distinto de "oculto", que es solo-con-link). Quien ya lo tiene lo sigue usando.
-function GameShots({ shots, title }) {
-  const [open, setOpen] = useState(null);
+function ShotViewer({ shots, index, title, onChange }) {
+  const n = shots.length;
   return (
-    <div className="rounded-2xl border border-line bg-card p-5">
-      <h2 className="mb-3 font-bold">🎮 Así se juega</h2>
-      <div className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {shots.map((u, i) => (
-          <button key={u} type="button" onClick={() => setOpen(i)} className="shrink-0 snap-start overflow-hidden rounded-xl ring-1 ring-line hover:ring-orange-500">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={u} alt={`${title}: captura ${i + 1}`} loading="lazy" className="h-64 w-auto max-w-[80vw] object-contain bg-black sm:h-80" />
-          </button>
-        ))}
-      </div>
-      {open !== null && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4" onClick={() => setOpen(null)}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={shots[open]} alt={`${title}: captura ${open + 1}`} className="max-h-full max-w-full rounded-xl" />
-          {shots.length > 1 && (
-            <>
-              <button type="button" aria-label="Anterior" onClick={(e) => { e.stopPropagation(); setOpen((open + shots.length - 1) % shots.length); }} className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-2xl text-white">‹</button>
-              <button type="button" aria-label="Siguiente" onClick={(e) => { e.stopPropagation(); setOpen((open + 1) % shots.length); }} className="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-2xl text-white">›</button>
-            </>
-          )}
-          <button type="button" aria-label="Cerrar" className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/15 text-xl text-white">✕</button>
-        </div>
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4" onClick={() => onChange(null)}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={shots[index]} alt={`${title}: captura ${index + 1}`} className="max-h-full max-w-full rounded-xl" />
+      {n > 1 && (
+        <>
+          <button type="button" aria-label="Anterior" onClick={(e) => { e.stopPropagation(); onChange((index + n - 1) % n); }} className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-2xl text-white">‹</button>
+          <button type="button" aria-label="Siguiente" onClick={(e) => { e.stopPropagation(); onChange((index + 1) % n); }} className="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 text-2xl text-white">›</button>
+        </>
       )}
+      <button type="button" aria-label="Cerrar" className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/15 text-xl text-white">✕</button>
     </div>
   );
 }

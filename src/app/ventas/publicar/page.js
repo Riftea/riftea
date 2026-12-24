@@ -712,7 +712,7 @@ function PublicarProductoForm() {
               <div className="rounded-xl border border-line bg-card p-3">
                 <span className="block text-sm font-semibold">📸 Capturas del juego <span className="font-normal text-muted">(hasta {MAX_SHOTS})</span></span>
                 <span className="block text-xs text-muted mb-2">
-                  Momentos llamativos de la partida. Se ven en la página del juego, en &quot;Así se juega&quot;, antes de comprarlo.
+                  Momentos llamativos de la partida. Se ven al lado de la portada, antes de comprarlo.
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {shots.map((u, i) => (
