@@ -1,23 +1,12 @@
 "use client";
 // Álbum tipo libro: hojas con espacios numerados para pegar las figuritas y efecto de pasar página.
 // En el celu se ve una hoja por vez; en pantallas grandes, el álbum abierto (dos hojas).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { albumArt } from "@/lib/seed-albums";
 
 const PER_PAGE = 6;
-const FLIP_MS = 750;
 
-function useWide() {
-  const [wide, setWide] = useState(false);
-  useEffect(() => {
-    const m = window.matchMedia("(min-width: 900px)");
-    const on = () => setWide(m.matches);
-    on();
-    m.addEventListener("change", on);
-    return () => m.removeEventListener("change", on);
-  }, []);
-  return wide;
-}
 
 const tilt = (n) => ((n * 37) % 7) / 2 - 1.5; // inclinación fija por figurita, como pegada a mano
 
@@ -73,11 +62,10 @@ function Paper({ page, side, children }) {
   );
 }
 
+// Hojas con la misma física del lector de PDF (page-flip): se agarran de la esquina, se doblan y
+// siguen al dedo; soltás y terminan de pasar o vuelven.
 export default function AlbumBook({ album, have, total, preview, onPaste, onZoom, freshIds, goToRef }) {
-  const wide = useWide();
   const stickers = album.stickers;
-
-  // Hojas: tapa, hojas con espacios y contratapa
   const pages = useMemo(() => {
     const out = [{ kind: "cover" }];
     for (let i = 0; i < stickers.length; i += PER_PAGE) out.push({ kind: "slots", items: stickers.slice(i, i + PER_PAGE), n: out.length });
@@ -85,51 +73,116 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
     return out;
   }, [stickers]);
 
-  // Vistas: en el celu una hoja; abierto, pares (izq, der). La tapa va sola a la derecha.
-  const views = useMemo(() => {
-    if (!wide) return pages.filter((p) => p.kind !== "back").map((p) => ({ L: null, R: p }));
-    const v = [{ L: null, R: pages[0] }];
-    for (let i = 1; i < pages.length; i += 2) v.push({ L: pages[i], R: pages[i + 1] || null });
-    return v;
-  }, [pages, wide]);
+  const stageRef = useRef(null);
+  const hostRef = useRef(null);
+  const flipRef = useRef(null);
+  const [nodes, setNodes] = useState([]);
+  const [current, setCurrent] = useState(0);
+  const [twoPages, setTwoPages] = useState(false);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const count = pages.length;
 
-  const [view, setView] = useState(0);
-  const [flip, setFlip] = useState(null); // { dir: 1 | -1, to }
-  const cur = Math.min(view, views.length - 1);
+  const build = useCallback(async () => {
+    const stage = stageRef.current;
+    const host = hostRef.current;
+    if (!stage || !host) return;
+    const W = Math.min(stage.clientWidth, 1000);
+    const two = W >= 760;
+    let pw = two ? Math.min(W / 2, 470) : Math.min(W, 440);
+    pw = Math.floor(pw);
+    const ph = Math.floor(pw * 1.35);
+    const keep = flipRef.current?.getCurrentPageIndex?.() || 0;
+    try {
+      flipRef.current?.destroy();
+    } catch {}
+    flipRef.current = null;
+    host.replaceChildren();
+    const book = document.createElement("div");
+    host.appendChild(book);
+    const els = pages.map((p) => {
+      const el = document.createElement("div");
+      el.className = "rf-albpage";
+      if (p.kind !== "slots") el.dataset.density = "hard";
+      book.appendChild(el);
+      return el;
+    });
+    setNodes(els);
+    setTwoPages(two);
+    setSize({ w: pw, h: ph });
+    const { PageFlip } = await import("page-flip");
+    const flip = new PageFlip(book, {
+      width: pw,
+      height: ph,
+      size: "fixed",
+      showCover: true,
+      usePortrait: !two,
+      autoSize: false,
+      drawShadow: true,
+      maxShadowOpacity: 0.5,
+      flippingTime: 800,
+      mobileScrollSupport: false,
+      showPageCorners: true,
+      disableFlipByClick: true,
+      clickEventForward: true,
+      swipeDistance: 20,
+    });
+    flip.loadFromHTML(els);
+    flip.on("flip", (e) => {
+      setCurrent(e.data);
+      if (navigator.vibrate) navigator.vibrate(8);
+    });
+    if (keep) flip.turnToPage(Math.min(keep, count - 1));
+    flipRef.current = flip;
+    setCurrent(flip.getCurrentPageIndex());
+  }, [pages, count]);
 
-  const turn = (to) => {
-    if (flip || to < 0 || to >= views.length || to === cur) return;
-    setFlip({ dir: to > cur ? 1 : -1, to });
-    if (navigator.vibrate) navigator.vibrate(8);
-    setTimeout(() => {
-      setView(to);
-      setFlip(null);
-    }, FLIP_MS);
-  };
+  useEffect(() => {
+    build();
+    let t;
+    let lastW = stageRef.current?.clientWidth;
+    const onResize = () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        if (stageRef.current?.clientWidth !== lastW) {
+          lastW = stageRef.current?.clientWidth;
+          build();
+        }
+      }, 250);
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("resize", onResize);
+      try {
+        flipRef.current?.destroy();
+      } catch {}
+      flipRef.current = null;
+    };
+  }, [build]);
 
-  // Para que el álbum pueda ir a la hoja de una figurita antes de pegarla
+  // Para que el álbum vaya solo a la hoja de una figurita antes de pegarla
   useEffect(() => {
     if (!goToRef) return;
     goToRef.current = (stickerId) =>
       new Promise((resolve) => {
-        const idx = stickers.findIndex((s) => s.id === stickerId);
-        const pageN = Math.floor(idx / PER_PAGE) + 1;
-        const target = views.findIndex((v) => v.L?.n === pageN || v.R?.n === pageN);
-        if (target < 0 || target === cur) return resolve();
-        turn(target);
-        setTimeout(resolve, FLIP_MS + 60);
+        const f = flipRef.current;
+        const idx = stickers.findIndex((x) => x.id === stickerId);
+        if (!f || idx < 0) return resolve();
+        const pageIdx = Math.floor(idx / PER_PAGE) + 1;
+        const cur = f.getCurrentPageIndex();
+        const left = cur % 2 ? cur : cur - 1;
+        const visible = !twoPages ? [cur] : cur === 0 ? [0] : [left, left + 1];
+        if (visible.includes(pageIdx)) return resolve();
+        f.flip(pageIdx);
+        setTimeout(resolve, 900);
       });
   });
 
-  // Deslizar con el dedo
-  const start = useRef(null);
-  const onDown = (e) => (start.current = { x: e.clientX, y: e.clientY });
-  const onUp = (e) => {
-    const s = start.current;
-    start.current = null;
-    if (!s) return;
-    const dx = e.clientX - s.x;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(e.clientY - s.y)) turn(cur + (dx < 0 ? 1 : -1));
+  const go = (d) => {
+    const f = flipRef.current;
+    if (!f) return;
+    if (d > 0) f.flipNext();
+    else f.flipPrev();
   };
 
   const renderPage = (p, side) => {
@@ -185,64 +238,34 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
     );
   };
 
-  const base = flip ? views[flip.to] : views[cur];
-  const from = views[cur];
-  // Lo que queda quieto mientras gira la hoja
-  const under = flip
-    ? flip.dir === 1
-      ? { L: from.L, R: base.R }
-      : { L: base.L, R: from.R }
-    : from;
-  // La hoja que gira: frente (derecha) y dorso (izquierda)
-  const leaf = flip ? (flip.dir === 1 ? { front: from.R, back: base.L } : { front: base.R, back: from.L }) : null;
-  const closed = !wide || (cur === 0 && !flip);
+
+  const label =
+    current === 0
+      ? "Tapa"
+      : current >= count - 1
+        ? "Contratapa"
+        : twoPages
+          ? `Hojas ${current % 2 ? current : current - 1}–${current % 2 ? current + 1 : current}`.replace(`–${count - 1}`, "")
+          : `Hoja ${current}`;
 
   return (
     <div className="select-none">
-      <div className="flex justify-center" style={{ perspective: "2200px" }}>
-        <div
-          className="relative touch-pan-y"
-          style={{ width: wide ? "min(900px, 94vw)" : "min(420px, 92vw)", aspectRatio: wide ? "2 / 1.35" : "1 / 1.35", transition: "transform .5s", transform: wide && cur === 0 && !flip ? "translateX(-25%)" : "none" }}
-          onPointerDown={onDown}
-          onPointerUp={onUp}
-          onPointerCancel={() => (start.current = null)}
-        >
-          <div className={`absolute inset-0 grid ${wide ? "grid-cols-2" : "grid-cols-1"} rounded-xl ${closed ? "" : "shadow-[0_20px_50px_-15px_rgba(0,0,0,.45)]"}`}>
-            {wide && <div className="h-full">{under.L ? renderPage(under.L, "L") : null}</div>}
-            <div className={`h-full ${!under.L && closed ? "shadow-[0_20px_50px_-15px_rgba(0,0,0,.45)] rounded-r-xl" : ""}`}>{renderPage(under.R, "R")}</div>
-          </div>
-
-          {leaf && (
-            <div
-              className="absolute top-0 h-full"
-              style={{ left: wide ? "50%" : 0, width: wide ? "50%" : "100%", transformStyle: "preserve-3d", transformOrigin: "left center", animation: `${flip.dir === 1 ? "rfFlipF" : "rfFlipB"} ${FLIP_MS}ms cubic-bezier(.45,.05,.35,1) forwards` }}
-            >
-              <div className="absolute inset-0" style={{ backfaceVisibility: "hidden" }}>
-                {renderPage(leaf.front, "R")}
-                <div className="rf-shade pointer-events-none absolute inset-0 rounded-r-xl" style={{ animationDirection: flip.dir === 1 ? "normal" : "reverse" }} />
-              </div>
-              <div className="absolute inset-0" style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}>
-                {wide && leaf.back ? renderPage(leaf.back, "L") : <div className="h-full w-full rounded-l-xl bg-[#f1e9d7]" />}
-                <div className="rf-shade pointer-events-none absolute inset-0 rounded-l-xl" style={{ animationDirection: flip.dir === 1 ? "reverse" : "normal" }} />
-              </div>
-            </div>
-          )}
-        </div>
+      <div ref={stageRef} className="flex w-full justify-center" style={{ minHeight: size.h || 400 }}>
+        <div ref={hostRef} className="rf-albhost" style={{ width: twoPages ? size.w * 2 : size.w, height: size.h }} />
       </div>
+      {nodes.length === pages.length &&
+        pages.map((p, i) => createPortal(<div className="h-full w-full">{renderPage(p, twoPages ? (i % 2 ? "L" : "R") : "R")}</div>, nodes[i], `pg${i}`))}
 
       <div className="mt-4 flex items-center justify-center gap-4">
-        <button onClick={() => turn(cur - 1)} disabled={cur === 0} className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card text-xl font-bold disabled:opacity-30" aria-label="Hoja anterior">‹</button>
-        <span className="min-w-24 text-center text-sm font-semibold text-muted">
-          {cur === 0 ? "Tapa" : wide ? `Hojas ${views[cur].L?.n ?? ""}${views[cur].R?.n ? `–${views[cur].R.n}` : ""}` : `Hoja ${views[cur].R?.n}`}
-        </span>
-        <button onClick={() => turn(cur + 1)} disabled={cur >= views.length - 1} className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card text-xl font-bold disabled:opacity-30" aria-label="Hoja siguiente">›</button>
+        <button onClick={() => go(-1)} disabled={current === 0} className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card text-xl font-bold disabled:opacity-30" aria-label="Hoja anterior">‹</button>
+        <span className="min-w-24 text-center text-sm font-semibold text-muted">{label}</span>
+        <button onClick={() => go(1)} disabled={current >= count - 1} className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card text-xl font-bold disabled:opacity-30" aria-label="Hoja siguiente">›</button>
       </div>
+      <p className="mt-1 text-center text-[11px] text-muted">Agarrá la hoja de la esquina y arrastrala</p>
 
       <style>{`
-@keyframes rfFlipF{from{transform:rotateY(0)}to{transform:rotateY(-180deg)}}
-@keyframes rfFlipB{from{transform:rotateY(-180deg)}to{transform:rotateY(0)}}
-.rf-shade{background:linear-gradient(to left,rgba(0,0,0,.28),rgba(0,0,0,0) 70%);animation:rfShade ${FLIP_MS}ms ease forwards;opacity:0}
-@keyframes rfShade{0%{opacity:0}50%{opacity:1}100%{opacity:0}}
+.rf-albpage{background:#fbf6ea;overflow:hidden}
+.rf-albhost .stf__parent{margin:0 auto}
 .rf-ready{animation:rfReady 1.4s ease-in-out infinite}
 @keyframes rfReady{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
 .rf-stick{animation:rfStick .55s cubic-bezier(.2,1.4,.4,1) both}
