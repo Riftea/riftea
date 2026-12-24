@@ -176,7 +176,7 @@ export default function MarketplaceProductDetailPage() {
         )}
 
         {p && (
-          <div className="grid md:grid-cols-[280px_1fr] gap-8 items-start">
+          <div className="grid md:grid-cols-[280px_1fr] md:grid-rows-[auto_1fr] gap-8 items-start">
             <div className="mx-auto w-56 md:w-full">
               <button type="button" onClick={onCoverTap} className="relative block w-full text-left" aria-label={p.type === "GAME" ? "Jugar" : "Ver contenido"}>
                 <ProductCover product={p} className="w-full" />
@@ -202,11 +202,21 @@ export default function MarketplaceProductDetailPage() {
                 </div>
               )}
             </div>
+
+            {/* Ya es tuyo: botón grande para usarlo, justo abajo de la portada y las capturas */}
+            {(isOwned || isMine) && (p.playable || p.fileFormat === "PDF") && (
+              <Link
+                href={p.playable ? `/jugar/${p.id}?from=/marketplace/${p.id}` : `/leer/${p.id}?from=/marketplace/${p.id}`}
+                className="-mt-4 flex w-full items-center justify-center gap-3 rounded-2xl bg-orange-500 py-5 text-2xl font-extrabold text-white shadow-lg shadow-orange-500/25 hover:bg-orange-600 active:scale-[.99] md:col-start-1 md:row-start-2 md:mt-0"
+              >
+                {p.playable ? "▶ Jugar" : "📖 Leer"}
+              </Link>
+            )}
             {hasShots && shotOpen !== null && (
               <ShotViewer shots={p.shots} index={shotOpen} title={p.title} onChange={setShotOpen} />
             )}
 
-            <div className="space-y-5">
+            <div className="space-y-5 md:col-start-2 md:row-span-2 md:row-start-1">
               <div className="space-y-2">
                 <div className="text-xs text-muted">
                   {typeInfo(p.type).icon} {typeInfo(p.type).short || typeInfo(p.type).label}
@@ -244,16 +254,6 @@ export default function MarketplaceProductDetailPage() {
                   </div>
                 )}
               </div>
-
-              {/* Ya es tuyo: botón grande para usarlo */}
-              {(isOwned || isMine) && (p.playable || p.fileFormat === "PDF") && (
-                <Link
-                  href={p.playable ? `/jugar/${p.id}?from=/marketplace/${p.id}` : `/leer/${p.id}?from=/marketplace/${p.id}`}
-                  className="flex w-full items-center justify-center gap-3 rounded-2xl bg-orange-500 py-5 text-2xl font-extrabold text-white shadow-lg shadow-orange-500/25 hover:bg-orange-600 active:scale-[.99]"
-                >
-                  {p.playable ? "▶ Jugar" : "📖 Leer"}
-                </Link>
-              )}
 
               {/* Precio + acciones */}
               <div className="rounded-2xl border border-line bg-card p-5 space-y-4">
