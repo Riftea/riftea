@@ -104,7 +104,8 @@ export default function SorteosPublicosPage() {
 
   const [q, setQ] = useState("");
   // showMode: "all" | "available" | "finalized" | "favorites"
-  const [showMode, setShowMode] = useState("all"); // por defecto todos (los finalizados van al final)
+  const [showMode, setShowMode] = useState("available"); // por defecto los disponibles
+  const [helpOpen, setHelpOpen] = useState(false);
   // sortKey: createdAt_desc / createdAt_asc / participants_desc / participants_asc / timeLeft_asc / timeLeft_desc
   const [sortKey, setSortKey] = useState("createdAt_desc");
   const [page, setPage] = useState(1);
@@ -147,7 +148,7 @@ export default function SorteosPublicosPage() {
     if (valid.includes(raw)) {
       setShowMode(raw);
     } else {
-      setShowMode("all");
+      setShowMode("available");
     }
     setPage(1);
   }, [searchParams]);
@@ -326,76 +327,105 @@ export default function SorteosPublicosPage() {
   };
 
   return (
-    <div className="min-h-screen bg-app app-glow text-fg">
-      {/* Encabezado (mismo estilo que el Marketplace) */}
-      <div className="max-w-6xl mx-auto px-4 pt-6">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/10 px-3 py-1 text-xs font-semibold text-violet-700 dark:text-violet-300">
-          🎟️ Cupo exacto · azar verificable
-        </span>
-        <h1 className="mt-2 text-3xl md:text-4xl font-extrabold tracking-tight text-fg">Sorteos</h1>
-        <p className="mt-1 text-sm md:text-base text-muted">
-          Repartí tus chances en los premios que quieras (cada ticket son 5). Cada sorteo se hace solo cuando se completa el cupo.
-        </p>
-
-        {/* Buscador */}
-        <div className="mt-4 flex items-center gap-2 rounded-2xl bg-card ring-1 ring-line px-3 py-2 shadow-sm focus-within:ring-2 focus-within:ring-violet-500/40">
-          <svg className="h-5 w-5 text-muted shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" strokeLinecap="round" />
-          </svg>
-          <input
-            value={q}
-            onChange={(e) => {
-              setPage(1);
-              setQ(e.target.value);
-            }}
-            placeholder="Buscar premios…"
-            className="flex-1 min-w-0 bg-transparent py-1.5 text-fg placeholder:text-subtle focus:outline-none"
-          />
-          {q && (
-            <button type="button" onClick={() => setQ("")} className="text-xs font-semibold text-muted hover:text-fg px-1">
-              Borrar
-            </button>
-          )}
+    <div className="min-h-screen bg-app text-fg">
+      <div className="max-w-6xl mx-auto px-4 pt-5">
+        {/* Título + cómo funciona */}
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">Sorteos</h1>
+          <button type="button" onClick={() => setHelpOpen((v) => !v)} className="inline-flex items-center gap-2 text-sm text-muted hover:text-fg">
+            <span className="grid h-6 w-6 place-items-center rounded-full text-xs font-bold border border-current">?</span>
+            Cómo funciona
+          </button>
         </div>
-
-        {/* Filtros rápidos + orden */}
-        <div className="mt-3 flex items-center gap-2">
-          <div className="flex-1 min-w-0 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-            {[
-              ["all", "Todos"],
-              ["available", "Disponibles"],
-              ["finalized", "Finalizados"],
-              ["favorites", "★ Favoritos"],
-            ].map(([v, label]) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => handleChangeShowMode(v)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${
-                  showMode === v ? "bg-fg text-app ring-fg" : "bg-card text-fg ring-line hover:bg-hover"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+        {helpOpen && (
+          <div className="mt-3 rounded-2xl bg-card p-4 text-sm ring-1 ring-line">
+            <ol className="space-y-1.5 list-decimal pl-5">
+              <li>Comprá contenido digital y recibís chances de regalo.</li>
+              <li>Repartí tus chances en los premios que quieras.</li>
+              <li>Cuando un sorteo completa su cupo, se sortea solo con azar público verificable.</li>
+            </ol>
           </div>
-          <select
-            value={sortKey}
-            onChange={(e) => {
-              setPage(1);
-              setSortKey(e.target.value);
-            }}
-            className="shrink-0 max-w-[9.5rem] rounded-full bg-card ring-1 ring-line border-0 px-3 py-1.5 text-sm font-semibold text-fg"
-            title="Ordenar"
+        )}
+
+        {/* Buscador + filtros */}
+        <div className="mt-4 flex items-center gap-2">
+          <div className="flex flex-1 items-center gap-2 rounded-2xl bg-card ring-1 ring-line px-4 py-3 focus-within:ring-2 focus-within:ring-lime-400/50">
+            <svg className="h-5 w-5 text-subtle shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" strokeLinecap="round" />
+            </svg>
+            <input
+              value={q}
+              onChange={(e) => {
+                setPage(1);
+                setQ(e.target.value);
+              }}
+              placeholder="Buscar sorteos"
+              className="flex-1 min-w-0 bg-transparent text-fg placeholder:text-subtle focus:outline-none"
+            />
+            {q && (
+              <button type="button" onClick={() => setQ("")} className="text-xs font-semibold text-muted hover:text-fg px-1">
+                Borrar
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowFilters((v) => !v)}
+            aria-label="Filtros"
+            aria-expanded={showFilters}
+            className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ring-1 transition ${showFilters ? "bg-fg text-app ring-fg" : "bg-card text-fg ring-line hover:bg-hover"}`}
           >
-            <option value="createdAt_desc">Más nuevos</option>
-            <option value="createdAt_asc">Más viejos</option>
-            <option value="participants_desc">Más participantes</option>
-            <option value="participants_asc">Menos participantes</option>
-            <option value="timeLeft_asc">Por cerrar</option>
-          </select>
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+              <circle cx="16" cy="7" r="2" />
+              <circle cx="10" cy="17" r="2" />
+            </svg>
+          </button>
         </div>
+        {showFilters && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-card p-3 ring-1 ring-line">
+            <span className="text-sm text-muted">Ordenar:</span>
+            <select
+              value={sortKey}
+              onChange={(e) => {
+                setPage(1);
+                setSortKey(e.target.value);
+              }}
+              className="rounded-full bg-hover border-0 px-3 py-1.5 text-sm font-semibold text-fg"
+            >
+              <option value="createdAt_desc">Más nuevos</option>
+              <option value="createdAt_asc">Más viejos</option>
+              <option value="participants_desc">Más participantes</option>
+              <option value="participants_asc">Menos participantes</option>
+              <option value="timeLeft_asc">Por cerrar</option>
+            </select>
+            <button type="button" onClick={() => handleChangeShowMode("all")} className={`rounded-full px-3 py-1.5 text-sm font-semibold ${showMode === "all" ? "bg-fg text-app" : "bg-hover text-fg"}`}>
+              Ver todos
+            </button>
+          </div>
+        )}
+
+        {/* Pestañas */}
+        <div className="mt-4 grid grid-cols-3 border-b border-line">
+          {[
+            ["available", "Disponibles"],
+            ["favorites", "Favoritos"],
+            ["finalized", "Finalizados"],
+          ].map(([v, label]) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => handleChangeShowMode(v)}
+              className={`-mb-px border-b-[3px] pb-3 text-[17px] font-semibold transition ${showMode === v ? "border-lime-400 text-fg" : "border-transparent text-muted hover:text-fg"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="mt-3 text-sm text-muted">
+          {showMode === "finalized" ? "Sorteos que ya tienen ganador." : showMode === "favorites" ? "Los sorteos que marcaste con ☆." : "Cada sorteo se realiza al completar su cupo."}
+        </p>
       </div>
 
       {/* Banner ticket pre-seleccionado */}
@@ -409,11 +439,11 @@ export default function SorteosPublicosPage() {
       )}
 
       {/* Contenido */}
-      <div className="max-w-6xl mx-auto px-4 pb-12 pt-4">
+      <div className="max-w-6xl mx-auto px-3 sm:px-4 pb-12 pt-4">
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-64 rounded-2xl border border-line bg-card animate-pulse" />
+              <div key={i} className="aspect-[3/4] rounded-2xl bg-card ring-1 ring-line animate-pulse" />
             ))}
           </div>
         ) : error ? (
@@ -423,171 +453,82 @@ export default function SorteosPublicosPage() {
           </div>
         ) : filteredItems.length === 0 ? (
           <div className="p-6 rounded-2xl border border-line bg-card text-muted text-center">
-            Aún no hay sorteos para mostrar.
+            {showMode === "favorites" ? "Todavía no marcaste sorteos con ☆." : "Aún no hay sorteos para mostrar."}
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               {pagedItems.map((r) => {
-                const participants =
-                  r?._count?.participations ?? r?.stats?.totalParticipations ?? 0;
+                const participants = r?._count?.participations ?? r?.stats?.totalParticipations ?? 0;
                 const max = r?.maxParticipants ?? r?.stats?.maxParticipants ?? null;
                 const st = String(r?.status || "");
-                const timeLeft =
-                  st === "FINISHED" || st === "COMPLETED"
-                    ? "Sorteado"
-                    : st === "READY_TO_DRAW"
-                    ? "Sorteándose"
-                    : st === "CANCELLED"
-                    ? "Cancelado"
-                    : timeLeftText(r?.endsAt);
+                const done = isFinalized(st) || isReadyToDraw(st);
+                const pctNum = max ? Math.min(100, (participants / max) * 100) : 0;
                 const detailHref = makeDetailHref(r.id);
-
-                const remaining = max != null ? Math.max(0, max - participants) : null;
-                const isFull =
-                  (max && participants >= max) ||
-                  ["FINISHED", "COMPLETED", "READY_TO_DRAW"].includes(r?.status);
-                const isLastSpots = !isFull && remaining != null && remaining <= 3;
-
-                const cta = getCtaForStatus(r?.status);
+                const fav = favorites.includes(r.id);
+                const verified = r?.owner?.role === "SUPERADMIN" || r?.owner?.verified || r?.owner?.isVerified;
 
                 return (
-                  <div
-                    key={r.id}
-                    className="group h-full flex flex-col rounded-2xl border border-line bg-card overflow-hidden transition-transform duration-200 ease-out hover:-translate-y-0.5 hover:shadow-xl hover:border-fg/20"
-                  >
-                    {/* Imagen clickeable */}
-                    <Link
-                      href={detailHref}
-                      aria-label={`Ver sorteo: ${r?.title || "Sorteo"}`}
-                      title={r?.title || "Ver sorteo"}
-                      className="relative aspect-[4/3] bg-card overflow-hidden focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
-                    >
+                  <div key={r.id} className="group flex h-full flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-xl">
+                    <Link href={detailHref} aria-label={`Ver sorteo: ${r?.title || "Sorteo"}`} className="relative aspect-[4/3] overflow-hidden bg-white">
                       {r?.imageUrl ? (
-                        <FitImage
-                          src={r.imageUrl}
-                          alt={r.title || "Sorteo"}
-                          imgClassName="transition-transform duration-300 group-hover:scale-[1.03]"
-                        />
+                        <FitImage src={r.imageUrl} alt={r.title || "Sorteo"} imgClassName="transition-transform duration-300 group-hover:scale-[1.03]" />
                       ) : (
-                        <div className="absolute inset-0 grid place-items-center text-subtle">
-                          Sin imagen
-                        </div>
+                        <div className="absolute inset-0 grid place-items-center text-4xl">🎁</div>
                       )}
-
                       {r?.isPrivate && (
-                        <span className="absolute bottom-2 left-2 z-10 rounded-full bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold text-white shadow">
-                          🔗 Oculto
-                        </span>
+                        <span className="absolute bottom-2 left-2 z-10 rounded-full bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold text-white shadow">🔗 Oculto</span>
                       )}
-
-                      {/* Ribbons estado */}
-                      {isFull ? (
-                        <span className="absolute left-0 top-2 z-10 px-3 py-1 rounded-r-full text-[11px] font-semibold bg-gradient-to-r from-emerald-500/90 via-emerald-400/90 to-emerald-300/90 text-emerald-950 shadow-md">
-                          ✅ Meta alcanzada
-                        </span>
-                      ) : isLastSpots ? (
-                        <span className="absolute left-0 top-2 z-10 px-3 py-1 rounded-r-full text-[11px] font-semibold bg-gradient-to-r from-amber-400/90 via-orange-400/90 to-rose-400/90 text-slate-950 shadow-md">
-                          🔥 ¡Últimos {remaining}!
-                        </span>
-                      ) : (
-                        <span className="absolute left-0 top-2 z-10 px-3 py-1 rounded-r-full text-[11px] font-semibold bg-gradient-to-r from-indigo-400/90 via-indigo-300/90 to-sky-300/90 text-slate-950 shadow-md">
-                          ⏳ En curso
-                        </span>
+                      {st === "READY_TO_DRAW" && (
+                        <span className="absolute left-2 top-2 z-10 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-slate-900">Sorteándose</span>
                       )}
-
-                      {/* Favorito (no navega) */}
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          toggleFav(r.id);
-                        }}
-                        className="absolute top-2 right-2 p-2 rounded-full bg-black/50 hover:bg-black/70 text-yellow-700 dark:text-yellow-300 z-10"
-                        aria-label="Favorito"
-                        title="Marcar como favorito"
-                        type="button"
-                      >
-                        {favorites.includes(r.id) ? "★" : "☆"}
-                      </button>
                     </Link>
 
-                    <div className="p-4 flex flex-col gap-3 grow">
-                      <div className="flex items-start justify-between gap-3 min-w-0">
-                        <h3 className="text-fg font-semibold line-clamp-2 break-words min-h-[2.6rem]">
-                          {r?.title || "Sorteo"}
-                        </h3>
-                        <span
-                          className={`px-2 py-0.5 rounded text-xs whitespace-nowrap shrink-0 ${statusClasses(r?.status)}`}
-                          title={r?.status}
+                    <div className="flex grow flex-col gap-2 p-3 sm:p-4">
+                      <div className="flex items-start gap-2">
+                        <Link href={detailHref} className="min-w-0 flex-1">
+                          <h3 className="line-clamp-2 text-[15px] font-bold leading-snug sm:text-lg">{r?.title || "Sorteo"}</h3>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => toggleFav(r.id)}
+                          aria-label={fav ? "Quitar de favoritos" : "Marcar como favorito"}
+                          className={`-mr-1 shrink-0 text-2xl leading-none ${fav ? "text-orange-500" : "text-muted hover:text-fg"}`}
                         >
-                          {STATUS_ES[r?.status] || r?.status || "—"}
-                        </span>
+                          {fav ? "★" : "☆"}
+                        </button>
                       </div>
 
-                      {String(r?.description || "").trim().length >= 3 ? (
-                        <p className="text-muted text-sm line-clamp-2 break-words">{r.description}</p>
-                      ) : null}
-
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-xs text-muted">
-                          <span className="truncate">Participantes</span>
-                          <div className="flex items-center gap-2 shrink-0">
-                            {!isFull && remaining != null && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/15 text-amber-700 dark:text-amber-300 border border-amber-400/30">
-                                Quedan {remaining}
-                              </span>
-                            )}
-                            {isFull && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-400/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                                100% completado
-                              </span>
-                            )}
-                            <span>
-                              {participants}
-                              {max ? ` / ${max}` : " / ∞"}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Barra slim solo si NO está completo */}
-                        {!isFull && (
-                          <SlimBar
-                            current={participants}
-                            target={max || Math.max(1, participants)}
-                          />
-                        )}
-                      </div>
-
-                      <div className="flex items-center justify-between text-xs text-muted pt-1 min-w-0">
-                        <div className="flex items-center gap-2 min-w-0">
-                          {r?.owner?.image ? (
-                            <SafeImage
-                              src={r.owner.image}
-                              alt={r.owner.name || "Organizador"}
-                              className="rounded-full object-cover"
-                              width={20}
-                              height={20}
-                              fallback="/avatar-default.png"
-                            />
-                          ) : (
-                            <div className="w-5 h-5 rounded-full bg-violet-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
-                              {(r?.owner?.name || "O").slice(0, 1).toUpperCase()}
-                            </div>
-                          )}
-                          <span className="truncate max-w-[160px]">
-                            {r?.owner?.name || "Organizador"}
+                      <div className="flex min-w-0 items-center gap-2 text-sm text-muted">
+                        {r?.owner?.image ? (
+                          <SafeImage src={r.owner.image} alt={r.owner.name || "Organizador"} className="rounded-full object-cover" width={24} height={24} fallback="/avatar-default.png" />
+                        ) : (
+                          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-violet-600 text-[11px] font-bold text-white">
+                            {(r?.owner?.name || "O").slice(0, 1).toUpperCase()}
                           </span>
-                          {r?.owner?.role === "SUPERADMIN" || r?.owner?.verified || r?.owner?.isVerified ? (
-                            <span className="shrink-0 inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-sky-500 text-[8px] font-black text-white" title="Verificado">✓</span>
-                          ) : null}
-                        </div>
-                        <span className="shrink-0">{timeLeft}</span>
+                        )}
+                        <span className="truncate">{r?.owner?.name || "Organizador"}</span>
+                        {verified ? (
+                          <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-sky-500 text-[9px] font-black text-white" title="Verificado">✓</span>
+                        ) : null}
                       </div>
 
-                      <Link href={detailHref} className={cta.className}>
-                        {cta.text}
-                      </Link>
+                      <div className="mt-auto space-y-2 pt-1">
+                        <div className="text-sm text-fg tabular-nums">
+                          {done ? (st === "READY_TO_DRAW" ? "Cupo completo" : "Sorteo terminado") : `${participants} de ${max || "∞"} chances`}
+                        </div>
+                        {!done && (
+                          <div className="h-2 overflow-hidden rounded-full bg-black/10 dark:bg-white/15">
+                            <div className="h-full min-w-[8px] rounded-full bg-lime-400" style={{ width: `${pctNum}%` }} />
+                          </div>
+                        )}
+                        <Link
+                          href={detailHref}
+                          className={`inline-flex items-center gap-1.5 pt-1 text-base font-extrabold sm:text-lg ${done ? "text-muted hover:text-fg" : "text-lime-600 hover:text-lime-500 dark:text-lime-400"}`}
+                        >
+                          {done ? "Ver resultado" : "Ver sorteo"} <span aria-hidden>→</span>
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 );
