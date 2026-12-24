@@ -83,6 +83,7 @@ export function pptView(match, me, names, now = Date.now()) {
     code: match.code,
     status: match.status,
     me,
+    mine: names[me],
     rival: names[other],
     phase: st.phase,
     round: st.round,
