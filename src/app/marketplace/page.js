@@ -212,22 +212,23 @@ function MarketplaceContent() {
   }
 
   const catLabel = categoryLabel(catParam);
-  const typeLabel = typeParam ? typeInfo(typeParam).label : null;
   const sortLabel = SORTS.find((x) => x.value === sortParam)?.label || SORTS[0].label;
-  const activeFilters = [
-    catLabel && { key: "category", label: catLabel },
-    typeLabel && { key: "type", label: typeLabel },
-    qParam && { key: "q", label: `“${qParam}”` },
-  ].filter(Boolean);
+  // El tipo se ve en la fila de chips y la categoría en su menú: acá solo la búsqueda
+  const activeFilters = [qParam && { key: "q", label: `“${qParam}”` }].filter(Boolean);
+  // Tipos en chips (los más vendidos primero)
+  const TYPE_CHIPS = [{ value: "", label: "Todo", icon: "✨" }, ...["GAME", "KIDS_BOOK", "EBOOK", "PDF_COURSE", "PHOTO", "VIDEO_COURSE", "TEMPLATE", "AUDIO", "FILE"]
+    .map((v) => PRODUCT_TYPES.find((t) => t.value === v))
+    .filter(Boolean)
+    .map((t) => ({ value: t.value, label: t.value === "GAME" ? "Juegos" : t.short, icon: t.icon }))];
 
   return (
     <div className="min-h-screen bg-app app-glow text-fg">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-10">
         {/* Encabezado */}
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5">
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3 sm:gap-5">
           <div>
-            <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight">Contenido digital</h1>
-            <p className="mt-1.5 text-muted max-w-xl">
+            <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">Contenido digital</h1>
+            <p className="mt-1.5 hidden sm:block text-muted max-w-xl">
               Cursos, libros, juegos, actividades y más. Lo comprás una vez y es tuyo para siempre.
             </p>
           </div>
@@ -275,24 +276,35 @@ function MarketplaceContent() {
           </div>
         )}
 
-        {/* Filtros: menús desplegables */}
-        <div className="mt-7 flex flex-wrap items-center gap-2">
+        {/* Tipos: chips que se deslizan */}
+        <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mt-7 sm:flex-wrap sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {TYPE_CHIPS.map((t) => {
+            const on = (typeParam || "") === t.value;
+            return (
+              <button
+                key={t.value || "all"}
+                onClick={() => goTo({ type: t.value, category: "", page: 1 })}
+                className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${
+                  on ? "bg-fg text-app ring-fg" : "bg-card text-fg ring-line hover:bg-hover"
+                }`}
+              >
+                <span className="mr-1">{t.icon}</span>
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Categoría + orden + cantidad, en una sola fila */}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <Dropdown
             icon="list"
-            label={catLabel || "Categorías"}
+            label={catLabel || (typeParam === "GAME" ? "Tipo de juego" : typeParam === "PHOTO" ? "Tipo de imágenes" : "Categoría")}
             active={!!catParam}
             wide
             options={[{ value: "", label: "Todas las categorías", icon: "✨" }, ...categoriesFor(typeParam).map((c) => ({ ...c, icon: CAT_ICONS[c.value] || "•" }))]}
             value={catParam}
             onPick={(v) => goTo({ category: v, page: 1 })}
-          />
-          <Dropdown
-            icon="book"
-            label={typeLabel || "Tipo"}
-            active={!!typeParam}
-            options={[{ value: "", label: "Todos los tipos", icon: "✨" }, ...PRODUCT_TYPES.map((t) => ({ value: t.value, label: t.label, icon: t.icon }))]}
-            value={typeParam}
-            onPick={(v) => goTo({ type: v, page: 1 })}
           />
           <Dropdown
             icon="swap"
@@ -330,8 +342,8 @@ function MarketplaceContent() {
           )}
 
           {isSuper && (
-            <Link href="/admin/orden-marketplace" className="ml-auto rounded-full border border-line bg-card px-3 py-1.5 text-sm font-semibold hover:bg-hover">
-              📌 Ordenar
+            <Link href="/admin/orden-marketplace" title="Ordenar el marketplace" className="ml-auto grid h-9 w-9 place-items-center rounded-full border border-line bg-card text-sm hover:bg-hover">
+              📌
             </Link>
           )}
           {!loading && !error && (
