@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import PackOpener from "@/components/albums/PackOpener";
-import { albumArt } from "@/lib/seed-albums";
+import { albumArt, packArt } from "@/lib/seed-albums";
 
 export default function SobresPage() {
   const { status } = useSession();
@@ -48,8 +48,12 @@ export default function SobresPage() {
 
   return (
     <div className="min-h-screen bg-app app-glow text-fg">
-      <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 pb-24 text-center">
-        <h1 className="text-3xl font-extrabold">🎁 Mis sobres</h1>
+      <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 pb-24 text-center">
+        <div className="flex items-center gap-3 text-left">
+          <Link href="/albumes" className="text-2xl text-muted hover:text-fg" aria-label="Volver a mis álbumes">←</Link>
+          <h1 className="flex-1 text-3xl font-black tracking-tight">Mis sobres</h1>
+          {packs?.length > 0 && <span className="text-sm font-semibold text-muted">{round + 1} de {round + packs.length}</span>}
+        </div>
 
         {(
           <>
@@ -81,6 +85,7 @@ export default function SobresPage() {
                   key={`${round}-${albumId}`}
                   albumTitle={albums.find((a) => a.id === albumId)?.title}
                   art={albumArt(albums.find((a) => a.id === albumId)?.title)}
+                  packImg={packArt(albums.find((a) => a.id === albumId)?.title)}
                   remaining={Math.max(0, packs.length - 1)}
                   onOpen={openPack}
                   onDone={(what, id) => {

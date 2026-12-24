@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { albumArt } from "@/lib/seed-albums";
+import { albumArt, packArt } from "@/lib/seed-albums";
 
 // Sobres en 3D: arte del álbum, sellos dentados arriba y abajo, brillo metalizado y forma de almohadita
 function MiniPacks({ art }) {
@@ -95,7 +95,7 @@ export default function AlbumesPage() {
       fetch("/api/me/packs", { cache: "no-store" }).then((r) => r.json()).then((j) => setPacks((j.items || []).length)).catch(() => setPacks(0));
   }, [status]);
 
-  const firstArt = albumArt(items?.[0]?.title, true);
+  const firstArt = packArt(items?.[0]?.title, true) || albumArt(items?.[0]?.title, true);
 
   return (
     <div className="min-h-screen bg-app app-glow text-fg">

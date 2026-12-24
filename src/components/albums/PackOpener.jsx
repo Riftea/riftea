@@ -16,7 +16,12 @@ const buzz = (p) => {
   } catch {}
 };
 
-export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, onOpen, onDone, remaining = 0 }) {
+export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, packImg = null, onOpen, onDone, remaining = 0 }) {
+  // Medidas del sobre: el ilustrado respeta la proporción de la imagen
+  const PW = packImg ? 300 : 280;
+  const PH = packImg ? 400 : 420;
+  const LINE = packImg ? 34 : 64; // dónde se rasga
+  const img = (y) => ({ backgroundImage: `url(${packImg})`, backgroundSize: `${PW}px ${PH}px`, backgroundPosition: `0 ${-y}px` });
   const artBg = art ? { backgroundImage: `url(${art})`, backgroundSize: "cover", backgroundPosition: "center bottom" } : null;
   // fase: pack -> tearing -> burst -> cards -> done
   const [phase, setPhase] = useState("pack");
@@ -141,13 +146,19 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, o
             onPointerMove={onMove}
             onPointerDown={onDown}
             onPointerLeave={() => !drag.current && setTilt({ x: 0, y: 0 })}
-            className={`relative h-[420px] w-[280px] ${phase === "burst" ? "rf-shake" : "rf-float"}`}
-            style={{ ...tiltStyle, transformStyle: "preserve-3d", transition: drag.current ? "none" : "transform .25s ease-out" }}
+            className={`relative ${phase === "burst" ? "rf-shake" : "rf-float"}`}
+            style={{ width: PW, height: PH, ...tiltStyle, transformStyle: "preserve-3d", transition: drag.current ? "none" : "transform .25s ease-out" }}
           >
             {/* luz que sale de adentro */}
             {phase === "burst" && <div className="rf-burst pointer-events-none absolute -inset-24 z-0" />}
 
             {/* Cuerpo del sobre */}
+            {packImg ? (
+              <div className="absolute inset-x-0 bottom-0 overflow-hidden shadow-[0_30px_60px_-15px_rgba(0,0,0,.7)]" style={{ top: LINE, ...img(LINE) }}>
+                <div className="absolute inset-0 mix-blend-overlay" style={shineStyle} />
+                <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(120% 85% at 50% 45%, transparent 60%, rgba(0,0,0,.3))" }} />
+              </div>
+            ) : (
             <div className="absolute inset-x-0 bottom-0 top-[64px] overflow-hidden rounded-b-[22px] shadow-[0_30px_60px_-15px_rgba(0,0,0,.6)]">
               {art ? (
                 <div className="absolute inset-0" style={artBg} />
@@ -178,11 +189,13 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, o
               {/* dientes de abajo */}
               <div className="absolute inset-x-0 bottom-0 h-3 rf-teeth" />
             </div>
+            )}
 
             {/* Tira de arriba (la que se arranca) */}
             <div
-              className="absolute inset-x-0 top-0 h-[70px] origin-bottom"
+              className="absolute inset-x-0 top-0 origin-bottom"
               style={{
+                height: packImg ? LINE : 70,
                 transform:
                   phase === "burst"
                     ? `translate(${tearDir * 160}px,-260px) rotate(${tearDir * 38}deg)`
@@ -192,18 +205,25 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, o
                 transformOrigin: tearDir > 0 ? "100% 100%" : "0% 100%",
               }}
             >
+              {packImg ? (
+                <div className="absolute inset-0 overflow-hidden" style={img(0)}>
+                  <div className="absolute inset-0 mix-blend-overlay" style={shineStyle} />
+                </div>
+              ) : (
               <div className={`absolute inset-0 overflow-hidden rounded-t-[22px] ${art ? "bg-gradient-to-r from-[#16275e] via-[#233f8f] to-[#16275e]" : "bg-gradient-to-r from-[#ff922b] via-[#ff6b6b] to-[#9775fa]"}`}>
                 {art && <div className="absolute inset-x-0 top-[24px] text-center text-[11px] font-black tracking-[.25em] text-[#ffd43b]">SOBRE · 3 FIGURITAS</div>}
                 <div className="absolute inset-0 mix-blend-overlay" style={shineStyle} />
                 <div className="absolute inset-x-0 top-0 h-3 rf-teeth rotate-180" />
               </div>
+              )}
             </div>
 
             {/* Línea para rasgar */}
-            <div className="absolute inset-x-3 top-[64px] h-0 border-t-[3px] border-dashed border-white/80" />
+            <div className="absolute inset-x-3 h-0 border-t-[3px] border-dashed border-white/80" style={{ top: LINE }} />
             <div
-              className="absolute top-[60px] h-[10px] rounded-full bg-white shadow-[0_0_18px_6px_rgba(255,255,255,.9)]"
+              className="absolute h-[10px] rounded-full bg-white shadow-[0_0_18px_6px_rgba(255,255,255,.9)]"
               style={{
+                top: LINE - 4,
                 width: `${tear * 100}%`,
                 left: tearDir > 0 ? 0 : "auto",
                 right: tearDir < 0 ? 0 : "auto",
@@ -213,14 +233,18 @@ export default function PackOpener({ albumTitle = "Riftea Arcade", art = null, o
 
             {/* Indicación */}
             {phase === "pack" && (
-              <div className="pointer-events-none absolute left-4 top-[46px] rf-hint text-3xl drop-shadow-lg">👆</div>
+              packImg ? (
+                <div className="pointer-events-none absolute left-2 rf-hint grid h-9 w-9 place-items-center rounded-full bg-orange-500 text-xl font-black text-white shadow-lg" style={{ top: LINE - 18 }}>→</div>
+              ) : (
+                <div className="pointer-events-none absolute left-4 top-[46px] rf-hint text-3xl drop-shadow-lg">👆</div>
+              )
             )}
           </div>
 
-          <p className="mt-8 text-sm font-semibold text-muted">
-            {phase === "burst" ? "¡Abriendo!" : "Deslizá el dedo por la línea de arriba para rasgarlo"}
+          <p className={packImg ? "mt-10 text-2xl font-black text-fg" : "mt-8 text-sm font-semibold text-muted"}>
+            {phase === "burst" ? "¡Abriendo!" : packImg ? "Deslizá para abrir" : "Deslizá el dedo por la línea de arriba para rasgarlo"}
           </p>
-          {remaining > 0 && phase === "pack" && <p className="mt-1 text-xs text-muted">Te quedan {remaining} sobres más</p>}
+          {remaining > 0 && phase === "pack" && <p className={`mt-1 text-muted ${packImg ? "text-base" : "text-xs"}`}>Te quedan {remaining} sobres más</p>}
           {err && <p className="mt-2 text-sm text-red-500">{err}</p>}
         </div>
       )}
