@@ -119,3 +119,31 @@ export async function setNamed(p, rawSlug) {
   await putRev(p, { ...rev, slug });
   return { ok: true, slug };
 }
+
+// Tarjeta propia para compartir un atajo con nombre (ej. el flyer de Navidad): imagen, título y texto.
+// Si tiene, riftea.com/<nombre> muestra esa tarjeta en WhatsApp en vez de la de la página.
+export async function getMeta(slug) {
+  try {
+    const v = JSON.parse((await getVal(`short_meta:${String(slug || "").toLowerCase()}`)) || "null");
+    return v && v.image ? v : null;
+  } catch {
+    return null;
+  }
+}
+export async function setMeta(slug, meta) {
+  const key = `short_meta:${slug}`;
+  const image = String(meta?.image || "").trim();
+  if (!image) {
+    await prisma.setting.delete({ where: { key } }).catch(() => {});
+    return null;
+  }
+  if (!/^https:\/\//.test(image) && !image.startsWith("/")) throw new Error("Imagen inválida");
+  const value = JSON.stringify({
+    image,
+    title: String(meta?.title || "").slice(0, 90),
+    description: String(meta?.description || "").slice(0, 200),
+    v: Date.now().toString(36),
+  });
+  await prisma.setting.upsert({ where: { key }, update: { value }, create: { key, value } });
+  return JSON.parse(value);
+}
