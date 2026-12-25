@@ -70,7 +70,7 @@ function Paper({ page, side, children }) {
 
 // Hojas con la misma física del lector de PDF (page-flip): se agarran de la esquina, se doblan y
 // siguen al dedo; soltás y terminan de pasar o vuelven.
-export default function AlbumBook({ album, have, total, preview, onPaste, onZoom, freshIds, goToRef, maxH = 0, compact = false }) {
+export default function AlbumBook({ album, have, total, preview, onPaste, onZoom, freshIds, goToRef, maxH = 0, compact = false, forceTwo }) {
   const stickers = album.stickers;
   // Todas las hojas son blandas (la tapa también se dobla). Abierto (dos hojas): una hoja invisible a la
   // izquierda de la tapa para que el álbum arranque cerrado, y el dorso blanco de la tapa y la contratapa.
@@ -106,9 +106,9 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
     if (!stage || !host) return;
     const W = Math.min(stage.clientWidth, 1000);
     const limH = maxH > 0 ? maxH / 1.35 : Infinity; // que entre en el alto disponible (celu acostado)
-    const pw1 = Math.min(W, 440, limH);
-    const pw2 = Math.min(W / 2, 470, limH);
-    const two = W >= 760 || (maxH > 0 && W > maxH && pw2 >= pw1 * 0.8);
+    const pw1 = Math.min(W, 560, limH);
+    const pw2 = Math.min(W / 2, 560, limH);
+    const two = typeof forceTwo === "boolean" ? forceTwo : W >= 760;
     const pw = Math.floor(two ? pw2 : pw1);
     const ph = Math.floor(pw * 1.35);
     const keep = curRef.current || 0;
@@ -156,7 +156,7 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
     if (keep) flip.turnToPage(Math.min(keep, pages.length - 1));
     flipRef.current = flip;
     setCurrent(flip.getCurrentPageIndex());
-  }, [pagesFor, maxH]);
+  }, [pagesFor, maxH, forceTwo]);
 
   useEffect(() => {
     build();

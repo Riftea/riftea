@@ -19,23 +19,24 @@ export default function AlbumPage() {
   const [fresh, setFresh] = useState(() => new Set());
   const [pasting, setPasting] = useState(false);
   const goTo = useRef(null);
-  // Celu acostado: el álbum abierto entero y las figuritas abajo
-  const [land, setLand] = useState(false);
-  const [vh, setVh] = useState(0);
+  // Parado: una hoja. Acostado (más ancho que alto): el álbum abierto en dos hojas.
+  const [twoUp, setTwoUp] = useState(false);
+  const [areaH, setAreaH] = useState(0);
+  const areaRef = useRef(null);
   useEffect(() => {
-    const m = window.matchMedia("(orientation: landscape) and (max-height: 560px)");
     const on = () => {
-      setLand(m.matches);
-      setVh(window.innerHeight);
+      setTwoUp(window.innerWidth > window.innerHeight);
+      if (areaRef.current) setAreaH(Math.round(areaRef.current.clientHeight));
     };
     on();
-    m.addEventListener("change", on);
+    const ro = typeof ResizeObserver !== "undefined" && areaRef.current ? new ResizeObserver(on) : null;
+    if (ro) ro.observe(areaRef.current);
     window.addEventListener("resize", on);
     return () => {
-      m.removeEventListener("change", on);
+      ro?.disconnect();
       window.removeEventListener("resize", on);
     };
-  }, []);
+  }, [data]);
 
   const load = () =>
     fetch(`/api/albums/${id}`, { cache: "no-store" })
@@ -268,81 +269,54 @@ export default function AlbumPage() {
       goToRef={goTo}
       onPaste={(st) => say(`Arrastrá la #${st.number} desde "Para pegar" hasta acá`)}
       onZoom={setZoom}
-      maxH={land ? Math.max(180, vh - 30 - (toPaste.length ? 78 : 22) - 10) : 0}
-      compact={land}
+      maxH={Math.max(160, areaH - (twoUp && areaH < 420 ? 4 : 60))}
+      forceTwo={twoUp}
+      compact={twoUp && areaH < 420}
     />
   );
 
   return (
-    <div className="min-h-screen bg-app app-glow text-fg">
-      {land && (
-        <div className="fixed inset-0 z-[60] flex flex-col bg-app px-3 pt-1">
-          <div className="flex h-[30px] shrink-0 items-center gap-3 text-sm">
-            <Link href="/albumes" className="text-muted">←</Link>
-            <span className="font-black">{a.title}</span>
-            <span className="text-muted">{have}/{total}</span>
-          </div>
-          <div className="flex min-h-0 flex-1 items-center">
-            <div className="w-full">{book}</div>
-          </div>
-          {toPaste.length > 0 ? (
-            <div className="shrink-0 border-t border-line pt-1.5">
-              <div className="flex items-center gap-3">
-                <div className="w-20 shrink-0 text-[10px] font-bold leading-tight text-muted">📥 Para pegar ({toPaste.length}) · arrastrala hacia arriba</div>
-                <div className="min-w-0 flex-1 [&_button]:w-12">{trayItems}</div>
-              </div>
-            </div>
-          ) : (
-            <div className="h-[22px] shrink-0 text-center text-[11px] text-muted">No tenés figuritas para pegar.</div>
-          )}
-        </div>
-      )}
-      <div className="mx-auto max-w-5xl space-y-4 px-4 py-8 pb-24">
-        <Link href="/albumes" className="text-sm text-muted hover:underline">← Álbumes</Link>
-
-        {a.status !== "APPROVED" && (
-          <div className={`rounded-xl p-3 text-sm ${a.status === "REJECTED" ? "bg-red-500/10 text-red-700 dark:text-red-300" : "bg-amber-500/10 text-amber-800 dark:text-amber-200"}`}>
-            {a.status === "PENDING" ? "⏳ Este álbum está esperando aprobación. Solo lo ven el artista y el superadmin." : `❌ No aprobado${a.reviewNote ? `: ${a.reviewNote}` : ""}`}
-            {data.canReview && a.status === "PENDING" && (
-              <div className="mt-2 flex gap-2">
-                <button disabled={busy} onClick={() => review("APPROVED")} className="rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white">✅ Aprobar</button>
-                <button disabled={busy} onClick={() => review("REJECTED")} className="rounded-lg bg-red-600 px-3 py-1.5 font-bold text-white">Rechazar</button>
-              </div>
-            )}
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-3xl font-extrabold">{a.title}</h1>
-            <p className="text-sm text-muted">
-              de <Link href={a.artistProfile} className="font-semibold hover:underline">{a.artist}</Link> · {have}/{total} figuritas
-            </p>
-          </div>
+    <div className="min-h-screen bg-app text-fg">
+      {/* El álbum fijo, entrando entero en la pantalla: parado una hoja, acostado dos */}
+      <div className="fixed inset-0 z-[60] flex flex-col bg-app app-glow px-3 pt-1">
+        <div className="flex min-h-[34px] shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <Link href="/albumes" className="text-lg text-muted" aria-label="Volver a álbumes">←</Link>
+          <span className="font-black">{a.title}</span>
+          <span className="text-muted">{have}/{total}</span>
+          {repeated > 0 && <span className="text-xs text-muted">· {repeated} repetida{repeated > 1 ? "s" : ""}</span>}
+          <span className="flex-1" />
           {data.canPreview && (
-            <button onClick={() => setPreview((v) => !v)} className="rounded-xl border border-line bg-card px-3 py-1.5 text-xs font-bold">
-              {preview ? "🙈 Ocultar figuritas" : "👁 Ver todas (admin)"}
+            <button onClick={() => setPreview((v) => !v)} className="rounded-lg border border-line bg-card px-2 py-1 text-[11px] font-bold">
+              {preview ? "🙈 Ocultar" : "👁 Ver todas"}
             </button>
           )}
         </div>
-
-        {status !== "authenticated" && <p className="text-sm text-muted">Iniciá sesión para pegar tus figuritas.</p>}
-
-        {toPaste.length > 0 && (
-          <div className="rounded-2xl border border-orange-300 bg-orange-50 p-3 dark:bg-orange-500/10">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="text-sm font-bold">📥 Para pegar ({toPaste.length})</span>
-
-            </div>
-            {trayItems}
-            <p className="mt-1 text-[11px] text-muted">Agarrá una figurita y arrastrala hasta su lugar. Con otro dedo la girás. Al soltarla queda pegada.</p>
+        {a.status !== "APPROVED" && (
+          <div className={`mb-1 flex shrink-0 flex-wrap items-center gap-2 rounded-lg px-2 py-1 text-xs ${a.status === "REJECTED" ? "bg-red-500/10 text-red-700 dark:text-red-300" : "bg-amber-500/10 text-amber-800 dark:text-amber-200"}`}>
+            {a.status === "PENDING" ? "⏳ Esperando aprobación" : `❌ No aprobado${a.reviewNote ? `: ${a.reviewNote}` : ""}`}
+            {data.canReview && a.status === "PENDING" && (
+              <>
+                <button disabled={busy} onClick={() => review("APPROVED")} className="rounded bg-emerald-600 px-2 py-0.5 font-bold text-white">✅ Aprobar</button>
+                <button disabled={busy} onClick={() => review("REJECTED")} className="rounded bg-red-600 px-2 py-0.5 font-bold text-white">Rechazar</button>
+              </>
+            )}
           </div>
         )}
-
-        {!land && book}
-
-        {repeated > 0 && <p className="text-center text-xs text-muted">Tenés {repeated} repetida{repeated > 1 ? "s" : ""}.</p>}
-        <p className="text-xs text-muted">Los sobres se ganan jugando: 1 por duelo ganado y hasta 1 por juego por día.</p>
+        <div className="flex min-h-0 flex-1 items-center" ref={areaRef}>
+          <div className="w-full">{book}</div>
+        </div>
+        {toPaste.length > 0 ? (
+          <div className="shrink-0 border-t border-line py-1.5">
+            <div className="flex items-center gap-3">
+              <div className="w-20 shrink-0 text-[10px] font-bold leading-tight text-muted">📥 Para pegar ({toPaste.length}) · arrastrala al álbum</div>
+              <div className="min-w-0 flex-1 [&_button]:w-12">{trayItems}</div>
+            </div>
+          </div>
+        ) : (
+          <div className="shrink-0 py-1.5 text-center text-[11px] text-muted">
+            {status !== "authenticated" ? "Iniciá sesión para pegar tus figuritas." : "No tenés figuritas para pegar. Los sobres se ganan jugando."}
+          </div>
+        )}
       </div>
 
       {drag && (
