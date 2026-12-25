@@ -15,7 +15,7 @@ export default function CartaBilletera() {
     fetch("/api/me/carta", { cache: "no-store" }).then((r) => r.json()).then((j) => setC(j.carta || null)).catch(() => {});
   }, []);
 
-  if (!c?.opened) return null;
+  if (!c?.opened || c.paid) return null; // ya transferido: no queda monto en la billetera
 
   async function send() {
     setBusy(true);
@@ -37,7 +37,7 @@ export default function CartaBilletera() {
         <div className="text-5xl font-black tracking-tight">{formatARS(c.amountCents).replace(/,00$/, "")}</div>
       </div>
       {c.to ? (
-        <p className="text-lg font-bold">{c.paid ? `¡LISTO! YA LO TIENE ${NAME[c.to].toUpperCase()}. ¡A ELEGIR TU REGALO!` : `¡MUY BIEN! VA EN CAMINO A ${NAME[c.to].toUpperCase()}.`}</p>
+        <p className="text-lg font-bold">¡MUY BIEN! VA EN CAMINO A {NAME[c.to].toUpperCase()}.</p>
       ) : pick ? (
         <>
           <p className="text-lg font-bold">¿SE LO MANDAMOS A {NAME[pick].toUpperCase()}?</p>

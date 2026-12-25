@@ -60,7 +60,7 @@ export async function PATCH(req) {
   if (!carta) return json({ error: "No encontrada" }, 404);
   if (!changed) return json({ error: carta.paidAt ? "Ya estaba marcada" : "Todavía no eligió a quién mandárselo" }, 400);
   await log(s, "carta_paid", userId, { to: carta.to, amountCents: carta.amountCents });
-  await notify(userId, "🎁 ¡Tu regalo ya llegó!", `Lo tiene ${carta.to === "mama" ? "mamá" : "papá"}. ¡A elegir!`, "/billetera");
+  await notify(userId, "🎁 ¡Tu regalo ya llegó!", `Lo tiene ${carta.to === "mama" ? "mamá" : "papá"}. ¡A elegir!`, "/carta");
   return json({ ok: true });
 }
 
