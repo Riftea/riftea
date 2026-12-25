@@ -40,6 +40,7 @@ export const GAME_GENRES = [
   { value: "juego-carreras", label: "Carreras" },
   { value: "juego-deportes", label: "Deportes" },
   { value: "juego-arcade", label: "Arcade" },
+  { value: "juego-disparos", label: "Disparos" },
   { value: "juego-busqueda", label: "Buscar y encontrar" },
   { value: "juego-estrategia", label: "Estrategia" },
   { value: "juego-educativo", label: "Educativo" },
@@ -72,6 +73,8 @@ export const AGE_OPTIONS = [
   { value: "4-6", label: "Chicos de 4 a 6 años", short: "4-6 años" },
   { value: "7-9", label: "Chicos de 7 a 9 años", short: "7-9 años" },
   { value: "10-12", label: "Chicos de 10 a 12 años", short: "10-12 años" },
+  { value: "7+", label: "Mayores de 7", short: "+7" },
+  { value: "10+", label: "Mayores de 10", short: "+10" },
   { value: "13+", label: "Mayores de 13", short: "+13" },
   { value: "16+", label: "Mayores de 16", short: "+16" },
 ];

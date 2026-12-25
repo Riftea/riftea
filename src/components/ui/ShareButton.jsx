@@ -73,6 +73,18 @@ export default function ShareButton({ raffle, product, title: titleProp, text: t
   async function buildUrl() {
     const u = new URL(window.location.href);
     u.hash = "";
+    // Link corto: riftea.com/ludo o riftea.com/s/k7p2 (los largos siguen andando)
+    try {
+      const r = await fetch(`/api/short?path=${encodeURIComponent(u.pathname)}`, { cache: "no-store" });
+      const j = r.ok ? await r.json() : null;
+      if (j?.url) {
+        const short = new URL(j.url);
+        u.protocol = short.protocol;
+        u.host = short.host;
+        u.pathname = short.pathname;
+        u.search = "";
+      }
+    } catch {}
     if (session?.user) {
       const code = await getMyRefCode();
       if (code) u.searchParams.set("ref", code);

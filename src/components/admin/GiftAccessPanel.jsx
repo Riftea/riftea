@@ -1,5 +1,6 @@
 "use client";
 import UnlockCodeEditor from "@/components/admin/UnlockCodeEditor";
+import ShortLinkEditor from "@/components/admin/ShortLinkEditor";
 // Superadmin: desbloquea un contenido para otro usuario (socio, prueba).
 // No es una venta: no suma ganancias al creador ni da tickets.
 import { useCallback, useEffect, useState } from "react";
@@ -84,13 +85,16 @@ export default function GiftAccessPanel({ productId }) {
   return (
     <div className="rounded-xl border border-violet-400/40 bg-violet-500/10 p-3 space-y-2">
       <button onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between text-left">
-        <span className="text-xs font-semibold text-violet-800 dark:text-violet-200">🎁 Regalar acceso · 🔑 código</span>
+        <span className="text-xs font-semibold text-violet-800 dark:text-violet-200">🎁 Regalar acceso · 🔑 código · 🔗 link corto</span>
         <span className="text-xs text-violet-800 dark:text-violet-200">{open ? "▲" : "▼"}</span>
       </button>
       {open && (
         <>
           <div className="rounded-lg bg-card p-2">
             <UnlockCodeEditor productId={productId} />
+          </div>
+          <div className="rounded-lg bg-card p-2">
+            <ShortLinkEditor path={`/marketplace/${productId}`} />
           </div>
           <p className="text-xs text-muted">
             Lo desbloquea gratis para probarlo. No cuenta como venta: no le suma ganancias al creador ni da tickets.
