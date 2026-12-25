@@ -172,7 +172,7 @@ function Jugar() {
       if (!d || d.riftea !== "duel" || typeof d.op !== "string") return;
       const reply = (j) => frameRef.current?.contentWindow?.postMessage({ riftea: "duelr", rid: d.rid, ...j }, "*");
       const mid = String(d.id || "").replace(/[^a-z0-9]/gi, "");
-      if (d.op === "ping") return reply({ ok: true, invite: duelCode.length === 4 ? duelCode : null, games: ["penales", "ppt", "pio"] });
+      if (d.op === "ping") return reply({ ok: true, invite: duelCode.length === 4 ? duelCode : null, games: ["penales", "ppt", "pio"], avisos: true });
       if (d.op === "invite") return reply({ ok: true, code: duelCode.length === 4 ? duelCode : null });
       if (d.op === "share") {
         const text = String(d.text || "").slice(0, 300);
@@ -202,6 +202,8 @@ function Jugar() {
       if (d.op === "create") init.body = JSON.stringify({ action: "create", productId: id, game: ["ppt", "pio"].includes(d.game) ? d.game : undefined, guests: d.guests === true });
       else if (d.op === "join") init.body = JSON.stringify({ action: "join", code: String(d.code || "") });
       else if (d.op === "mine") init.body = JSON.stringify({ action: "mine", productId: id });
+      // Juegos que van directo entre los celus: avisan que esperan al rival ("turno") o cómo terminó ("fin")
+      else if (d.op === "aviso") init.body = JSON.stringify({ action: "aviso", productId: id, code: String(d.code || ""), tipo: String(d.tipo || ""), gano: d.gano === true, n: +d.n || 1 });
       else if (!mid) return reply({ ok: false, error: "Falta la partida" });
       else if (d.op === "get") { url = `/api/duel/${mid}${d.since ? `?since=${Math.floor(+d.since) || 0}` : ""}`; init = { cache: "no-store" }; }
       else if (d.op === "pick") { url = `/api/duel/${mid}`; init.body = JSON.stringify({ action: "pick", zone: Number(d.zone) }); }
@@ -232,7 +234,7 @@ function Jugar() {
       if (e.data?.riftea !== "reward" || busy) return;
       busy = true;
       try {
-        const r = await fetch("/api/stickers/reward", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId: id }) });
+        const r = await fetch("/api/stickers/reward", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId: id, code: duelCode.length === 4 ? duelCode : undefined }) });
         const j = await r.json().catch(() => ({}));
         frameRef.current?.contentWindow?.postMessage({ riftea: "rewardr", granted: !!j.granted, reason: j.reason || null }, "*");
         if (j.granted) setPackToast(true);
@@ -241,7 +243,13 @@ function Jugar() {
     };
     window.addEventListener("message", onReward);
     return () => window.removeEventListener("message", onReward);
-  }, [game, id]);
+  }, [game, id, duelCode]);
+
+  // Entró con el link de una sala: se le avisa al anfitrión (Riftea lo manda una sola vez por persona)
+  useEffect(() => {
+    if (!game || duelCode.length !== 4) return;
+    fetch("/api/duel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "enter", productId: id, code: duelCode }) }).catch(() => {});
+  }, [game, id, duelCode]);
 
   // Sensor de movimiento: además de habilitarlo en el iframe (allow=...), se reenvían los datos al juego
   // por mensaje, por si el navegador no los entrega adentro del recuadro.
