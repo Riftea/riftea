@@ -6,7 +6,8 @@ import { useRouter, usePathname } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import Icon from "@/components/ui/icons";
-import { routeForNotification, notificationKind, timeAgo } from "@/lib/notify-ui";
+import { routeForNotification, notificationKind, timeAgo, xmasClass } from "@/lib/notify-ui";
+import useCarta from "@/components/carta/useCarta";
 import { useTheme } from "@/components/theme/ThemeProvider";
 
 /* ========================= Constantes ========================= */
@@ -169,7 +170,7 @@ function NotificationItem({
 
           <div
             ref={itemRef}
-            className="relative bg-elev select-none"
+            className={`relative bg-elev select-none ${xmasClass(notification)}`}
             style={{ transform: `translateX(${dragX}px)`, transition: isDragging ? "none" : "transform 0.3s ease" }}
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
@@ -231,6 +232,7 @@ export default function Header() {
   const [reportsCount, setReportsCount] = useState(0);
   const [confirmClear, setConfirmClear] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const carta = useCarta(); // 🎅 solo si Papá Noel le dejó algo a este usuario
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
   const [bulkWorking, setBulkWorking] = useState(false);
@@ -826,6 +828,12 @@ export default function Header() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            {carta && (
+              <Link href="/carta" aria-label="Papá Noel te dejó algo" className="rf-xmas rf-xmas-on inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-black">
+                <span className="text-xl leading-none" aria-hidden="true">🎅</span>
+                <span className="hidden sm:inline md:max-lg:hidden">PAPÁ NOEL</span>
+              </Link>
+            )}
             {/* ＋ Crear: contenido o sorteo */}
             {session && (
               <Link
@@ -1001,6 +1009,12 @@ export default function Header() {
                     </div>
 
                     <div className="p-2">
+                      {carta && (
+                        <Link href="/carta" onClick={() => setMenuOpen(false)} className="rf-xmas rf-xmas-on m-1.5 mb-3 flex items-center gap-3 rounded-xl px-3 py-3 text-base font-black uppercase">
+                          <span className="text-3xl leading-none" aria-hidden="true">🎅</span>
+                          <span>Para {carta.name}<span className="block text-xs font-bold">de Papá Noel</span></span>
+                        </Link>
+                      )}
                       {sections.map((sec, si) => (
                         <div key={si} className={si > 0 ? "mt-1" : ""}>
                           {sec.title && (

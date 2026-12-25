@@ -168,6 +168,12 @@ export function routeForNotification(n, { isAdmin, isSuper }) {
   return "/notificaciones";
 }
 
+/* 🎅 Aviso de Papá Noel: rojo y verde titilando (clases en globals.css) */
+export const isXmas = (n) => n?.subtype === "CARTA_REGALO";
+// Abrir la campanita marca todo como leído: por eso sigue titilando 3 días igual
+export const xmasClass = (n) =>
+  isXmas(n) ? (!n.read || Date.now() - new Date(n.createdAt).getTime() < 3 * 86400000 ? "rf-xmas rf-xmas-on" : "rf-xmas") : "";
+
 /* Tipo de notificación → ícono y color */
 export function notificationKind(n) {
   const t = `${n?.type || ""} ${n?.subtype || ""} ${n?.title || ""}`.toLowerCase();

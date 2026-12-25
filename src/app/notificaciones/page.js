@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Icon from "@/components/ui/icons";
-import { isModerationNotification, notificationKind, routeForNotification, timeAgo } from "@/lib/notify-ui";
+import { isModerationNotification, notificationKind, routeForNotification, timeAgo, xmasClass } from "@/lib/notify-ui";
 
 /* ============ Item de notificación con swipe ============ */
 function NotificationItem({ notification, onMarkRead, onDelete, onOpen }) {
@@ -56,7 +56,7 @@ function NotificationItem({ notification, onMarkRead, onDelete, onOpen }) {
       </div>
 
       <div
-        className={`group relative select-none bg-card ${unread ? "dark:bg-white/[0.06]" : ""}`}
+        className={`group relative select-none bg-card ${unread ? "dark:bg-white/[0.06]" : ""} ${xmasClass(notification)}`}
         style={{ transform: `translateX(${dragX}px)`, transition: isDragging ? "none" : "transform 0.3s ease" }}
         onTouchStart={(e) => handleStart(e.touches[0].clientX)}
         onTouchMove={(e) => handleMove(e.touches[0].clientX)}

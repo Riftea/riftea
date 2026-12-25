@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession, signIn } from "next-auth/react";
 import WalletCard from "@/components/wallet/WalletCard";
+import CartaBilletera from "@/components/carta/CartaBilletera";
 import { formatARS } from "@/lib/commerce";
 
 const LABEL = {
@@ -60,6 +61,7 @@ export default function BilleteraPage() {
           </p>
         </div>
 
+        <CartaBilletera />
         <WalletCard />
 
         <section className="space-y-2">

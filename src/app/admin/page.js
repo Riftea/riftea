@@ -226,6 +226,7 @@ export default function AdminPage() {
       desc: "Dar el ✓ a quienes organizan sorteos o venden contenido",
       badge: verifPending > 0 ? `${verifPending} para revisar` : null,
     }),
+    card("carta", { href: "/admin/carta", tone: "rose", icon: "gift", title: "Gift Card", desc: "Regalarle plata a un usuario, con un HTML sorpresa" }),
     card("codigos", { href: "/admin/codigos", tone: "violet", icon: "tag", title: "Códigos amigo", desc: "Promociones para organizadores" }),
     card("estadisticas", { href: "/estadisticas", tone: "cyan", icon: "chart", title: "Estadísticas", desc: "Números de la plataforma" }),
     card("pagos", { href: "/admin/pagos", tone: "orange", icon: "swap", title: "Pagos por confirmar", desc: "Transferencias de compras" }),
