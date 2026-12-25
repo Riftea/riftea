@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react";
 import { RARITY } from "@/components/albums/StickerCard";
 import AlbumBook from "@/components/albums/AlbumBook";
 import { sfx } from "@/lib/sfx";
+import StickerRipper from "@/components/albums/StickerRipper";
 
 export default function AlbumPage() {
   const { id } = useParams();
@@ -197,11 +198,9 @@ export default function AlbumPage() {
   }, [drag]);
 
   const [tearAsk, setTearAsk] = useState(false);
+  const [ripping, setRipping] = useState(null);
   async function tearOff(st) {
-    for (let k = 0; k < 4; k++) setTimeout(() => sfx.rip(), k * 70);
-    try {
-      navigator.vibrate?.([20, 30, 20, 30, 40]);
-    } catch {}
+    setRipping(null);
     setZoom(null);
     setTearAsk(false);
     setData((dd) => ({
@@ -337,6 +336,7 @@ export default function AlbumPage() {
           <img src={drag.st.thumbUrl || drag.st.imageUrl} alt="" className="h-full w-full rounded-[4px] object-cover" />
         </div>
       )}
+      {ripping && <StickerRipper sticker={ripping} onDone={() => tearOff(ripping)} onCancel={() => setRipping(null)} />}
       {hint && (
         <div className="fixed inset-x-0 bottom-6 z-[96] mx-auto w-fit max-w-[90vw] rounded-full bg-zinc-900/90 px-4 py-2 text-center text-sm font-semibold text-white shadow-lg">{hint}</div>
       )}
@@ -356,19 +356,16 @@ export default function AlbumPage() {
               #{zoom.number} {zoom.title || ""} · {RARITY[zoom.rarity]?.label}
               {zoom.count > 1 ? ` · tenés ${zoom.count}` : ""}
             </div>
-            {zoom.pasted && !tearAsk && (
-              <button onClick={() => setTearAsk(true)} className="block w-full text-sm text-white/70 underline">
-                Está mal pegada: arrancarla
+            {zoom.pasted && (
+              <button
+                onClick={() => {
+                  setRipping(zoom);
+                  setZoom(null);
+                }}
+                className="block w-full text-sm text-white/70 underline"
+              >
+                Está mal pegada: rasparla para arrancarla
               </button>
-            )}
-            {zoom.pasted && tearAsk && (
-              <div className="rounded-xl bg-red-500/20 p-3 text-sm">
-                <p className="font-semibold">Si la arrancás se rompe y no se recupera.{zoom.count > 1 ? " Te queda una repetida para volver a pegar." : ""}</p>
-                <div className="mt-2 flex justify-center gap-2">
-                  <button onClick={() => tearOff(zoom)} className="rounded-lg bg-red-600 px-3 py-1.5 font-bold">Sí, arrancarla</button>
-                  <button onClick={() => setTearAsk(false)} className="rounded-lg bg-white/15 px-3 py-1.5">No</button>
-                </div>
-              </div>
             )}
             <button
               onClick={() => {

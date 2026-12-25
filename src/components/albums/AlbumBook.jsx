@@ -145,7 +145,7 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
       showPageCorners: true,
       disableFlipByClick: true,
       clickEventForward: true,
-      swipeDistance: 20,
+      swipeDistance: 10,
     });
     flip.loadFromHTML(els);
     flip.on("flip", (e) => {
@@ -211,11 +211,12 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
     if (!p || p.kind === "none") return <div className="h-full w-full" />;
     if (p.kind === "cover" && albumArt(album.title))
       return (
-        <div className="relative h-full w-full overflow-hidden rounded-r-xl bg-zinc-900">
+        <div className="relative h-full w-full cursor-pointer overflow-hidden rounded-r-xl bg-zinc-900" onClick={() => flipRef.current?.flipNext()}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={albumArt(album.title)} alt={album.title} className="h-full w-full object-cover" draggable={false} />
           <div className="pointer-events-none absolute inset-y-0 left-0 w-5 bg-gradient-to-r from-black/35 to-transparent" />
           <div className="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-black text-white backdrop-blur-sm">{have}/{total}</div>
+          <div className="rf-tapa-hint pointer-events-none absolute bottom-3 right-3 rounded-full bg-black/60 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm">Tocá para abrir ›</div>
         </div>
       );
     if (p.kind === "cover")
@@ -288,6 +289,8 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
 .rf-albpage{background:#fbf6ea;overflow:hidden}
 .rf-albhost .stf__parent{margin:0 auto}
 .rf-albpage.rf-none{background:transparent !important}
+.rf-tapa-hint{animation:rfTapa 1.6s ease-in-out infinite}
+@keyframes rfTapa{0%,100%{transform:translateX(0)}50%{transform:translateX(-4px)}}
 .rf-ready{animation:rfReady 1.4s ease-in-out infinite}
 @keyframes rfReady{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
 .rf-stick{animation:rfStick .35s ease-out both}
