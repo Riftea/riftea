@@ -276,52 +276,47 @@ function MisTicketsContent() {
   }
 
   return (
-    <div className="min-h-screen bg-app app-glow pt-20">
-      <div className="max-w-6xl mx-auto px-4 py-10">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+    <div className="min-h-screen bg-app app-glow">
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        {/* Encabezado */}
+        <div className="mb-5 flex items-end justify-between gap-3">
+          <h1 className="text-4xl font-black tracking-tight md:text-5xl">Mis tickets</h1>
+          <Link href="/sorteos" className="text-base font-semibold text-orange-600 hover:underline dark:text-orange-400">
+            Explorar sorteos ↗
+          </Link>
+        </div>
+
+        {newCount && (
+          <div className="mb-4 flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-5 py-3 text-amber-800 dark:text-amber-200">
+            <span className="text-2xl">✨</span>
+            Se agregaron {newCount} ticket(s) a tu cuenta (5 chances cada uno)
+          </div>
+        )}
+
+        {/* Resumen */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-orange-50 px-5 py-4 dark:bg-orange-500/10">
           <div>
-            <h1 className="text-3xl md:text-5xl font-extrabold">
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-amber-500 to-orange-600 dark:from-amber-300 dark:to-orange-500">Mis Tickets</span>{" "}
-              <span aria-hidden>🎫</span>
-            </h1>
-            <p className="text-muted mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-              <span>
-                {groups.length} ticket{groups.length === 1 ? "" : "s"} · {tickets.length} chances
-              </span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-400" />{chanceCount.disponibles} libres</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-violet-500" />{chanceCount.participando} jugando</span>
-              <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-slate-400" />{chanceCount.resultados} con resultado</span>
-            </p>
-          </div>
-
-          <div className="flex gap-2">
-            <Link
-              href="/sorteos"
-              className="px-5 py-3 rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white font-bold shadow-lg shadow-fuchsia-500/25 hover:brightness-110 transition"
-            >
-              Explorar sorteos públicos →
-            </Link>
-          </div>
-
-          {newCount && (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-5 py-3 text-amber-800 dark:text-amber-200 flex items-center gap-2">
-              <span className="text-2xl animate-pulse">✨</span>
-              Se agregaron {newCount} ticket(s) a tu cuenta (5 chances cada uno)
+            <div className="text-2xl font-black md:text-3xl">
+              {chanceCount.disponibles} {chanceCount.disponibles === 1 ? "chance disponible" : "chances disponibles"}
             </div>
-          )}
+            <div className="mt-0.5 text-sm text-muted md:text-base">
+              {groups.length} {groups.length === 1 ? "ticket" : "tickets"} · {tickets.length} chances · {chanceCount.participando} en juego · {chanceCount.resultados} con resultado
+            </div>
+          </div>
+          <Link href="/sorteos" className="rounded-xl bg-orange-500 px-5 py-3 text-lg font-bold text-white shadow-md hover:bg-orange-600">
+            Usar chances →
+          </Link>
         </div>
 
         {/* (C) Banner de impersonación */}
         {isSuperAdmin && asUser && (
-          <div className="rounded-xl border border-blue-500/30 bg-blue-500/10 px-5 py-3 text-blue-800 dark:text-blue-200 mb-6">
-            <strong>Viendo como:</strong>{" "}
-            <code className="px-1.5 py-0.5 bg-hover rounded">{asUser}</code>
+          <div className="mb-6 rounded-xl border border-blue-500/30 bg-blue-500/10 px-5 py-3 text-blue-800 dark:text-blue-200">
+            <strong>Viendo como:</strong> <code className="rounded bg-hover px-1.5 py-0.5">{asUser}</code>
           </div>
         )}
 
-        {/* Tabs */}
-        <div className="flex flex-wrap gap-3 mb-8">
+        {/* Pestañas */}
+        <div className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
           {[
             { id: "activos", label: "Activos" },
             { id: "disponibles", label: "Disponibles" },
@@ -333,10 +328,8 @@ function MisTicketsContent() {
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`px-5 py-2 rounded-full text-sm font-semibold transition-all duration-300 ${
-                tab === t.id
-                  ? "bg-gradient-to-b from-amber-300 to-orange-500 text-amber-950 shadow-lg shadow-orange-500/30"
-                  : "bg-card text-fg/85 ring-1 ring-line hover:bg-hover"
+              className={`-mb-px shrink-0 border-b-[3px] px-4 py-2.5 text-base font-semibold transition ${
+                tab === t.id ? "border-orange-500 text-orange-600 dark:text-orange-400" : "border-transparent text-fg/80 hover:text-fg"
               }`}
               type="button"
             >
@@ -394,7 +387,7 @@ function MisTicketsContent() {
 /* ===================== grid ===================== */
 function TicketsGrid({ tickets, isSuperAdmin, onDelete, deletingId }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
       {tickets.map((g) => (
         <TicketBundleCard
           key={g.code}
