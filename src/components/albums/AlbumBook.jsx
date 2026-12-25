@@ -20,6 +20,7 @@ function Slot({ s, preview, fresh, onPaste, onZoom }) {
       data-slot={s.id}
       onClick={s.pasted ? () => onZoom(s) : ready ? () => onPaste(s) : undefined}
       className={`relative mx-auto block aspect-[3/4] h-full max-w-full rounded-lg ${ready ? "rf-ready" : ""}`}
+      style={{ containerType: "inline-size" }}
       aria-label={s.pasted ? `Figurita ${s.number}` : ready ? `Pegar la ${s.number}` : `Espacio ${s.number}`}
     >
       <span
@@ -27,9 +28,9 @@ function Slot({ s, preview, fresh, onPaste, onZoom }) {
           ready ? "border-orange-400 bg-orange-50" : "border-[#d9cdb6] bg-[#f3ecdd]"
         }`}
       >
-        <span className={`text-3xl font-black ${ready ? "text-orange-500" : "text-[#cbbd9f]"}`}>{s.number}</span>
-        {rare && !ready && <span className="text-[9px] font-bold uppercase tracking-wide text-[#bfae8a]">{rare}</span>}
-        {ready && <span className="mt-0.5 text-[10px] font-black uppercase text-orange-500">Pegala</span>}
+        <span className={`font-black leading-none ${ready ? "text-orange-500" : "text-[#cbbd9f]"}`} style={{ fontSize: "min(30px, 32cqw)" }}>{s.number}</span>
+        {rare && !ready && <span className="font-bold uppercase tracking-wide text-[#bfae8a]" style={{ fontSize: "min(9px, 10cqw)" }}>{rare}</span>}
+        {ready && <span className="mt-0.5 font-black uppercase text-orange-500" style={{ fontSize: "min(10px, 11cqw)" }}>Pegala</span>}
       </span>
       {showImg && (
         <span
@@ -69,16 +70,17 @@ function Paper({ page, side, children }) {
 
 // Hojas con la misma física del lector de PDF (page-flip): se agarran de la esquina, se doblan y
 // siguen al dedo; soltás y terminan de pasar o vuelven.
-export default function AlbumBook({ album, have, total, preview, onPaste, onZoom, freshIds, goToRef }) {
+export default function AlbumBook({ album, have, total, preview, onPaste, onZoom, freshIds, goToRef, maxH = 0, compact = false }) {
   const stickers = album.stickers;
-  // Abierto (dos hojas) lleva el dorso blanco de la tapa y de la contratapa, como el de papel
+  // Todas las hojas son blandas (la tapa también se dobla). Abierto (dos hojas): una hoja invisible a la
+  // izquierda de la tapa para que el álbum arranque cerrado, y el dorso blanco de la tapa y la contratapa.
   const pagesFor = useCallback(
     (two) => {
-      const out = [{ kind: "cover" }];
-      if (two) out.push({ kind: "white" });
+      const out = two ? [{ kind: "none" }, { kind: "cover" }, { kind: "white" }] : [{ kind: "cover" }];
       for (let i = 0, n = 1; i < stickers.length; i += PER_PAGE, n++) out.push({ kind: "slots", items: stickers.slice(i, i + PER_PAGE), n });
       if (two) out.push({ kind: "white" });
       out.push({ kind: "back" });
+      if (two && out.length % 2) out.push({ kind: "none" });
       return out;
     },
     // solo cambia la estructura si cambian las figuritas del álbum (no cuando pegás una)
@@ -103,9 +105,11 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
     const host = hostRef.current;
     if (!stage || !host) return;
     const W = Math.min(stage.clientWidth, 1000);
-    const two = W >= 760;
-    let pw = two ? Math.min(W / 2, 470) : Math.min(W, 440);
-    pw = Math.floor(pw);
+    const limH = maxH > 0 ? maxH / 1.35 : Infinity; // que entre en el alto disponible (celu acostado)
+    const pw1 = Math.min(W, 440, limH);
+    const pw2 = Math.min(W / 2, 470, limH);
+    const two = W >= 760 || (maxH > 0 && W > maxH && pw2 >= pw1 * 0.8);
+    const pw = Math.floor(two ? pw2 : pw1);
     const ph = Math.floor(pw * 1.35);
     const keep = curRef.current || 0;
     const pages = pagesFor(two);
@@ -118,7 +122,7 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
     host.appendChild(book);
     const els = pages.map((p) => {
       const el = document.createElement("div");
-      el.className = "rf-albpage";
+      el.className = p.kind === "none" ? "rf-albpage rf-none" : "rf-albpage";
       book.appendChild(el);
       return el;
     });
@@ -131,7 +135,7 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
       width: pw,
       height: ph,
       size: "fixed",
-      showCover: true,
+      showCover: false,
       usePortrait: !two,
       autoSize: false,
       drawShadow: true,
@@ -152,7 +156,7 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
     if (keep) flip.turnToPage(Math.min(keep, pages.length - 1));
     flipRef.current = flip;
     setCurrent(flip.getCurrentPageIndex());
-  }, [pagesFor]);
+  }, [pagesFor, maxH]);
 
   useEffect(() => {
     build();
@@ -188,8 +192,8 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
         if (!f || idx < 0) return resolve();
         const pageIdx = pages.findIndex((pg) => pg.kind === "slots" && pg.items.some((x) => x.id === stickerId));
         const cur = f.getCurrentPageIndex();
-        const left = cur % 2 ? cur : cur - 1;
-        const visible = !twoPages ? [cur] : cur === 0 ? [0] : [left, left + 1];
+        const left = cur - (cur % 2);
+        const visible = !twoPages ? [cur] : [left, left + 1];
         if (visible.includes(pageIdx)) return resolve();
         f.flip(pageIdx);
         setTimeout(resolve, 900);
@@ -204,7 +208,7 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
   };
 
   const renderPage = (p, side) => {
-    if (!p) return <div className="h-full w-full" />;
+    if (!p || p.kind === "none") return <div className="h-full w-full" />;
     if (p.kind === "cover" && albumArt(album.title))
       return (
         <div className="relative h-full w-full overflow-hidden rounded-r-xl bg-zinc-900">
@@ -255,15 +259,15 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
   };
 
 
-  const shown = twoPages && current > 0 ? [current % 2 ? current : current - 1].flatMap((l) => [pages[l], pages[l + 1]]) : [pages[current]];
+  const shown = twoPages ? [pages[current - (current % 2)], pages[current - (current % 2) + 1]] : [pages[current]];
   const nums = shown.filter((pg) => pg?.kind === "slots").map((pg) => pg.n);
-  const label =
-    current === 0 ? "Tapa" : nums.length ? (nums.length > 1 ? `Hojas ${nums[0]}–${nums[1]}` : `Hoja ${nums[0]}`) : "Contratapa";
-  const atEnd = shown.includes(pages[count - 1]);
+  const atStart = shown.some((pg) => pg?.kind === "cover") && !shown.some((pg) => pg?.kind === "white");
+  const label = atStart ? "Tapa" : nums.length ? (nums.length > 1 ? `Hojas ${nums[0]}–${nums[1]}` : `Hoja ${nums[0]}`) : "Contratapa";
+  const atEnd = shown.some((pg) => pg?.kind === "back");
 
   return (
     <div className="select-none">
-      <div ref={stageRef} className="flex w-full justify-center" style={{ minHeight: size.h || 400 }}>
+      <div ref={stageRef} className="flex w-full justify-center" style={{ minHeight: size.h || (maxH ? Math.min(400, maxH) : 400) }}>
         <div className="relative" style={{ width: twoPages ? size.w * 2 : size.w, height: size.h, perspective: 2200 }}>
           <div ref={hostRef} className="rf-albhost" style={{ width: twoPages ? size.w * 2 : size.w, height: size.h }} />
         </div>
@@ -271,16 +275,17 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
       {nodes.length === pages.length &&
         pages.map((p, i) => createPortal(<div className="h-full w-full">{renderPage(p, twoPages ? (i % 2 ? "L" : "R") : "R")}</div>, nodes[i], `pg${i}`))}
 
-      <div className="mt-4 flex items-center justify-center gap-4">
-        <button onClick={() => go(-1)} disabled={current === 0} className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card text-xl font-bold disabled:opacity-30" aria-label="Hoja anterior">‹</button>
+      <div className={`${compact ? "hidden" : "mt-4 flex"} items-center justify-center gap-4`}>
+        <button onClick={() => go(-1)} disabled={atStart || current === 0} className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card text-xl font-bold disabled:opacity-30" aria-label="Hoja anterior">‹</button>
         <span className="min-w-24 text-center text-sm font-semibold text-muted">{label}</span>
         <button onClick={() => go(1)} disabled={atEnd} className="grid h-11 w-11 place-items-center rounded-full border border-line bg-card text-xl font-bold disabled:opacity-30" aria-label="Hoja siguiente">›</button>
       </div>
-      <p className="mt-1 text-center text-[11px] text-muted">Agarrá la hoja de la esquina y arrastrala</p>
+      {!compact && <p className="mt-1 text-center text-[11px] text-muted">Agarrá la hoja de la esquina y arrastrala</p>}
 
       <style>{`
 .rf-albpage{background:#fbf6ea;overflow:hidden}
 .rf-albhost .stf__parent{margin:0 auto}
+.rf-albpage.rf-none{background:transparent !important}
 .rf-ready{animation:rfReady 1.4s ease-in-out infinite}
 @keyframes rfReady{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
 .rf-stick{animation:rfStick .35s ease-out both}

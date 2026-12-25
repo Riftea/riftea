@@ -27,3 +27,28 @@ export async function POST(req, { params }) {
   await savePasted(userId, albumId, pasted);
   return Response.json({ ok: true, pasted: ok });
 }
+
+// DELETE { stickerId } → arrancar una figurita mal pegada: se rompe y se pierde (si tenés repetida, la podés volver a pegar)
+export async function DELETE(req, { params }) {
+  const session = await getServerSession(authOptions);
+  const userId = session?.user?.id;
+  if (!userId) return Response.json({ ok: false, error: "Iniciá sesión" }, { status: 401 });
+  const albumId = String((await params)?.id || "");
+  const body = await req.json().catch(() => ({}));
+  const stickerId = String(body.stickerId || "");
+  const pasted = await getPasted(userId, albumId);
+  if (!(stickerId in pasted)) return Response.json({ ok: false, error: "Esa figurita no está pegada" }, { status: 400 });
+  const left = await prisma.$transaction(async (tx) => {
+    const row = await tx.userSticker.findUnique({ where: { userId_stickerId: { userId, stickerId } } });
+    if (!row) return 0;
+    if (row.count <= 1) {
+      await tx.userSticker.delete({ where: { userId_stickerId: { userId, stickerId } } });
+      return 0;
+    }
+    const u = await tx.userSticker.update({ where: { userId_stickerId: { userId, stickerId } }, data: { count: { decrement: 1 } } });
+    return u.count;
+  });
+  delete pasted[stickerId];
+  await savePasted(userId, albumId, pasted);
+  return Response.json({ ok: true, left });
+}

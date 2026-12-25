@@ -19,6 +19,23 @@ export default function AlbumPage() {
   const [fresh, setFresh] = useState(() => new Set());
   const [pasting, setPasting] = useState(false);
   const goTo = useRef(null);
+  // Celu acostado: el álbum abierto entero y las figuritas abajo
+  const [land, setLand] = useState(false);
+  const [vh, setVh] = useState(0);
+  useEffect(() => {
+    const m = window.matchMedia("(orientation: landscape) and (max-height: 560px)");
+    const on = () => {
+      setLand(m.matches);
+      setVh(window.innerHeight);
+    };
+    on();
+    m.addEventListener("change", on);
+    window.addEventListener("resize", on);
+    return () => {
+      m.removeEventListener("change", on);
+      window.removeEventListener("resize", on);
+    };
+  }, []);
 
   const load = () =>
     fetch(`/api/albums/${id}`, { cache: "no-store" })
@@ -66,11 +83,31 @@ export default function AlbumPage() {
     if (pasting) return;
     press.current = { st, x0: e.clientX, y0: e.clientY, id: e.pointerId, started: false };
   };
+  // Con otro dedo (o la ruedita del mouse) la girás mientras la tenés agarrada
+  const twist = useRef(null); // { id, x, y, a0, r0 }
+  const angle = (ax, ay, bx, by) => (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
+  const clampR = (r) => Math.max(-12, Math.min(12, r));
 
   useEffect(() => {
-    const move = (e) => {
+    const down = (e) => {
       const p = press.current;
-      if (!p) return;
+      const d = dragRef.current;
+      if (!p?.started || !d || d.to || e.pointerId === p.id) return;
+      twist.current = { id: e.pointerId, x: e.clientX, y: e.clientY, a0: angle(d.x, d.y, e.clientX, e.clientY), r0: d.r };
+    };
+    const move = (e) => {
+      const t = twist.current;
+      const d0 = dragRef.current;
+      if (t && d0 && !d0.to) {
+        if (e.pointerId === t.id) {
+          t.x = e.clientX;
+          t.y = e.clientY;
+        }
+        const r = clampR(t.r0 + angle(d0.x, d0.y, t.x, t.y) - t.a0);
+        if (e.pointerId === t.id) return setDrag((dd) => (dd ? { ...dd, r: Math.round(r * 10) / 10 } : dd));
+      }
+      const p = press.current;
+      if (!p || (p.started && e.pointerId !== p.id)) return;
       if (!p.started) {
         const dx = e.clientX - p.x0;
         const dy = e.clientY - p.y0;
@@ -90,7 +127,10 @@ export default function AlbumPage() {
       setDrag((dd) => (dd && !dd.to ? { ...dd, x: e.clientX, y: e.clientY } : dd));
     };
     const up = (e) => {
+      if (twist.current && e.pointerId === twist.current.id) return (twist.current = null);
       const p = press.current;
+      if (p?.started && e.pointerId !== p.id) return;
+      twist.current = null;
       press.current = null;
       if (!p) return;
       if (!p.started) {
@@ -126,10 +166,20 @@ export default function AlbumPage() {
         setDrag({ ...d, to: { x: cx + ox * rect.width, y: cy + oy * rect.height, w: rect.width, h: rect.height } });
       }
     };
+    const wheel = (e) => {
+      const d = dragRef.current;
+      if (!d || d.to) return;
+      e.preventDefault();
+      setDrag((dd) => (dd ? { ...dd, r: clampR(dd.r + (e.deltaY > 0 ? 2 : -2)) } : dd));
+    };
+    window.addEventListener("pointerdown", down);
+    window.addEventListener("wheel", wheel, { passive: false });
     window.addEventListener("pointermove", move, { passive: false });
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
     return () => {
+      window.removeEventListener("pointerdown", down);
+      window.removeEventListener("wheel", wheel);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
@@ -144,6 +194,24 @@ export default function AlbumPage() {
     window.addEventListener("touchmove", stop, { passive: false });
     return () => window.removeEventListener("touchmove", stop);
   }, [drag]);
+
+  const [tearAsk, setTearAsk] = useState(false);
+  async function tearOff(st) {
+    for (let k = 0; k < 4; k++) setTimeout(() => sfx.rip(), k * 70);
+    try {
+      navigator.vibrate?.([20, 30, 20, 30, 40]);
+    } catch {}
+    setZoom(null);
+    setTearAsk(false);
+    setData((dd) => ({
+      ...dd,
+      progress: { ...dd.progress, have: dd.progress.have - (st.count <= 1 ? 1 : 0) },
+      album: { ...dd.album, stickers: dd.album.stickers.map((x) => (x.id === st.id ? { ...x, pasted: false, place: null, count: Math.max(0, x.count - 1) } : x)) },
+    }));
+    const r = await fetch(`/api/albums/${id}/paste`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stickerId: st.id }) }).catch(() => null);
+    if (!r?.ok) load();
+    say(st.count > 1 ? `Arrancaste la #${st.number}. Te queda una para volver a pegar.` : `Arrancaste la #${st.number}. Se perdió.`);
+  }
 
   function stick(st, place) {
     setPasting(true);
@@ -171,8 +239,64 @@ export default function AlbumPage() {
   const toPaste = a.stickers.filter((x) => x.count > 0 && !x.pasted);
   const repeated = a.stickers.reduce((n, x) => n + Math.max(0, (x.count || 0) - 1), 0);
 
+  const trayItems = (
+    <div className="flex gap-2 overflow-x-auto pb-1">
+      {toPaste.map((st) => (
+                <button
+                  key={st.id}
+                  disabled={pasting}
+                  onPointerDown={(e) => onTrayDown(e, st)}
+                  className={`relative w-16 shrink-0 select-none overflow-hidden rounded-md bg-white p-[2px] shadow ${drag?.st.id === st.id ? "opacity-30" : ""}`}
+                  style={{ touchAction: "pan-x" }}
+                  aria-label={`Pegar la ${st.number}`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={st.thumbUrl || st.imageUrl} alt="" draggable={false} className="pointer-events-none aspect-[3/4] w-full rounded object-cover" />
+                  <span className="absolute left-0.5 top-0.5 rounded bg-black/70 px-1 text-[9px] font-black text-white">{st.number}</span>
+                </button>
+              ))}
+    </div>
+  );
+
+  const book = (
+    <AlbumBook
+      album={a}
+      have={have}
+      total={total}
+      preview={preview}
+      freshIds={fresh}
+      goToRef={goTo}
+      onPaste={(st) => say(`Arrastrá la #${st.number} desde "Para pegar" hasta acá`)}
+      onZoom={setZoom}
+      maxH={land ? Math.max(180, vh - 30 - (toPaste.length ? 78 : 22) - 10) : 0}
+      compact={land}
+    />
+  );
+
   return (
     <div className="min-h-screen bg-app app-glow text-fg">
+      {land && (
+        <div className="fixed inset-0 z-[60] flex flex-col bg-app px-3 pt-1">
+          <div className="flex h-[30px] shrink-0 items-center gap-3 text-sm">
+            <Link href="/albumes" className="text-muted">←</Link>
+            <span className="font-black">{a.title}</span>
+            <span className="text-muted">{have}/{total}</span>
+          </div>
+          <div className="flex min-h-0 flex-1 items-center">
+            <div className="w-full">{book}</div>
+          </div>
+          {toPaste.length > 0 ? (
+            <div className="shrink-0 border-t border-line pt-1.5">
+              <div className="flex items-center gap-3">
+                <div className="w-20 shrink-0 text-[10px] font-bold leading-tight text-muted">📥 Para pegar ({toPaste.length}) · arrastrala hacia arriba</div>
+                <div className="min-w-0 flex-1 [&_button]:w-12">{trayItems}</div>
+              </div>
+            </div>
+          ) : (
+            <div className="h-[22px] shrink-0 text-center text-[11px] text-muted">No tenés figuritas para pegar.</div>
+          )}
+        </div>
+      )}
       <div className="mx-auto max-w-5xl space-y-4 px-4 py-8 pb-24">
         <Link href="/albumes" className="text-sm text-muted hover:underline">← Álbumes</Link>
 
@@ -210,36 +334,12 @@ export default function AlbumPage() {
               <span className="text-sm font-bold">📥 Para pegar ({toPaste.length})</span>
 
             </div>
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {toPaste.map((st) => (
-                <button
-                  key={st.id}
-                  disabled={pasting}
-                  onPointerDown={(e) => onTrayDown(e, st)}
-                  className={`relative w-16 shrink-0 select-none overflow-hidden rounded-md bg-white p-[2px] shadow ${drag?.st.id === st.id ? "opacity-30" : ""}`}
-                  style={{ touchAction: "pan-x" }}
-                  aria-label={`Pegar la ${st.number}`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={st.thumbUrl || st.imageUrl} alt="" draggable={false} className="pointer-events-none aspect-[3/4] w-full rounded object-cover" />
-                  <span className="absolute left-0.5 top-0.5 rounded bg-black/70 px-1 text-[9px] font-black text-white">{st.number}</span>
-                </button>
-              ))}
-            </div>
-            <p className="mt-1 text-[11px] text-muted">Agarrá una figurita y arrastrala hacia arriba hasta su lugar. Mientras la tenés apretada la acomodás; al soltarla queda pegada.</p>
+            {trayItems}
+            <p className="mt-1 text-[11px] text-muted">Agarrá una figurita y arrastrala hasta su lugar. Con otro dedo la girás. Al soltarla queda pegada.</p>
           </div>
         )}
 
-        <AlbumBook
-          album={a}
-          have={have}
-          total={total}
-          preview={preview}
-          freshIds={fresh}
-          goToRef={goTo}
-          onPaste={(st) => say(`Arrastrá la #${st.number} desde "Para pegar" hasta acá`)}
-          onZoom={setZoom}
-        />
+        {!land && book}
 
         {repeated > 0 && <p className="text-center text-xs text-muted">Tenés {repeated} repetida{repeated > 1 ? "s" : ""}.</p>}
         <p className="text-xs text-muted">Los sobres se ganan jugando: 1 por duelo ganado y hasta 1 por juego por día.</p>
@@ -267,7 +367,13 @@ export default function AlbumPage() {
       )}
 
       {zoom && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-6" onClick={() => setZoom(null)}>
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-6"
+          onClick={() => {
+            setZoom(null);
+            setTearAsk(false);
+          }}
+        >
           <div className="max-w-sm space-y-3 text-center text-white" onClick={(e) => e.stopPropagation()}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={zoom.imageUrl} alt="" className="max-h-[70vh] w-auto rounded-2xl" />
@@ -275,7 +381,29 @@ export default function AlbumPage() {
               #{zoom.number} {zoom.title || ""} · {RARITY[zoom.rarity]?.label}
               {zoom.count > 1 ? ` · tenés ${zoom.count}` : ""}
             </div>
-            <button onClick={() => setZoom(null)} className="rounded-xl bg-white/15 px-4 py-2">Cerrar</button>
+            {zoom.pasted && !tearAsk && (
+              <button onClick={() => setTearAsk(true)} className="block w-full text-sm text-white/70 underline">
+                Está mal pegada: arrancarla
+              </button>
+            )}
+            {zoom.pasted && tearAsk && (
+              <div className="rounded-xl bg-red-500/20 p-3 text-sm">
+                <p className="font-semibold">Si la arrancás se rompe y no se recupera.{zoom.count > 1 ? " Te queda una repetida para volver a pegar." : ""}</p>
+                <div className="mt-2 flex justify-center gap-2">
+                  <button onClick={() => tearOff(zoom)} className="rounded-lg bg-red-600 px-3 py-1.5 font-bold">Sí, arrancarla</button>
+                  <button onClick={() => setTearAsk(false)} className="rounded-lg bg-white/15 px-3 py-1.5">No</button>
+                </div>
+              </div>
+            )}
+            <button
+              onClick={() => {
+                setZoom(null);
+                setTearAsk(false);
+              }}
+              className="rounded-xl bg-white/15 px-4 py-2"
+            >
+              Cerrar
+            </button>
           </div>
         </div>
       )}
