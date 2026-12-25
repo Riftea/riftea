@@ -44,7 +44,8 @@ export function pushConfigured() {
 
 /**
  * Manda un aviso a todos los dispositivos de cada usuario.
- * items: [{ userId, title, body, url }]
+ * items: [{ userId, title, body, url, tag?, ttl? }] · Devuelve a cuántos dispositivos salió.
+ * Con tag, el aviso nuevo reemplaza al anterior y vuelve a sonar.
  * Usa su propio cliente de base (`db`) para no depender de una transacción abierta.
  */
 export async function sendPush(db, items) {
@@ -66,10 +67,12 @@ export async function sendPush(db, items) {
           title: String(it.title || "Riftea").slice(0, 120),
           body: String(it.body || "").slice(0, 240),
           url: pushUrl(it),
+          ...(it.tag ? { tag: it.tag } : {}),
         });
         try {
           await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, {
-            TTL: 60 * 60 * 24,
+            TTL: it.ttl || 60 * 60 * 24,
+            ...(it.tag ? { urgency: "high" } : {}),
             timeout: 5000,
           });
           used.push(s.id);
@@ -83,4 +86,5 @@ export async function sendPush(db, items) {
   );
   if (dead.length) await db.pushSubscription.deleteMany({ where: { id: { in: dead } } }).catch(() => {});
   if (used.length) await db.pushSubscription.updateMany({ where: { id: { in: used } }, data: { lastUsedAt: new Date() } }).catch(() => {});
+  return used.length;
 }

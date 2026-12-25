@@ -55,9 +55,11 @@ export const deleteCarta = (userId) => prisma.setting.deleteMany({ where: { key:
 export async function listCartas() {
   const rows = await prisma.setting.findMany({ where: { key: { startsWith: PRE } } });
   const users = await prisma.user.findMany({ where: { id: { in: rows.map((r) => r.key.slice(PRE.length)) } }, select: { id: true, email: true } });
+  const subs = await prisma.pushSubscription.findMany({ where: { userId: { in: users.map((u) => u.id) } }, select: { userId: true } });
+  const devices = (id) => subs.filter((s) => s.userId === id).length; // celus con avisos activados
   const mail = new Map(users.map((u) => [u.id, u.email]));
   return rows
-    .map((r) => ({ userId: r.key.slice(PRE.length), email: mail.get(r.key.slice(PRE.length)) || "(usuario borrado)", ...parse(r) }))
+    .map((r) => ({ userId: r.key.slice(PRE.length), email: mail.get(r.key.slice(PRE.length)) || "(usuario borrado)", devices: devices(r.key.slice(PRE.length)), ...parse(r) }))
     .filter((c) => c.createdAt)
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 }

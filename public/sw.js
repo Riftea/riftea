@@ -57,6 +57,8 @@ self.addEventListener("push", (event) => {
       icon: "/icon-192.png",
       badge: "/badge-96.png", // silueta blanca con fondo transparente: Android la pinta en la barra de arriba
       data: { url: data.url || "/" },
+      // Avisos que se repiten: reemplazan al anterior, pero vuelven a sonar y vibrar
+      ...(data.tag ? { tag: data.tag, renotify: true, requireInteraction: true, vibrate: [200, 100, 200, 100, 400] } : {}),
     })
   );
 });

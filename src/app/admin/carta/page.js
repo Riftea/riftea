@@ -2,6 +2,7 @@
 // /admin/carta → dejarle un regalo de Papá Noel (HTML + plata) a un usuario y ver a quién transferirle (superadmin)
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
+import AvisarCelu from "@/components/carta/AvisarCelu";
 import { formatARS } from "@/lib/commerce";
 import { uploadPrivateFile } from "@/lib/upload-client";
 
@@ -71,6 +72,7 @@ export default function AdminCartaPage() {
             <div className="font-bold">{c.name} · {formatARS(c.amountCents)}</div>
             <div className="text-sm text-muted">{c.email}</div>
             <p>{c.paidAt ? `✅ Enviado a ${WHO[c.to]}` : c.to ? `👉 Eligió a su ${WHO[c.to]}: transferile y marcalo` : c.openedAt ? "Ya lo abrió. Falta que elija mamá o papá." : "Todavía no lo abrió."}</p>
+            {!c.openedAt && <AvisarCelu userId={c.userId} devices={c.devices} onOpened={load} />}
             <div className="flex gap-3">
               {c.to && !c.paidAt && <button disabled={busy} onClick={() => call("PATCH", () => ({ userId: c.userId }), "Listo: le avisamos que ya llegó.")} className="rounded-xl bg-emerald-600 px-4 py-2 font-bold text-white">Ya transferí</button>}
               <button disabled={busy} onClick={() => call("DELETE", () => ({ userId: c.userId }), "Regalo borrado.")} className="rounded-xl border border-line px-4 py-2 font-semibold">Borrar regalo</button>
