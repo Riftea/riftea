@@ -32,13 +32,13 @@ function MiniPacks({ art }) {
 
 // Álbum en 3D: tapa, lomo y el canto de las hojas (al costado y abajo), como un libro de verdad
 function BookCover({ src, fallback, title }) {
-  const T = 22; // grosor
+  const T = 9; // grosor
   return (
     <div className="relative mx-auto w-[74%] max-w-sm py-4" style={{ perspective: "1300px" }}>
       <div className="absolute inset-x-[8%] bottom-1 h-6 rounded-[50%] bg-black/45 blur-xl" />
       <div
-        className="relative aspect-[3/4] transition-transform duration-500 group-hover:[transform:rotateY(-12deg)_rotateX(6deg)]"
-        style={{ transformStyle: "preserve-3d", transform: "rotateY(-24deg) rotateX(14deg) rotateZ(1.5deg)" }}
+        className="relative aspect-[3/4] transition-transform duration-500 group-hover:[transform:rotateY(-5deg)_rotateX(2deg)]"
+        style={{ transformStyle: "preserve-3d", transform: "rotateY(-11deg) rotateX(5deg) rotateZ(0.5deg)" }}
       >
         {/* canto derecho: hojas */}
         <div
@@ -47,7 +47,7 @@ function BookCover({ src, fallback, title }) {
             width: T,
             left: `calc(100% - ${T / 2}px)`,
             transform: "rotateY(90deg)",
-            background: "repeating-linear-gradient(to right,#f7f1e3 0 2px,#d9cfb9 2px 3px)",
+            background: "repeating-linear-gradient(to right,#f7f1e3 0 1.5px,#e2d9c5 1.5px 2px)",
             boxShadow: "inset 0 0 6px rgba(0,0,0,.25)",
           }}
         />
@@ -63,11 +63,11 @@ function BookCover({ src, fallback, title }) {
           }}
         />
         {/* hojas de colores que asoman abajo, como en el álbum de papel */}
-        {["#f7f1e3", "#4dabf7", "#69db7c", "#ffd43b", "#f7f1e3"].map((c, i) => (
+        {["#f7f1e3", "#4dabf7", "#ffd43b", "#f7f1e3"].map((c, i) => (
           <div
             key={i}
             className="absolute inset-0 rounded-r-md"
-            style={{ background: c, transform: `translate(${2 + i * 1.2}px, ${3 + i * 2.2}px) translateZ(${T / 2 - 3 - i * 4}px)`, boxShadow: "0 1px 1px rgba(0,0,0,.15)" }}
+            style={{ background: c, transform: `translate(${1 + i * 0.6}px, ${1.5 + i * 1.1}px) translateZ(${T / 2 - 1.5 - i * 2}px)`, boxShadow: "0 1px 1px rgba(0,0,0,.12)" }}
           />
         ))}
         {/* contratapa */}
