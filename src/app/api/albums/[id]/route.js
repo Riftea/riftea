@@ -28,10 +28,11 @@ export async function GET(_req, { params }) {
   const count = Object.fromEntries(mine.map((m) => [m.stickerId, m.count]));
   // Las que no tenés se mandan sin imagen (así no se ven antes de conseguirlas), salvo al artista o al superadmin
   const reveal = a.artistId === userId || isSuper;
-  const pastedSet = new Set(await getPasted(userId, a.id));
+  const pastedMap = await getPasted(userId, a.id);
   const stickers = a.stickers.map((s) => {
     const base = count[s.id] || reveal ? { ...s, count: count[s.id] || 0 } : { id: s.id, number: s.number, rarity: s.rarity, count: 0 };
-    return { ...base, pasted: !!count[s.id] && pastedSet.has(s.id) };
+    const pasted = !!count[s.id] && s.id in pastedMap;
+    return { ...base, pasted, place: pasted ? pastedMap[s.id] : null };
   });
   return Response.json({
     ok: true,

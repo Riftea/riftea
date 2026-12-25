@@ -40,20 +40,128 @@ export default function AlbumPage() {
     load();
   }
 
-  // Pegar: va a la hoja de la figurita, la pega con animación y la guarda
-  async function paste(list) {
-    if (pasting || !list.length) return;
+  // ---- Pegar a mano: arrastrás la figurita desde abajo hasta su lugar. Mientras la tenés apretada la
+  // acomodás; al soltarla queda pegada como cayó (un poco torcida o corrida, dentro de su lugar). ----
+  const [drag, setDrag] = useState(null); // { st, x, y, w, h, r, to? }
+  const [hint, setHint] = useState("");
+  const press = useRef(null);
+  const dragRef = useRef(null);
+  useEffect(() => {
+    dragRef.current = drag;
+  }, [drag]);
+  const hintT = useRef(null);
+  const say = (t) => {
+    setHint(t);
+    clearTimeout(hintT.current);
+    hintT.current = setTimeout(() => setHint(""), 2600);
+  };
+
+  const slotRect = (sid) => {
+    const el = document.querySelector(`[data-slot="${sid}"]`);
+    const r = el?.getBoundingClientRect();
+    return r && r.width > 0 && r.bottom > 0 && r.top < window.innerHeight ? r : null;
+  };
+
+  const onTrayDown = (e, st) => {
+    if (pasting) return;
+    press.current = { st, x0: e.clientX, y0: e.clientY, id: e.pointerId, started: false };
+  };
+
+  useEffect(() => {
+    const move = (e) => {
+      const p = press.current;
+      if (!p) return;
+      if (!p.started) {
+        const dx = e.clientX - p.x0;
+        const dy = e.clientY - p.y0;
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) return (press.current = null); // está deslizando la bandeja
+        if (Math.abs(dy) < 8) return;
+        p.started = true;
+        const any = document.querySelector("[data-slot]")?.getBoundingClientRect();
+        const w = any?.width || 96;
+        const h = any?.height || 128;
+        setDrag({ st: p.st, x: e.clientX, y: e.clientY, w, h, r: Math.round((Math.random() * 14 - 7) * 10) / 10 });
+        goTo.current?.(p.st.id);
+        sfx.flip();
+        try {
+          navigator.vibrate?.(15);
+        } catch {}
+      }
+      setDrag((dd) => (dd && !dd.to ? { ...dd, x: e.clientX, y: e.clientY } : dd));
+    };
+    const up = (e) => {
+      const p = press.current;
+      press.current = null;
+      if (!p) return;
+      if (!p.started) {
+        // un toque: vamos a su hoja y avisamos cómo se pega
+        goTo.current?.(p.st.id);
+        return say(`Arrastrá la #${p.st.number} hasta su lugar en el álbum`);
+      }
+      const d = dragRef.current;
+      if (!d) return;
+      {
+        const rect = slotRect(d.st.id);
+        if (!rect) {
+          say(`La #${d.st.number} va en otra hoja. Esperá que pase y probá de nuevo.`);
+          return setDrag(null);
+        }
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let ox = (e.clientX - cx) / rect.width;
+        let oy = (e.clientY - cy) / rect.height;
+        if (Math.hypot(ox, oy) > 1.1) {
+          say(`Soltala sobre el lugar #${d.st.number}`);
+          return setDrag(null);
+        }
+        // queda dentro de un radio razonable de su lugar
+        const R = 0.13;
+        const dist = Math.hypot(ox, oy);
+        if (dist > R) {
+          ox = (ox / dist) * R;
+          oy = (oy / dist) * R;
+        }
+        const place = { x: +ox.toFixed(3), y: +oy.toFixed(3), r: d.r };
+        stick(d.st, place);
+        setDrag({ ...d, to: { x: cx + ox * rect.width, y: cy + oy * rect.height, w: rect.width, h: rect.height } });
+      }
+    };
+    window.addEventListener("pointermove", move, { passive: false });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pasting]);
+
+  // Mientras arrastrás, que la página no se mueva
+  useEffect(() => {
+    if (!drag || drag.to) return;
+    const stop = (e) => e.preventDefault();
+    window.addEventListener("touchmove", stop, { passive: false });
+    return () => window.removeEventListener("touchmove", stop);
+  }, [drag]);
+
+  function stick(st, place) {
     setPasting(true);
-    for (const st of list) {
-      if (goTo.current) await goTo.current(st.id);
-      setData((d) => ({ ...d, album: { ...d.album, stickers: d.album.stickers.map((x) => (x.id === st.id ? { ...x, pasted: true } : x)) } }));
+    setTimeout(() => {
+      setData((dd) => ({ ...dd, album: { ...dd.album, stickers: dd.album.stickers.map((x) => (x.id === st.id ? { ...x, pasted: true, place } : x)) } }));
       setFresh((f) => new Set(f).add(st.id));
+      setDrag(null);
+      setPasting(false);
       sfx.stick();
-      if (navigator.vibrate) navigator.vibrate(25);
-      await new Promise((r) => setTimeout(r, 650));
-    }
-    fetch(`/api/albums/${id}/paste`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stickerIds: list.map((x) => x.id) }) }).catch(() => {});
-    setPasting(false);
+      try {
+        navigator.vibrate?.(30);
+      } catch {}
+    }, 170);
+    fetch(`/api/albums/${id}/paste`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ placements: [{ id: st.id, ...place }] }),
+    }).catch(() => {});
   }
 
   if (error) return <div className="min-h-screen bg-app p-8 text-center text-muted">{error}</div>;
@@ -104,14 +212,21 @@ export default function AlbumPage() {
             </div>
             <div className="flex gap-2 overflow-x-auto pb-1">
               {toPaste.map((st) => (
-                <button key={st.id} disabled={pasting} onClick={() => paste([st])} className="relative w-16 shrink-0 overflow-hidden rounded-md bg-white p-[2px] shadow" aria-label={`Pegar la ${st.number}`}>
+                <button
+                  key={st.id}
+                  disabled={pasting}
+                  onPointerDown={(e) => onTrayDown(e, st)}
+                  className={`relative w-16 shrink-0 select-none overflow-hidden rounded-md bg-white p-[2px] shadow ${drag?.st.id === st.id ? "opacity-30" : ""}`}
+                  style={{ touchAction: "pan-x" }}
+                  aria-label={`Pegar la ${st.number}`}
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={st.thumbUrl || st.imageUrl} alt="" className="aspect-[3/4] w-full rounded object-cover" />
+                  <img src={st.thumbUrl || st.imageUrl} alt="" draggable={false} className="pointer-events-none aspect-[3/4] w-full rounded object-cover" />
                   <span className="absolute left-0.5 top-0.5 rounded bg-black/70 px-1 text-[9px] font-black text-white">{st.number}</span>
                 </button>
               ))}
             </div>
-            <p className="mt-1 text-[11px] text-muted">Tocá cada figurita (o su espacio en el álbum) y pegala vos.</p>
+            <p className="mt-1 text-[11px] text-muted">Agarrá una figurita y arrastrala hacia arriba hasta su lugar. Mientras la tenés apretada la acomodás; al soltarla queda pegada.</p>
           </div>
         )}
 
@@ -122,13 +237,34 @@ export default function AlbumPage() {
           preview={preview}
           freshIds={fresh}
           goToRef={goTo}
-          onPaste={(st) => paste([st])}
+          onPaste={(st) => say(`Arrastrá la #${st.number} desde "Para pegar" hasta acá`)}
           onZoom={setZoom}
         />
 
         {repeated > 0 && <p className="text-center text-xs text-muted">Tenés {repeated} repetida{repeated > 1 ? "s" : ""}.</p>}
         <p className="text-xs text-muted">Los sobres se ganan jugando: 1 por duelo ganado y hasta 1 por juego por día.</p>
       </div>
+
+      {drag && (
+        <div
+          className="pointer-events-none fixed z-[95] overflow-hidden rounded-md bg-white p-[3px]"
+          style={{
+            width: drag.to ? drag.to.w : drag.w,
+            height: drag.to ? drag.to.h : drag.h,
+            left: (drag.to ? drag.to.x : drag.x) - (drag.to ? drag.to.w : drag.w) / 2,
+            top: (drag.to ? drag.to.y : drag.y) - (drag.to ? drag.to.h : drag.h) / 2,
+            transform: `rotate(${drag.r}deg) scale(${drag.to ? 1 : 1.1})`,
+            boxShadow: drag.to ? "0 2px 6px rgba(0,0,0,.25)" : "0 22px 30px -8px rgba(0,0,0,.5)",
+            transition: drag.to ? "all .17s ease-in" : "transform .15s, box-shadow .15s",
+          }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={drag.st.thumbUrl || drag.st.imageUrl} alt="" className="h-full w-full rounded-[4px] object-cover" />
+        </div>
+      )}
+      {hint && (
+        <div className="fixed inset-x-0 bottom-6 z-[96] mx-auto w-fit max-w-[90vw] rounded-full bg-zinc-900/90 px-4 py-2 text-center text-sm font-semibold text-white shadow-lg">{hint}</div>
+      )}
 
       {zoom && (
         <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-6" onClick={() => setZoom(null)}>
