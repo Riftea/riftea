@@ -1,5 +1,5 @@
 "use client";
-// Saldo de referidos: barra hasta $10.000, canje por ticket (lo principal) y retiro (secundario).
+// Saldo: canje por chances de a $2.000 (lo principal) y retiro (secundario).
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { formatARS } from "@/lib/commerce";
@@ -30,7 +30,7 @@ export default function WalletCard() {
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j?.error || "No se pudo canjear");
-      setMsg({ ok: true, text: `🎟 ¡Listo! Sumaste ${j.tickets} ${j.tickets === 1 ? "ticket" : "tickets"}.` });
+      setMsg({ ok: true, text: `🎟 ¡Listo! Sumaste ${j.chances} ${j.chances === 1 ? "chance" : "chances"}.` });
       load();
     } catch (e) {
       setMsg({ ok: false, text: e.message });
@@ -58,7 +58,7 @@ export default function WalletCard() {
 
   if (!w) return <div className="h-40 rounded-2xl bg-card animate-pulse" />;
 
-  const price = w.ticketPriceCents || 1000000;
+  const price = w.chancePriceCents || 200000;
   const bal = Math.max(0, w.balanceCents);
   const can = Math.floor(bal / price);
   const pct = Math.min(100, Math.round(((bal % price) / price) * 100));
@@ -78,7 +78,7 @@ export default function WalletCard() {
         </div>
         {can > 0 && (
           <div className="rounded-full bg-amber-300 px-3 py-1 text-sm font-extrabold text-amber-950">
-            ¡Alcanza para {can} {can === 1 ? "ticket" : "tickets"}!
+            ¡Alcanza para {can} {can === 1 ? "chance" : "chances"}!
           </div>
         )}
       </div>
@@ -88,7 +88,7 @@ export default function WalletCard() {
           <div className="h-3 rounded-full bg-hover overflow-hidden">
             <div className="h-full rounded-full bg-gradient-to-r from-amber-300 to-orange-500 transition-[width] duration-700" style={{ width: `${pct}%` }} />
           </div>
-          <div className="mt-1 text-xs text-muted">Te faltan {formatARS(toNext)} para tu próximo ticket.</div>
+          <div className="mt-1 text-xs text-muted">Te faltan {formatARS(toNext)} para tu próxima chance.</div>
         </div>
       )}
 
@@ -98,7 +98,7 @@ export default function WalletCard() {
           disabled={can < 1 || !!busy}
           className="rounded-xl py-3 px-4 font-extrabold text-slate-900 bg-gradient-to-r from-yellow-300 via-lime-400 to-emerald-400 disabled:via-transparent disabled:from-transparent disabled:to-transparent disabled:bg-black/10 dark:disabled:bg-white/10 disabled:text-subtle disabled:shadow-none disabled:cursor-not-allowed"
         >
-          {busy === "redeem" ? "Canjeando…" : "🎟 Canjear por 1 ticket"}
+          {busy === "redeem" ? "Canjeando…" : "🎟 Canjear por 1 chance"}
         </button>
         {can > 1 && (
           <button
@@ -112,7 +112,7 @@ export default function WalletCard() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-        <span>Cada ticket vale {formatARS(price)} de saldo y sirve para cualquier sorteo.</span>
+        <span>Cada chance vale {formatARS(price)} de saldo y sirve para cualquier sorteo (5 chances = 1 ticket).</span>
         {w.pendingWithdraw ? (
           <span className="text-amber-800 dark:text-amber-200">Transferencia en curso: {formatARS(w.pendingWithdraw.amountCents)}</span>
         ) : w.withdrawableCents >= w.minWithdrawCents ? (

@@ -1,4 +1,4 @@
-// POST { quantity } → canjear saldo por tickets
+// POST { quantity } → canjear saldo por chances ($2.000 cada una)
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 import { getServerSession } from "next-auth/next";
@@ -11,7 +11,7 @@ export async function POST(req) {
   const body = await req.json().catch(() => ({}));
   try {
     const r = await redeemTickets(session.user.id, Number(body?.quantity) || 1);
-    return Response.json({ ok: true, tickets: r.tickets.length, balanceCents: r.balance });
+    return Response.json({ ok: true, tickets: r.tickets.length, chances: r.chances, balanceCents: r.balance });
   } catch (e) {
     if (e?.message === "INSUFFICIENT_BALANCE") {
       return Response.json({ ok: false, error: "Todavía no te alcanza el saldo." }, { status: 400 });

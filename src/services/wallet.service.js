@@ -14,8 +14,8 @@
 //  - Todo débito se hace en transacción serializable: no hay doble gasto.
 import prisma from "@/lib/prisma";
 // (las chances se emiten con createChanceBundles)
-import { ticketPriceCents } from "@/lib/commerce";
-import { createChanceBundles } from "@/lib/chance-bundle.server";
+import { ticketPriceCents, chancePriceCents } from "@/lib/commerce";
+import { createChanceBundles, createChances } from "@/lib/chance-bundle.server";
 
 const envInt = (name, def) => {
   const v = parseInt(String(process.env[name] ?? "").replace(/[_\s]/g, ""), 10);
@@ -28,7 +28,8 @@ const LIVE = { notIn: ["REJECTED", "REVERSED"] };
 
 export const walletConfig = () => ({
   holdDays: envInt("WALLET_HOLD_DAYS", 15),
-  sellerSharePercent: envInt("SELLER_SHARE_PERCENT", 30), // $3.000 de cada $10.000
+  // Reparto de cada venta: 50% pozo de premios · 20% creador · 10% referido · 20% Riftea
+  sellerSharePercent: envInt("SELLER_SHARE_PERCENT", 20), // $400 de cada $2.000
   minWithdrawCents: ticketPriceCents(), // $10.000
   dailyWithdrawLimitCents: envInt("WALLET_DAILY_WITHDRAW_LIMIT", 300000) * 100,
   dualApprovalFromCents: envInt("WALLET_DUAL_APPROVAL_FROM", 100000) * 100,
@@ -193,19 +194,26 @@ export async function reverseCreditsForPurchase(purchaseId, reason = "Reembolso 
 
 /* ============================ Débitos ============================ */
 
-/** Canjea saldo por tickets (al instante; puede usar saldo en espera). */
+/** Canjea saldo por chances (de a una, $2.000 cada una; al instante, puede usar saldo en espera). */
 export async function redeemTickets(userId, quantity = 1) {
-  const qty = Math.max(1, Math.min(50, Math.trunc(quantity) || 1));
-  const price = ticketPriceCents();
+  const qty = Math.max(1, Math.min(250, Math.trunc(quantity) || 1)); // cantidad de CHANCES
+  const price = chancePriceCents();
   return serial(async (tx) => {
     const { balanceCents } = await walletBalances(userId, tx);
     if (balanceCents < price * qty) throw new Error("INSUFFICIENT_BALANCE");
+    const chances = await createChances(tx, userId, qty, { metodoPago: "WALLET" });
+    // Un movimiento por ticket armado (5 chances o menos), atado a su primera chance: así un
+    // contracargo puede anular ese ticket y devolver exactamente lo que costó.
+    const byBundle = new Map();
+    for (const c of chances) {
+      const k = c.bundleCode || c.id;
+      if (!byBundle.has(k)) byBundle.set(k, []);
+      byBundle.get(k).push(c);
+    }
     const created = [];
-    for (let i = 0; i < qty; i++) {
-      // Cada ticket = 5 chances; el movimiento queda atado a la primera (de ahí se llega al ticket entero)
-      const chances = await createChanceBundles(tx, userId, 1, { metodoPago: "WALLET" });
-      await tx.walletMove.create({ data: { userId, kind: "REDEEM_TICKET", amountCents: price, status: "DONE", ticketId: chances[0].id } });
-      created.push({ id: chances[0].id, code: chances[0].bundleCode, chances: chances.length });
+    for (const list of byBundle.values()) {
+      await tx.walletMove.create({ data: { userId, kind: "REDEEM_TICKET", amountCents: price * list.length, status: "DONE", ticketId: list[0].id } });
+      created.push({ id: list[0].id, code: list[0].bundleCode, chances: list.length });
     }
     await tx.notification.create({
       data: {
@@ -213,11 +221,11 @@ export async function redeemTickets(userId, quantity = 1) {
         type: "SYSTEM_ALERT",
         subtype: "TICKET_GIFT_RECEIVED",
         title: "🎟 ¡Canjeaste tu saldo!",
-        message: `Recibiste ${qty} ${qty === 1 ? "ticket" : "tickets"} (${qty * 5} chances) para usar en cualquier sorteo.`,
+        message: `Recibiste ${qty} ${qty === 1 ? "chance" : "chances"} para usar en cualquier sorteo.`,
         actionUrl: "/mis-tickets",
       },
     });
-    return { tickets: created, balance: balanceCents - price * qty };
+    return { tickets: created, chances: qty, balance: balanceCents - price * qty };
   });
 }
 
@@ -310,6 +318,7 @@ export async function walletSummary(userId) {
   return {
     ...bal,
     ticketPriceCents: ticketPriceCents(),
+    chancePriceCents: chancePriceCents(),
     minWithdrawCents: cfg.minWithdrawCents,
     holdDays: cfg.holdDays,
     pendingWithdraw: moves.find((m) => m.kind === "WITHDRAW" && ["PENDING", "APPROVED"].includes(m.status)) || null,
