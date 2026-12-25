@@ -271,6 +271,7 @@ export default function AlbumPage() {
       onZoom={setZoom}
       maxH={Math.max(160, areaH - (twoUp && areaH < 420 ? 4 : 60))}
       forceTwo={twoUp}
+      locked={!!drag}
       compact={twoUp && areaH < 420}
     />
   );

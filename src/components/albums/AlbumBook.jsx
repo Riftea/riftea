@@ -70,7 +70,7 @@ function Paper({ page, side, children }) {
 
 // Hojas con la misma física del lector de PDF (page-flip): se agarran de la esquina, se doblan y
 // siguen al dedo; soltás y terminan de pasar o vuelven.
-export default function AlbumBook({ album, have, total, preview, onPaste, onZoom, freshIds, goToRef, maxH = 0, compact = false, forceTwo }) {
+export default function AlbumBook({ album, have, total, preview, onPaste, onZoom, freshIds, goToRef, maxH = 0, compact = false, forceTwo, locked = false }) {
   const stickers = album.stickers;
   // Todas las hojas son blandas (la tapa también se dobla). Abierto (dos hojas): una hoja invisible a la
   // izquierda de la tapa para que el álbum arranque cerrado, y el dorso blanco de la tapa y la contratapa.
@@ -270,6 +270,8 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
       <div ref={stageRef} className="flex w-full justify-center" style={{ minHeight: size.h || (maxH ? Math.min(400, maxH) : 400) }}>
         <div className="relative" style={{ width: twoPages ? size.w * 2 : size.w, height: size.h, perspective: 2200 }}>
           <div ref={hostRef} className="rf-albhost" style={{ width: twoPages ? size.w * 2 : size.w, height: size.h }} />
+          {/* Mientras pegás una figurita, las hojas no se pasan (ni con el segundo dedo) */}
+          {locked && <div className="absolute inset-0 z-30" style={{ touchAction: "none" }} />}
         </div>
       </div>
       {nodes.length === pages.length &&
