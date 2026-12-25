@@ -5,6 +5,9 @@ export const dynamic = "force-dynamic";
 //                                     game: "ppt" = Piedra, Papel o Tiketito; "pio" = Pío Pop; sin game = penales
 //                                     guests: true = los invitados entran con el link sin tener cuenta (2 horas)
 //   { action: "join", code }        → un amigo con cuenta en Riftea se une con el código (o el anfitrión vuelve)
+//   { action: "enter", code, productId } → se abrió el link de una sala entre celus: se anota y se avisa al anfitrión
+//   { action: "aviso", code, productId, tipo, gano, n } → el juego avisa "turno" (te esperan) o "fin" (resultado)
+//                                     (estas dos también andan para el invitado sin cuenta de una sala abierta)
 //   { action: "mine", productId }   → la partida en curso de este jugador, para volver a entrar
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
@@ -12,6 +15,7 @@ import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { ACCESS_STATUSES } from "@/lib/purchase-access";
 import { newState, WAIT_MS, inviteMs, HOST_AWAY_MS } from "@/lib/duel";
+import { enterRoom, roomNotice } from "@/lib/duel-room.server";
 import { PPT } from "@/lib/duel-ppt";
 import { PIO } from "@/lib/duel-pio";
 
@@ -33,9 +37,14 @@ async function ownsGame(userId, role, productId) {
 export async function POST(req) {
   const session = await getServerSession(authOptions);
   const userId = session?.user?.id;
+  const body = (await req.json().catch(() => null)) || {};
+  if (body.action === "enter" || body.action === "aviso") {
+    const data = { code: body.code, productId: String(body.productId || ""), userId: userId || null };
+    const sent = body.action === "enter" ? await enterRoom(data) : await roomNotice({ ...data, tipo: body.tipo, gano: body.gano === true, n: body.n });
+    return NextResponse.json({ ok: true, sent });
+  }
   if (!userId) return bad("Iniciá sesión en Riftea para jugar online", 401);
   const role = String(session.user.role || "").toUpperCase();
-  const body = await req.json().catch(() => ({}));
   const now = Date.now();
 
   if (body.action === "create") {

@@ -13,6 +13,7 @@ import { readPrivateFile, privateFileInfo, signedUrl } from "@/lib/private-stora
 import { ACCESS_STATUSES } from "@/lib/purchase-access";
 import { isGamePath } from "@/lib/product-catalog";
 import { inviteMs } from "@/lib/duel";
+import { isRoomPlayer } from "@/lib/duel-room";
 
 export async function GET(req, { params }) {
   const session = await getServerSession(authOptions);
@@ -50,7 +51,8 @@ export async function GET(req, { params }) {
       });
       const open = m && m.productId === id && m.hostId !== userId;
       const invited = open && m.status === "waiting" && !m.guestId && Date.now() - new Date(m.createdAt).getTime() <= inviteMs(m.state);
-      const joined = open && !!userId && m.guestId === userId && m.status === "playing";
+      // Ya había entrado con su cuenta: puede volver a esa partida (salas entre celus: hasta un día después)
+      const joined = (open && !!userId && m.guestId === userId && m.status === "playing") || (open && isRoomPlayer(m, id, userId));
       openRoom = !!open && m.state?.open === true;
       if (!userId && !openRoom) return needLogin(); // los demás duelos piden cuenta, como siempre
       duelGuest = !!(invited || joined);
