@@ -68,6 +68,46 @@ function Paper({ page, side, children }) {
   );
 }
 
+// La tapa girando sobre el lomo en dos partes: la de afuera se dobla un poco (cartón fino, no tabla)
+function CoverFlex({ p, w, h, left, front, dragging, onMove, onUp }) {
+  const A = 0.74; // parte que gira entera
+  const flex = Math.sin(Math.PI * p) * (dragging ? 26 : 16); // cuánto se curva el borde
+  const shade = Math.min(0.55, p * 0.7);
+  const face = (offset, width) => (
+    <div className="absolute inset-0 overflow-hidden" style={{ backfaceVisibility: "hidden" }}>
+      <div className="absolute top-0" style={{ left: -offset, width: w, height: h }}>
+        {front}
+      </div>
+      <div className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(to left, rgba(255,255,255,${0.18 * Math.sin(Math.PI * p)}), rgba(0,0,0,${shade}))` }} />
+      {width < w && <div className="pointer-events-none absolute inset-y-0 left-0 w-3" style={{ background: `linear-gradient(to right, rgba(0,0,0,${0.25 * Math.sin(Math.PI * p)}), transparent)` }} />}
+    </div>
+  );
+  const back = <div className="absolute inset-0 bg-white" style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", boxShadow: `inset -12px 0 18px -10px rgba(0,0,0,${0.3 * (1 - p)})` }} />;
+  return (
+    <>
+      {/* sombra de la tapa sobre la hoja de abajo */}
+      <div
+        className="pointer-events-none absolute top-0 z-20"
+        style={{ left, width: w, height: h, background: `linear-gradient(to right, rgba(0,0,0,${0.5 * (1 - p) * Math.min(1, p * 4)}), rgba(0,0,0,0) ${25 + p * 70}%)` }}
+      />
+      <div
+        className="absolute top-0 z-30"
+        style={{ left, width: w * A, height: h, transformStyle: "preserve-3d", transformOrigin: "0% 50%", transform: `rotateY(${-180 * p}deg)` }}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+      >
+        {face(0, w * A)}
+        {back}
+        <div className="absolute top-0" style={{ left: "100%", width: w * (1 - A), height: h, transformStyle: "preserve-3d", transformOrigin: "0% 50%", transform: `rotateY(${-flex}deg)` }}>
+          {face(w * A, w * (1 - A))}
+          {back}
+        </div>
+      </div>
+    </>
+  );
+}
+
 // Hojas con la misma física del lector de PDF (page-flip): se agarran de la esquina, se doblan y
 // siguen al dedo; soltás y terminan de pasar o vuelven.
 export default function AlbumBook({ album, have, total, preview, onPaste, onZoom, freshIds, goToRef, maxH = 0, compact = false, forceTwo, locked = false }) {
@@ -200,9 +240,96 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
       });
   });
 
+  // ---- Tapa semirrígida: se dobla un poco menos que una hoja (cartón fino). Se agarra y sigue al dedo;
+  // cuando el dedo pasa la mitad de la tapa, termina de abrirse sola. ----
+  const [cv, setCv] = useState(null); // { p: 0 cerrada → 1 abierta, flex: cuánto se dobla }
+  const cvDrag = useRef(null);
+  const [grab, setGrab] = useState(false);
+  const firstIdx = twoPages ? 2 : 1;
+  const innerWhite = () => (twoPages ? nodes[2] : null);
+  const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  const animCover = (from, to, done) => {
+    const t0 = performance.now();
+    const dur = 750 * Math.abs(to - from) + 200;
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur);
+      setCv({ p: from + (to - from) * ease(k) });
+      if (k < 1) requestAnimationFrame(step);
+      else done();
+    };
+    requestAnimationFrame(step);
+  };
+  const prepOpen = () => {
+    flipRef.current?.turnToPage(firstIdx);
+    innerWhite()?.classList.add("rf-hide");
+  };
+  const openCover = (from = 0) => {
+    if (from === 0) prepOpen();
+    setCurrent(firstIdx);
+    curRef.current = firstIdx;
+    try {
+      navigator.vibrate?.(10);
+    } catch {}
+    animCover(from, 1, () => {
+      innerWhite()?.classList.remove("rf-hide");
+      setCv(null);
+    });
+  };
+  const closeCover = (from = 1) => {
+    innerWhite()?.classList.add("rf-hide");
+    setCv({ p: from });
+    animCover(from, 0, () => {
+      flipRef.current?.turnToPage(0);
+      setCurrent(0);
+      curRef.current = 0;
+      innerWhite()?.classList.remove("rf-hide");
+      setCv(null);
+    });
+  };
+  const onCvDown = (e) => {
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    const r = e.currentTarget.getBoundingClientRect();
+    cvDrag.current = { x0: e.clientX, spine: r.left, w: r.width, started: false, p: 0 };
+    setGrab(true);
+  };
+  const onCvMove = (e) => {
+    const d = cvDrag.current;
+    if (!d) return;
+    if (!d.started) {
+      if (Math.abs(e.clientX - d.x0) < 6) return;
+      d.started = true;
+      prepOpen();
+    }
+    // El borde de la tapa sigue al dedo; pasada la mitad, se abre sola
+    const frac = (e.clientX - d.spine) / d.w;
+    const p = Math.acos(Math.max(-1, Math.min(1, frac))) / Math.PI;
+    d.p = p;
+    if (frac < 0.5) {
+      cvDrag.current = null;
+      setGrab(false);
+      return openCover(p);
+    }
+    setCv({ p, dragging: true });
+  };
+  const onCvUp = () => {
+    const d = cvDrag.current;
+    cvDrag.current = null;
+    setGrab(false);
+    if (!d) return;
+    if (!d.started) return openCover(0); // un toque abre la tapa
+    animCover(d.p, 0, () => {
+      flipRef.current?.turnToPage(0);
+      innerWhite()?.classList.remove("rf-hide");
+      setCv(null);
+    });
+  };
+
   const go = (d) => {
     const f = flipRef.current;
-    if (!f) return;
+    if (!f || cv) return;
+    const cur = f.getCurrentPageIndex();
+    if (d > 0 && cur - (twoPages ? cur % 2 : 0) === 0) return openCover(0);
+    if (d < 0 && cur - (twoPages ? cur % 2 : 0) === firstIdx) return closeCover(1);
     if (d > 0) f.flipNext();
     else f.flipPrev();
   };
@@ -211,7 +338,7 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
     if (!p || p.kind === "none") return <div className="h-full w-full" />;
     if (p.kind === "cover" && albumArt(album.title))
       return (
-        <div className="relative h-full w-full cursor-pointer overflow-hidden rounded-r-xl bg-zinc-900" onClick={() => flipRef.current?.flipNext()}>
+        <div className="relative h-full w-full cursor-pointer overflow-hidden rounded-r-xl bg-zinc-900">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={albumArt(album.title)} alt={album.title} className="h-full w-full object-cover" draggable={false} />
           <div className="pointer-events-none absolute inset-y-0 left-0 w-5 bg-gradient-to-r from-black/35 to-transparent" />
@@ -271,6 +398,18 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
       <div ref={stageRef} className="flex w-full justify-center" style={{ minHeight: size.h || (maxH ? Math.min(400, maxH) : 400) }}>
         <div className="relative" style={{ width: twoPages ? size.w * 2 : size.w, height: size.h, perspective: 2200 }}>
           <div ref={hostRef} className="rf-albhost" style={{ width: twoPages ? size.w * 2 : size.w, height: size.h }} />
+          {/* Tapa cerrada: la agarrás de cualquier lado */}
+          {((atStart && !cv) || grab) && size.w > 0 && (
+            <div
+              className="absolute top-0 z-20 cursor-grab touch-none"
+              style={{ left: twoPages ? size.w : 0, width: size.w, height: size.h }}
+              onPointerDown={onCvDown}
+              onPointerMove={onCvMove}
+              onPointerUp={onCvUp}
+              onPointerCancel={onCvUp}
+            />
+          )}
+          {cv && <CoverFlex p={cv.p} w={size.w} h={size.h} left={twoPages ? size.w : 0} front={renderPage(pages[twoPages ? 1 : 0], "R")} dragging={cv.dragging} onMove={onCvMove} onUp={onCvUp} />}
           {/* Mientras pegás una figurita, las hojas no se pasan (ni con el segundo dedo) */}
           {locked && <div className="absolute inset-0 z-30" style={{ touchAction: "none" }} />}
         </div>
@@ -289,6 +428,7 @@ export default function AlbumBook({ album, have, total, preview, onPaste, onZoom
 .rf-albpage{background:#fbf6ea;overflow:hidden}
 .rf-albhost .stf__parent{margin:0 auto}
 .rf-albpage.rf-none{background:transparent !important}
+.rf-hide{visibility:hidden !important}
 .rf-tapa-hint{animation:rfTapa 1.6s ease-in-out infinite}
 @keyframes rfTapa{0%,100%{transform:translateX(0)}50%{transform:translateX(-4px)}}
 .rf-ready{animation:rfReady 1.4s ease-in-out infinite}
