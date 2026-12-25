@@ -316,7 +316,7 @@ function MisTicketsContent() {
         )}
 
         {/* Pestañas */}
-        <div className="mb-6 flex gap-1 overflow-x-auto border-b border-line">
+        <div className="mb-6 flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {[
             { id: "activos", label: "Activos" },
             { id: "disponibles", label: "Disponibles" },
