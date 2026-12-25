@@ -44,7 +44,7 @@ export async function GET(req) {
     const keys = [];
     for (let i = days - 1; i >= 0; i--) keys.push(dayKey(now - i * 864e5));
     const series = Object.fromEntries(keys.map((k) => [k, { day: k, revenue: 0, sales: 0, users: 0, chances: 0, packs: 0 }]));
-    for (const s of sales) if (series[dayKey(s.updatedAt)]) (series[dayKey(s.updatedAt)].revenue += s.amount), series[dayKey(s.updatedAt)].sales++;
+    for (const s of sales) if (series[dayKey(s.updatedAt)]) (series[dayKey(s.updatedAt)].revenue += s.amount / 100), series[dayKey(s.updatedAt)].sales++;
     for (const u of newUsers) if (series[dayKey(u.createdAt)]) series[dayKey(u.createdAt)].users++;
     for (const p of parts) if (series[dayKey(p.createdAt)]) series[dayKey(p.createdAt)].chances++;
     for (const p of packsOpened) if (series[dayKey(p.openedAt)]) series[dayKey(p.openedAt)].packs++;
@@ -58,7 +58,7 @@ export async function GET(req) {
     for (const it of items) {
       const p = byProduct.get(it.productId) || { id: it.productId, title: it.product?.title || "—", type: it.product?.type, units: 0, revenue: 0 };
       p.units += it.quantity || 1;
-      p.revenue += (it.unitPrice || 0) * (it.quantity || 1);
+      p.revenue += ((it.unitPrice || 0) * (it.quantity || 1)) / 100;
       byProduct.set(it.productId, p);
     }
     const topProducts = [...byProduct.values()].sort((a, b) => b.revenue - a.revenue || b.units - a.units).slice(0, 6);
@@ -70,15 +70,17 @@ export async function GET(req) {
     const raffles = topIds.length ? await prisma.raffle.findMany({ where: { id: { in: topIds.map((x) => x[0]) } }, select: { id: true, title: true, status: true } }) : [];
     const topRaffles = topIds.map(([id, n]) => ({ ...(raffles.find((r) => r.id === id) || { id, title: "—" }), chances: n }));
 
-    const revenue = sales.reduce((s, x) => s + x.amount, 0);
+    // Montos en la base: centavos → acá van en pesos
+    const revenue = Math.round(sales.reduce((s, x) => s + x.amount, 0) / 100);
+    const prevRevenue = Math.round((salesPrev._sum.amount || 0) / 100);
     return Response.json(
       {
         ok: true,
         days,
         kpis: {
-          revenue: { now: revenue, prev: salesPrev._sum.amount || 0 },
+          revenue: { now: revenue, prev: prevRevenue },
           sales: { now: sales.length, prev: salesPrev._count || 0 },
-          avgTicket: { now: sales.length ? Math.round(revenue / sales.length) : 0, prev: salesPrev._count ? Math.round((salesPrev._sum.amount || 0) / salesPrev._count) : 0 },
+          avgTicket: { now: sales.length ? Math.round(revenue / sales.length) : 0, prev: salesPrev._count ? Math.round(prevRevenue / salesPrev._count) : 0 },
           newUsers: { now: newUsers.length, prev: newUsersPrev },
           activeUsers: { now: activeUsers },
           usersTotal: { now: usersTotal },

@@ -360,7 +360,7 @@ export default function AdminPage() {
             }
           >
             <Row label="Total ventas">
-              {overview ? `${pesos(overview.salesTotal)} · ${overview.salesCount} compras` : "—"}
+              {overview ? `${pesos(overview.salesTotal / 100)} · ${overview.salesCount} compras` : "—"}
             </Row>
             <Row label="Sorteos activos">{overview ? overview.activeRaffles : "—"}</Row>
             <Row label="Compras pendientes">{overview ? overview.pendingPurchases : "—"}</Row>
